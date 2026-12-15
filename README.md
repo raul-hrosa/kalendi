@@ -92,6 +92,39 @@ assinatura (R$ 19,90 no plano Básico; o Completo, com WhatsApp, vem em outra en
 - **Demonstração:** a Helena já tem o link ligado e dois pedidos pendentes (`aline@exemplo.com` e
   `diego@exemplo.com`); `marina@exemplo.com` serve para testar a área do paciente.
 
+### Google Meet
+
+Com a conta Google conectada (Configurações, card "Google Meet"), cada sessão **online e confirmada** ganha
+um evento na agenda do psicólogo com link do Meet. Título "Sessão", sem convidados e sem dado de paciente.
+
+- **Quando:** ao aprovar um pedido, criar uma sessão, voltar uma sessão para confirmada ou mudar para online.
+  Remarcar acompanha o evento; "não acontecerá", cancelar ou mudar para presencial apagam o evento.
+- **Link colado à mão sempre vence:** o evento é apagado e fica o link do psicólogo.
+- **Atendimento recorrente:** os eventos são criados em segundo plano, 3 por vez. O que faltar é completado ao abrir
+  a agenda (até 10 por vez) e ao conectar a conta. O botão "Gerar link do Meet" na sessão cobre qualquer falha.
+- **Falhas nunca desfazem a ação do psicólogo.** Se o Google recusar o acesso (revogado), o card pede "Reconectar" e o
+  campo manual continua valendo.
+
+Variáveis (vazias: a função fica desligada e o card mostra "indisponível nesta instalação"):
+
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` (`<API>/api/v1/integrations/google/callback`).
+- `CHANNEL_SECRETS_KEY` também é necessária: o acesso ao Google fica guardado cifrado com ela.
+
+Como obter as credenciais (a conta Google do dono do produto, uma vez):
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto.
+2. Em "APIs e serviços > Biblioteca", ative a **Google Calendar API**.
+3. Em "Tela de consentimento OAuth", escolha "Externo", preencha nome, e-mail de suporte e domínio, e adicione os
+   escopos `.../auth/calendar.events`, `openid` e `email`.
+4. Em "Credenciais", crie um **ID do cliente OAuth** do tipo "Aplicativo da Web" e cadastre o URI de
+   redirecionamento acima, igual ao `GOOGLE_REDIRECT_URI`.
+5. Copie o ID e o segredo para o `.env`.
+
+**Aviso de "app não verificado":** o escopo de eventos do Google Agenda é sensível. Até o Google verificar o app, a
+tela de consentimento mostra o aviso e vale só para até **100 contas de teste** (adicionadas na própria tela de
+consentimento). Isso não bloqueia o lançamento, porque o campo manual do link continua funcionando; peça a
+verificação cedo, porque o prazo é do Google.
+
 ## Comandos
 
 | Comando                      | O que faz                                                              |

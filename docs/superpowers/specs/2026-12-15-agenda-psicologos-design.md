@@ -125,6 +125,8 @@ Cada entrega pode ir ao ar sozinha. O preço do plano básico só se justifica d
 
 **Situação:** a entrega 1 está pronta. A entrega 2 está pronta (branch `feature/agenda-psicologos`), exceto o que ficou de fora de propósito: e-mail ao paciente quando o psicólogo remarca ou cancela (5.3; o paciente vê a mudança na área dele), edição do endereço público (`slug`) e exportar ou apagar dados do paciente (LGPD, seção 8). Plano: `docs/superpowers/plans/2026-12-15-agenda-psicologos-entrega-2.md`.
 
+A entrega 3 (Google Meet automático) está pronta (branch `feature/meet-automatico`), testada contra um Google simulado. A validação com a conta Google real e a verificação do app pelo Google dependem do dono. Desenho: `docs/superpowers/specs/2026-12-15-meet-automatico-design.md`; plano: `docs/superpowers/plans/2026-12-15-agenda-psicologos-entrega-3.md`.
+
 ## 8. LGPD e segurança
 
 - Contrato e política de privacidade com papéis claros; revisão jurídica antes do primeiro cliente pago.
