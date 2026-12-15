@@ -5,16 +5,19 @@ import {
   availabilitySchema,
   availableDatesQuerySchema,
   availableDatesSchema,
+  publicAccessRequestSchema,
   publicBookingRequestSchema,
   publicOkSchema,
   publicProfileSchema,
   type AvailabilityQuery,
   type AvailableDatesQuery,
+  type PublicAccessRequest,
   type PublicBookingRequest,
 } from '@rhrosa/contracts';
 import { Public } from '../auth/auth.decorators.js';
 import { ApiZodBody, ApiZodOk, ApiZodQuery } from '../common/openapi.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { PatientAccessService } from './patient-access.service.js';
 import { PublicBookingService } from './public-booking.service.js';
 
 /** Link público do psicólogo: sem login. O paciente só vê horários livres, nunca outros pacientes. */
@@ -22,7 +25,10 @@ import { PublicBookingService } from './public-booking.service.js';
 @Public()
 @Controller('public/psychologists/:slug')
 export class PublicController {
-  constructor(private readonly booking: PublicBookingService) {}
+  constructor(
+    private readonly booking: PublicBookingService,
+    private readonly patientAccess: PatientAccessService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Nome, serviços e janela de agendamento do psicólogo' })
@@ -67,5 +73,21 @@ export class PublicController {
     @Ip() ip: string,
   ) {
     return this.booking.request(slug, body, ip || null);
+  }
+
+  @Post('access')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Pede o link de acesso da área do paciente',
+    description: 'A resposta é a mesma exista ou não um paciente com esse e-mail.',
+  })
+  @ApiZodBody(publicAccessRequestSchema)
+  @ApiZodOk(publicOkSchema)
+  access(
+    @Param('slug') slug: string,
+    @Body(new ZodValidationPipe(publicAccessRequestSchema)) body: PublicAccessRequest,
+    @Ip() ip: string,
+  ) {
+    return this.patientAccess.requestLink(slug, body.email, ip || null);
   }
 }

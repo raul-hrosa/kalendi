@@ -40,6 +40,10 @@ export type PublicAccessRequest = z.infer<typeof publicAccessRequestSchema>;
 export const patientExchangeSchema = z.object({ token: z.string().min(20).max(100) });
 export type PatientExchange = z.infer<typeof patientExchangeSchema>;
 
+/** Depois da troca, a página sabe de qual psicólogo é a área que abriu. */
+export const patientExchangeResultSchema = z.object({ ok: z.literal(true), slug: z.string() });
+export type PatientExchangeResult = z.infer<typeof patientExchangeResultSchema>;
+
 /** Área do paciente: só leitura, só as próximas sessões com aquele psicólogo. */
 export const patientSessionsSchema = z.object({
   psychologist: z.object({ name: z.string(), slug: z.string() }),
