@@ -5,6 +5,7 @@ export * from './conversations.js';
 export * from './contacts.js';
 export * from './services.js';
 export * from './appointments.js';
+export * from './series.js';
 export * from './settings.js';
 export * from './faq.js';
 export * from './automation.js';
