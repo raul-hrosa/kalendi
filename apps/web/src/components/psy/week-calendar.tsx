@@ -103,7 +103,7 @@ export function WeekCalendar({
                 />
               )}
               {d === today && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60 && (
-                <div aria-hidden className="absolute inset-x-0 z-20 flex items-center" style={{ top: top(nowMinutes) }}>
+                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: top(nowMinutes) }}>
                   <span className="-ml-1 size-2 rounded-full bg-red-500" />
                   <span className="h-px flex-1 bg-red-500" />
                 </div>
