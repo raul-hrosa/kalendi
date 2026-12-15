@@ -31,6 +31,20 @@
   }
 }
 
+/* Painel do psicólogo: mesma escala "brand", em azul e azul-marinho. */
+[data-theme='psy'] {
+  --color-brand-50: #eef5fd;
+  --color-brand-100: #dbe9fb;
+  --color-brand-200: #b9d4f6;
+  --color-brand-300: #84b9f3;
+  --color-brand-400: #4b95e8;
+  --color-brand-500: #257de0;
+  --color-brand-600: #1b64be;
+  --color-brand-700: #1b64be;
+  --color-brand-800: #164f97;
+  --color-brand-900: #0f1b2d;
+}
+
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
 }

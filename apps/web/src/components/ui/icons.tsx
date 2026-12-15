@@ -43,6 +43,14 @@ export const IconUsers = (p: IconProps) => (
   </Icon>
 );
 
+export const IconWallet = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2" />
+    <path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z" />
+    <circle cx="16" cy="14.5" r="1.25" />
+  </Icon>
+);
+
 export const IconCalendar = (p: IconProps) => (
   <Icon {...p}>
     <rect x="3" y="5" width="18" height="16" rx="2" />

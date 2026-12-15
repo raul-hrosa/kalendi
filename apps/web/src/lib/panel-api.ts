@@ -15,15 +15,20 @@ import type {
   ConversationSummary,
   CreateAppointmentRequest,
   CreateFaqRequest,
+  CreateSeriesRequest,
   CreateServiceRequest,
   DashboardPeriod,
   DashboardWidgets,
+  EndSeriesResult,
   FaqEntryView,
   FaqList,
   LoginRequest,
   MessageList,
   ModuleList,
+  Overview,
+  RescheduleAppointmentRequest,
   SendMessageResponse,
+  SeriesResult,
   ServiceList,
   ServiceView,
   Session,
@@ -96,7 +101,13 @@ export const panelApi = {
   },
 
   appointments: {
-    list: (q: { from?: string; to?: string; status?: AppointmentStatus[]; limit?: number }) =>
+    list: (q: {
+      from?: string;
+      to?: string;
+      status?: AppointmentStatus[];
+      paid?: boolean;
+      limit?: number;
+    }) =>
       request<AppointmentList>('/appointments', {
         query: { ...q, status: q.status?.length ? q.status.join(',') : undefined },
       }),
@@ -111,11 +122,25 @@ export const panelApi = {
         method: 'PATCH',
         body: reason ? { reason } : {},
       }),
+    reschedule: (appointmentId: string, body: RescheduleAppointmentRequest) =>
+      request<AppointmentView>(`/appointments/${id(appointmentId)}/reschedule`, {
+        method: 'POST',
+        body,
+      }),
     availableDates: (serviceId: string) =>
       request<AvailableDates>('/appointments/available-dates', { query: { serviceId } }),
     availability: (serviceId: string, date: string) =>
       request<Availability>('/appointments/availability', { query: { serviceId, date } }),
   },
+
+  series: {
+    create: (body: CreateSeriesRequest) =>
+      request<SeriesResult>('/appointment-series', { method: 'POST', body }),
+    end: (seriesId: string) =>
+      request<EndSeriesResult>(`/appointment-series/${id(seriesId)}/end`, { method: 'POST' }),
+  },
+
+  overview: () => request<Overview>('/overview'),
 
   settings: {
     get: () => request<SettingsView>('/settings'),

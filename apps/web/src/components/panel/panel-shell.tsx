@@ -20,6 +20,7 @@ import {
 import { Menu } from '@/components/ui/menu';
 import { useToast } from '@/components/ui/toast';
 import { initials } from '@/lib/format';
+import { PSY_NAV } from './psy/nav';
 import { panelApi } from '@/lib/panel-api';
 import { errorMessage } from '@/lib/http';
 import { BrandMark } from './brand';
@@ -42,7 +43,8 @@ const MODULE_ICONS: Record<string, ComponentType<{ className?: string }>> = {
 };
 
 function useNavItems(): NavItem[] {
-  const { modules, summary } = usePanel();
+  const { modules, summary, tenant } = usePanel();
+  if (tenant.businessType === 'PSYCHOLOGIST') return PSY_NAV;
   const waiting = summary?.waitingHuman ?? 0;
   const modulePages = (modules ?? []).flatMap((m) =>
     (MODULE_INFO[m.key]?.adminPages ?? m.adminPages).map((page) => ({
@@ -89,7 +91,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                 'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
                 active
-                  ? 'bg-white/12 text-white shadow-[inset_3px_0_0_0_#6dd0bf]'
+                  ? 'bg-white/12 text-white shadow-[inset_3px_0_0_0_var(--color-brand-300)]'
                   : 'text-brand-100 hover:bg-white/6 hover:text-white',
               )}
             >
@@ -114,6 +116,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { tenant } = usePanel();
+  const psychologist = tenant.businessType === 'PSYCHOLOGIST';
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-5">
       <div className="px-2 text-white">
@@ -122,6 +125,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <nav aria-label="Painel" className="flex-1">
         <NavList onNavigate={onNavigate} />
       </nav>
+      {!psychologist && (
       <div className="rounded-lg bg-white/6 px-3 py-3 text-xs text-brand-100">
         <p className="font-medium text-white">Testar o atendimento</p>
         <p className="mt-0.5 text-brand-200">Converse com o bot como um cliente.</p>
@@ -143,6 +147,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -366,8 +371,12 @@ function SupportBanner() {
 
 /** Layout do painel da empresa (spec 8.1): barra lateral, topo e conteúdo. */
 export function PanelShell({ children }: { children: ReactNode }) {
+  const { tenant } = usePanel();
   return (
-    <div className="flex h-dvh overflow-hidden bg-stone-50">
+    <div
+      data-theme={tenant.businessType === 'PSYCHOLOGIST' ? 'psy' : undefined}
+      className="flex h-dvh overflow-hidden bg-stone-50"
+    >
       <a
         href="#conteudo"
         className="sr-only z-50 rounded-lg bg-white px-3 py-2 font-medium text-brand-800 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
