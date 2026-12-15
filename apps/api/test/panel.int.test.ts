@@ -294,6 +294,9 @@ describe('agendamentos', () => {
       notes: 'Atendida',
     }).expect(200);
     expect(done.body).toMatchObject({ status: 'COMPLETED', notes: 'Atendida' });
+    // Sessão realizada não é cancelada (409); volta a confirmada para testar o cancelamento.
+    await patch(A, `/appointments/${created.body.id}/cancel`).expect(409);
+    await patch(A, `/appointments/${created.body.id}`, { status: 'CONFIRMED' }).expect(200);
 
     const cancelled = await patch(A, `/appointments/${created.body.id}/cancel`, {
       reason: 'Paciente desmarcou',

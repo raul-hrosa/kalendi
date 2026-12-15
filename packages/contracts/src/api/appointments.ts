@@ -9,6 +9,12 @@ import {
 } from './common.js';
 
 export const appointmentSourceSchema = z.enum(['BOT', 'ADMIN']);
+export const appointmentModalitySchema = z.enum(['IN_PERSON', 'ONLINE']);
+
+/** Link de reunião online: só https (nunca javascript: nem texto solto). */
+export const meetUrlSchema = z
+  .url({ protocol: /^https$/ })
+  .max(500);
 
 export const appointmentSchema = z.object({
   id: z.uuid(),
@@ -19,6 +25,11 @@ export const appointmentSchema = z.object({
   notes: z.string().nullable(),
   cancelledAt: isoDateTimeSchema.nullable(),
   conversationId: z.uuid().nullable(),
+  modality: appointmentModalitySchema,
+  meetUrl: z.string().nullable(),
+  paid: z.boolean(),
+  cancelReason: z.string().nullable(),
+  seriesId: z.uuid().nullable(),
   contact: contactRefSchema,
   service: serviceRefSchema,
   createdAt: isoDateTimeSchema,
@@ -42,6 +53,10 @@ export const listAppointmentsQuerySchema = z.object({
     .optional()
     .transform((v) => (v ? v.split(',').map((s) => s.trim()) : undefined))
     .pipe(z.array(appointmentStatusSchema).optional()),
+  paid: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
   limit: z.coerce.number().int().min(1).max(500).default(200),
 });
 export type ListAppointmentsQuery = z.input<typeof listAppointmentsQuerySchema>;
@@ -61,6 +76,7 @@ export const createAppointmentRequestSchema = z
     contactId: z.uuid().optional(),
     contact: z.object({ name: z.string().trim().min(2).max(80), phone: phoneSchema }).optional(),
     notes: z.string().trim().max(1000).optional(),
+    modality: appointmentModalitySchema.default('IN_PERSON'),
   })
   .refine((v) => (v.contactId ? !v.contact : !!v.contact), {
     message: 'Informe contactId ou contact (só um dos dois)',
@@ -73,6 +89,9 @@ export const updateAppointmentRequestSchema = z
   .object({
     status: z.enum(['CONFIRMED', 'COMPLETED', 'NO_SHOW']),
     notes: z.string().trim().max(1000).nullable(),
+    paid: z.boolean(),
+    modality: appointmentModalitySchema,
+    meetUrl: meetUrlSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');

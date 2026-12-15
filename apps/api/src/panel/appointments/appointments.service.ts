@@ -43,6 +43,9 @@ const slotUnavailable = () =>
     HttpStatus.CONFLICT,
   );
 
+const conflict = (message: string) =>
+  new AppError(ERROR_CODES.CONFLICT, message, HttpStatus.CONFLICT);
+
 /**
  * Regras da agenda no painel: a mesma grade do bot (expediente, intervalo, duração),
  * sem antecedência mínima nem horizonte, que são regras do atendimento automático.
@@ -70,6 +73,7 @@ export class AppointmentsService {
       where: {
         scheduledAt: { gte: from, lt: to },
         ...(query.status ? { status: { in: query.status } } : {}),
+        ...(query.paid === undefined ? {} : { paid: query.paid }),
       },
       include: appointmentInclude,
       orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
@@ -126,6 +130,7 @@ export class AppointmentsService {
             scheduledAt: startsAt,
             endsAt,
             notes: body.notes || null,
+            modality: body.modality,
           },
           select: { id: true },
         });
@@ -144,23 +149,31 @@ export class AppointmentsService {
     const current = await this.prisma.appointment.findUnique({ where: { id } });
     if (!current) throw notFound('Agendamento');
     if (current.status === 'CANCELLED' && body.status) {
-      throw new AppError(
-        ERROR_CODES.CONFLICT,
-        'Agendamento cancelado não muda de status; crie um novo',
-        HttpStatus.CONFLICT,
-      );
+      throw conflict('Agendamento cancelado não muda de status; crie um novo');
     }
-    await this.prisma.appointment.update({ where: { id }, data: body });
+    const nextStatus = body.status ?? current.status;
+    if (body.paid === true && nextStatus !== 'COMPLETED') {
+      throw conflict('Só uma sessão realizada pode ser marcada como paga');
+    }
+    // Sessão que deixa de estar realizada não fica como paga.
+    const paid = nextStatus === 'COMPLETED' ? body.paid : false;
+    await this.prisma.appointment.update({
+      where: { id },
+      data: { ...body, ...(paid === undefined ? {} : { paid }) },
+    });
     return this.detail(id);
   }
 
   async cancel(id: string, reason: string | undefined, auth: AuthInfo): Promise<AppointmentView> {
     const current = await this.prisma.appointment.findUnique({ where: { id } });
     if (!current) throw notFound('Agendamento');
-    if (current.status !== 'CANCELLED') {
+    if (current.status !== 'CANCELLED' && current.status !== 'CONFIRMED') {
+      throw conflict('Só uma sessão confirmada pode ser cancelada');
+    }
+    if (current.status === 'CONFIRMED') {
       await this.prisma.appointment.update({
         where: { id },
-        data: { status: 'CANCELLED', cancelledAt: new Date() },
+        data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason || null },
       });
       await this.audit.record({
         action: 'appointment.cancelled',
