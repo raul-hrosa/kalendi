@@ -11,6 +11,8 @@ export type AuditAction =
   | 'auth.tenant_switched'
   | 'settings.updated'
   | 'appointment.cancelled'
+  | 'appointment.approved'
+  | 'appointment.declined'
   | 'faq.deleted'
   // Console de operação (spec 7.9 e 16).
   | 'tenant.created'
