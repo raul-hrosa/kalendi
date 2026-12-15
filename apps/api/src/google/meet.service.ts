@@ -22,6 +22,8 @@ const BACKFILL_ALL_LIMIT = 200;
 @Injectable()
 export class MeetService {
   private readonly log = new Logger(MeetService.name);
+  /** Sessões cujo evento está sendo criado agora: evita criar o mesmo evento duas vezes. */
+  private readonly inflight = new Set<string>();
 
   constructor(
     @Inject(PRISMA) private readonly base: BasePrismaClient,
@@ -34,7 +36,8 @@ export class MeetService {
   }
 
   async ensureLink(tenantId: string, appointmentId: string): Promise<EnsureResult> {
-    if (!this.calendar) return 'SKIPPED';
+    if (!this.calendar || this.inflight.has(appointmentId)) return 'SKIPPED';
+    this.inflight.add(appointmentId);
     try {
       const a = await this.base.appointment.findFirst({
         where: { id: appointmentId, tenantId },
@@ -72,6 +75,8 @@ export class MeetService {
     } catch (e) {
       this.log.warn(`ensureLink: ${(e as Error).message}`);
       return 'FAILED';
+    } finally {
+      this.inflight.delete(appointmentId);
     }
   }
 
@@ -166,6 +171,7 @@ export class MeetService {
 
   /** Completa os links que faltam na semana vista (até `max`), sem segurar quem pediu. */
   async backfillWeek(tenantId: string, from: Date, to: Date, max = 10): Promise<void> {
+    if (!(await this.connected(tenantId))) return;
     const rows = await this.base.appointment.findMany({
       where: this.missing(tenantId, { gte: new Date(Math.max(from.getTime(), Date.now())), lt: to }),
       orderBy: { scheduledAt: 'asc' },
@@ -177,6 +183,7 @@ export class MeetService {
 
   /** Ao conectar a conta: sessões futuras online confirmadas que já existiam. */
   async backfillAll(tenantId: string): Promise<void> {
+    if (!(await this.connected(tenantId))) return;
     const rows = await this.base.appointment.findMany({
       where: this.missing(tenantId, { gte: new Date() }),
       orderBy: { scheduledAt: 'asc' },
@@ -184,6 +191,11 @@ export class MeetService {
       select: { id: true },
     });
     await this.ensureMany(tenantId, rows.map((r) => r.id));
+  }
+
+  /** Sem Google ligado ou sem conta conectada, não há o que preencher (nem consulta ao banco). */
+  private async connected(tenantId: string): Promise<boolean> {
+    return this.calendar !== null && (await this.connection.load(tenantId)) !== null;
   }
 
   private missing(tenantId: string, scheduledAt: { gte: Date; lt?: Date }) {

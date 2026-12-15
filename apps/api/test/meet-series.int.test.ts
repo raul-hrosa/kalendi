@@ -152,6 +152,51 @@ describe('preenchimento de links pendentes', () => {
     expect(fake.count('create')).toBe(10);
   });
 
+  it('duas listagens seguidas não criam o mesmo evento duas vezes', async () => {
+    const s = await setup({ connected: false });
+    const at = new Date('2031-04-07T13:00:00Z');
+    await db.appointment.create({
+      data: {
+        tenantId: s.tenant.id,
+        contactId: s.contact.id,
+        serviceId: s.service.id,
+        source: 'ADMIN',
+        status: 'CONFIRMED',
+        modality: 'ONLINE',
+        scheduledAt: at,
+        endsAt: new Date(at.getTime() + 50 * 60_000),
+      },
+    });
+    await db.googleConnection.create({
+      data: { tenantId: s.tenant.id, googleEmail: 'h@gmail.com', refreshTokenSealed: sealed() },
+    });
+    fake.calls = [];
+    fake.delayMs = 200;
+    const list = () =>
+      http
+        .get('/api/v1/appointments')
+        .query({ from: '2031-04-01', to: '2031-04-30' })
+        .set('Cookie', s.cookie)
+        .expect(200);
+    await Promise.all([list(), list(), list()]);
+    await until(async () => (await s.rows({ meetUrl: { not: null } })).length === 1);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(fake.count('create')).toBe(1);
+  });
+
+  it('sem conta Google conectada, listar a agenda não consulta nem chama o Google', async () => {
+    const s = await setup({ connected: false });
+    await s.createSeries().expect(201);
+    fake.calls = [];
+    await http
+      .get('/api/v1/appointments')
+      .query({ from: '2031-03-01', to: '2031-04-30' })
+      .set('Cookie', s.cookie)
+      .expect(200);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(fake.calls).toHaveLength(0);
+  });
+
   it('conectar a conta preenche as sessões futuras online que já existiam', async () => {
     const s = await setup({ connected: false });
     await s.createSeries().expect(201);
