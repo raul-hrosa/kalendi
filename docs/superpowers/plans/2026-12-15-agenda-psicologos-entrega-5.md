@@ -37,7 +37,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 1: Limite de tentativas no login e `trust proxy`
+### Task 1: Limite de tentativas no login e `trust proxy`
 
 **Arquivos:**
 - Criar: `apps/api/src/auth/login-rate-limiter.ts`
@@ -62,7 +62,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 2: Cabeçalhos de segurança da API, documentação e segredos
+### Task 2: Cabeçalhos de segurança da API, documentação e segredos
 
 **Arquivos:**
 - Criar: `apps/api/src/common/security-headers.ts`
@@ -86,7 +86,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 3: Checagem de `Origin` nas mutações e revisão dos logs
+### Task 3: Checagem de `Origin` nas mutações e revisão dos logs
 
 **Arquivos:**
 - Criar: `apps/api/src/common/origin-check.ts`
@@ -109,7 +109,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 4: Cabeçalhos de segurança do Next.js
+### Task 4: Cabeçalhos de segurança do Next.js
 
 **Arquivos:**
 - Modificar: `apps/web/next.config.ts`
@@ -124,7 +124,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 5: Sair e redefinir a senha invalidam as sessões antigas
+### Task 5: Sair e redefinir a senha invalidam as sessões antigas
 
 **Arquivos:**
 - Modificar: `packages/database/prisma/schema.prisma` (`User.sessionsValidFrom DateTime? @map("sessions_valid_from") @db.Timestamptz(3)`), `apps/api/src/auth/auth.guard.ts`, `apps/api/src/auth/auth.controller.ts`, `apps/api/src/auth/auth.service.ts`, `apps/api/src/auth/token.service.ts`, `apps/api/src/auth/auth.types.ts`, `apps/api/src/invites/invites.service.ts`
@@ -151,7 +151,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 6: Recuperação de senha pelo próprio usuário
+### Task 6: Recuperação de senha pelo próprio usuário
 
 **Arquivos:**
 - Criar: `apps/web/src/app/esqueci-senha/page.tsx`, `apps/web/src/components/auth/forgot-password-form.tsx`
@@ -178,7 +178,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 7: Exportar os dados de um paciente
+### Task 7: Exportar os dados de um paciente
 
 **Arquivos:**
 - Modificar: `packages/database/prisma/schema.prisma` (`Contact.erasedAt DateTime? @map("erased_at") @db.Timestamptz(3)`), `apps/api/src/panel/contacts/contacts.controller.ts`, `packages/contracts/src/api/contacts.ts`, `apps/web/src/lib/panel-api.ts`, `apps/web/src/components/psy/patients-table.tsx`
@@ -203,7 +203,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 8: Apagar (anonimizar) um paciente
+### Task 8: Apagar (anonimizar) um paciente
 
 **Arquivos:**
 - Modificar: `apps/api/src/panel/contacts/contacts.controller.ts`, `apps/api/src/panel/panel.module.ts` (se precisar de `MeetService`, já exportado por `GoogleModule`), `packages/contracts/src/api/contacts.ts`, `apps/web/src/lib/panel-api.ts`, `apps/web/src/components/psy/patients-table.tsx`, `apps/api/src/panel/views.ts` (nome "Paciente removido" já vem do cadastro anonimizado)
@@ -232,7 +232,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 9: E-mail ao paciente ao remarcar e ao cancelar
+### Task 9: E-mail ao paciente ao remarcar e ao cancelar
 
 **Arquivos:**
 - Modificar: `apps/api/src/mail/templates.ts`, `apps/api/src/panel/appointments/appointments.service.ts`
@@ -256,7 +256,7 @@ Entradas e condições que o desenho implica e que os testes de cada tarefa deve
 
 ---
 
-### Tarefa 10: Documentação e verificação final
+### Task 10: Documentação e verificação final
 
 **Arquivos:**
 - Modificar: `README.md`, `.env.example`, `docs/superpowers/specs/2026-12-15-agenda-psicologos-design.md` (seção 8 e a "Situação")
