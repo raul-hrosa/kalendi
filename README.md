@@ -62,11 +62,11 @@ atendente, responda pelo painel e devolva a conversa ao bot.
 ## Agenda para psicólogos
 
 O mesmo repositório atende psicólogos autônomos: uma conta por profissional, com
-cadastro de pacientes, agenda semanal com séries, controle de pagamento por sessão e
+cadastro de pacientes, agenda semanal com atendimentos recorrentes, controle de pagamento por sessão e
 assinatura (R$ 19,90 no plano Básico; o Completo, com WhatsApp, vem em outra entrega).
 
 - **Entrar na demonstração:** `helena@demo.local` (senha em `SEED_ADMIN_PASSWORD`), empresa
-  `helena-souza`. O `pnpm demo:reset` recria pacientes, séries e cinco semanas de histórico
+  `helena-souza`. O `pnpm demo:reset` recria pacientes, atendimentos recorrentes e cinco semanas de histórico
   (uma falta e dois pagamentos pendentes), sempre relativos ao dia atual.
 - **Criar conta de verdade:** `/cadastro` abre a conta, a sessão e 14 dias de teste grátis.
   Depois do teste, a conta vira somente leitura até a assinatura (`/painel/assinatura`).

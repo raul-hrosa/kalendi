@@ -180,7 +180,7 @@ describe('encerrar e cancelar dentro da série', () => {
     expect(byId.get(ids[0]!)!.status).toBe('COMPLETED');
     expect(byId.get(old.id)!.status).toBe('CONFIRMED');
     for (const id of ids.slice(1)) {
-      expect(byId.get(id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'Série encerrada' });
+      expect(byId.get(id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'Atendimento recorrente encerrado' });
     }
     const series = await db.appointmentSeries.findUniqueOrThrow({ where: { id: res.body.seriesId } });
     expect(series.endedAt).not.toBeNull();

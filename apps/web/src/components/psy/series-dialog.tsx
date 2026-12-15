@@ -19,7 +19,7 @@ const REASON_LABEL = {
   PAST: 'data já passou',
 } as const;
 
-/** Cria uma série semanal: paciente, dia, horário, modalidade e quantidade de sessões. */
+/** Cria um atendimento recorrente semanal: paciente, dia, horário, modalidade e quantidade de sessões. */
 export function SeriesDialog({
   open,
   onClose,
@@ -90,7 +90,7 @@ export function SeriesDialog({
       <Dialog
         open={open}
         onClose={onClose}
-        title="Nova série semanal"
+        title="Novo atendimento recorrente"
         description="Cada data vira uma sessão independente: dá para remarcar ou cancelar só uma."
         busy={saving}
         footer={
@@ -102,7 +102,7 @@ export function SeriesDialog({
                 Cancelar
               </Button>
               <Button type="submit" form="nova-serie" loading={saving} disabled={!contactId || !service}>
-                Criar série
+                Criar atendimento
               </Button>
             </>
           )

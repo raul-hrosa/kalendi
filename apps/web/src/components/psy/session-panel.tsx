@@ -88,8 +88,8 @@ export function SessionPanel({
           </dd>
           <dt className="text-stone-500">Modalidade</dt>
           <dd className="font-medium text-stone-900">{a.modality === 'ONLINE' ? 'Online' : 'Presencial'}</dd>
-          <dt className="text-stone-500">Série</dt>
-          <dd className="font-medium text-stone-900">{a.seriesId ? 'Semanal' : 'Sessão avulsa'}</dd>
+          <dt className="text-stone-500">Recorrência</dt>
+          <dd className="font-medium text-stone-900">{a.seriesId ? 'Atendimento semanal' : 'Sessão avulsa'}</dd>
           {completed && (
             <>
               <dt className="text-stone-500">Pagamento</dt>
@@ -209,7 +209,7 @@ export function SessionPanel({
         )}
         {a.seriesId && confirmed && (
           <p className="text-xs text-stone-500">
-            Remarcar ou marcar &ldquo;não acontecerá&rdquo; muda só esta data. As outras sessões da série continuam.
+            Remarcar ou marcar &ldquo;não acontecerá&rdquo; muda só esta data. As outras sessões do atendimento recorrente continuam.
           </p>
         )}
       </CardBody>
@@ -218,7 +218,7 @@ export function SessionPanel({
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
         title="Esta sessão não acontecerá?"
-        description="O horário fica livre. As próximas sessões da série não mudam."
+        description="O horário fica livre. As próximas sessões do atendimento recorrente não mudam."
         confirmLabel="Confirmar"
         onConfirm={async () => {
           await run(() => panelApi.appointments.cancel(a.id, reason || undefined), 'Sessão marcada como não acontecerá.');

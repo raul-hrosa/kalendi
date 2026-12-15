@@ -21,7 +21,7 @@ export class SeriesController {
 
   @Post()
   @ApiOperation({
-    summary: 'Cria uma série semanal de sessões',
+    summary: 'Cria um atendimento recorrente semanal (uma sessão por data)',
     description:
       'Cada data vira uma sessão independente. Datas ocupadas, fora do expediente ou passadas são ignoradas e listadas em skipped.',
   })
@@ -35,7 +35,7 @@ export class SeriesController {
   }
 
   @Post(':id/end')
-  @ApiOperation({ summary: 'Encerra a série e cancela as sessões futuras confirmadas' })
+  @ApiOperation({ summary: 'Encerra o atendimento recorrente e cancela as sessões futuras confirmadas' })
   @ApiZodOk(endSeriesResultSchema)
   end(@Param('id', IdPipe) id: string) {
     return this.series.end(id);

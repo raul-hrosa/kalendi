@@ -72,7 +72,7 @@ export function AgendaView() {
               Nova sessão
             </Button>
             <Button icon={<IconPlus className="size-4" />} onClick={() => setCreatingSeries(true)}>
-              Nova série
+              Atendimento recorrente
             </Button>
           </>
         }

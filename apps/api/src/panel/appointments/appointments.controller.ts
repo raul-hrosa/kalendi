@@ -109,7 +109,7 @@ export class AppointmentsController {
 
   @Post(':id/reschedule')
   @ApiOperation({
-    summary: 'Remarca só esta sessão (as outras da série não mudam)',
+    summary: 'Remarca só esta sessão (as outras do atendimento recorrente não mudam)',
     description: 'Horário indisponível: 409 SLOT_UNAVAILABLE. Cancelada ou realizada: 409 CONFLICT.',
   })
   @ApiZodBody(rescheduleAppointmentRequestSchema)

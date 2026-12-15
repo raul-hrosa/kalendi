@@ -15,7 +15,7 @@ import { TENANT_PRISMA } from '../../database/database.module.js';
 import { appointmentInclude, toAppointment } from '../views.js';
 
 const EXCLUSION_VIOLATION = /23P01|exclusion constraint|appointments_no_overlap/i;
-const SERIES_ENDED_REASON = 'Série encerrada';
+const SERIES_ENDED_REASON = 'Atendimento recorrente encerrado';
 
 /** Dia da semana ISO (1 = segunda ... 7 = domingo) de uma data local. */
 function isoWeekday(date: string): number {
@@ -122,7 +122,7 @@ export class SeriesService {
   /** Encerra a série: cancela as sessões futuras ainda confirmadas; as demais ficam. */
   async end(id: string): Promise<EndSeriesResult> {
     const series = await this.prisma.appointmentSeries.findUnique({ where: { id } });
-    if (!series) throw notFound('Série');
+    if (!series) throw notFound('Atendimento recorrente');
     const now = new Date();
     const [cancelled] = await this.prisma.$transaction([
       this.prisma.appointment.updateMany({

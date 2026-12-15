@@ -20,7 +20,7 @@ import { formatCents } from './money';
 import { NewPatientDialog } from './new-patient-dialog';
 import { SeriesDialog } from './series-dialog';
 
-/** Pacientes do psicólogo: próxima sessão, série ativa e situação de pagamento. */
+/** Pacientes do psicólogo: próxima sessão, recorrência ativa e situação de pagamento. */
 export function PatientsTable() {
   const { timezone } = usePanel();
   const toast = useToast();
@@ -110,7 +110,7 @@ export function PatientsTable() {
             <THead>
               <tr>
                 <Th>Paciente</Th>
-                <Th className="hidden md:table-cell">Série</Th>
+                <Th className="hidden md:table-cell">Recorrência</Th>
                 <Th>Próxima sessão</Th>
                 <Th className="hidden text-right sm:table-cell">Realizadas</Th>
                 <Th>Pagamento</Th>
@@ -155,7 +155,7 @@ export function PatientsTable() {
                   </Td>
                   <Td className="text-right">
                     <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
-                      Nova série
+                      Atendimento recorrente
                     </Button>
                   </Td>
                 </Tr>
