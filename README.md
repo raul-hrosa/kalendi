@@ -40,6 +40,7 @@ Usuários do seed (senhas definidas no `.env`):
 | --------------------- | --------------------------------- |
 | `admin@demo.local`    | Painel da Clínica Saúde           |
 | `admin@bella.local`   | Painel do Studio Bella            |
+| `helena@demo.local`   | Painel da Helena Souza (psicóloga) |
 | `operador@demo.local` | Console de operação da plataforma |
 
 Todos os dados do seed são fictícios.
@@ -57,6 +58,24 @@ Todos os dados do seed são fictícios.
 
 Roteiro de demonstração: abra o modo apresentação, agende pelo simulador, peça um
 atendente, responda pelo painel e devolva a conversa ao bot.
+
+## Agenda para psicólogos
+
+O mesmo repositório atende psicólogos autônomos: uma conta por profissional, com
+cadastro de pacientes, agenda semanal com séries, controle de pagamento por sessão e
+assinatura (R$ 19,90 no plano Básico; o Completo, com WhatsApp, vem em outra entrega).
+
+- **Entrar na demonstração:** `helena@demo.local` (senha em `SEED_ADMIN_PASSWORD`), empresa
+  `helena-souza`. O `pnpm demo:reset` recria pacientes, séries e cinco semanas de histórico
+  (uma falta e dois pagamentos pendentes), sempre relativos ao dia atual.
+- **Criar conta de verdade:** `/cadastro` abre a conta, a sessão e 14 dias de teste grátis.
+  Depois do teste, a conta vira somente leitura até a assinatura (`/painel/assinatura`).
+- **Variáveis do `.env`:**
+  - `RESEND_API_KEY` e `MAIL_FROM`: e-mail de verificação. Sem a chave, o e-mail só aparece no log da API.
+  - `ASAAS_API_KEY` e `ASAAS_BASE_URL`: cobrança. Sem a chave, o checkout responde que a cobrança não está configurada.
+  - `ASAAS_WEBHOOK_TOKEN`: segredo do webhook `POST /api/v1/billing/webhook` (cabeçalho `asaas-access-token`).
+- O simulador de WhatsApp e o console de operação continuam existindo, mas não fazem
+  parte deste produto.
 
 ## Comandos
 

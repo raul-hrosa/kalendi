@@ -46,6 +46,13 @@ const TENANTS: SeedTenant[] = [
     adminName: 'Administradora Bella',
     adminEmail: 'admin@bella.local',
   },
+  {
+    name: 'Helena Souza Psicologia',
+    slug: 'helena-souza',
+    businessType: 'PSYCHOLOGIST',
+    adminName: 'Helena Souza',
+    adminEmail: 'helena@demo.local',
+  },
 ];
 
 async function upsertUser(email: string, name: string, password: string, platformAdmin = false) {
@@ -82,6 +89,13 @@ async function seedTenant(seed: SeedTenant, operatorId: string, adminPassword: s
         { tenantId, userId: operatorId, role: 'ADMIN' },
       ],
     });
+    if (seed.businessType === 'PSYCHOLOGIST') {
+      // Demonstração com assinatura ativa: o painel abre sem faixa de teste nem modo somente leitura.
+      await tx.subscription.create({
+        data: { tenantId, status: 'ACTIVE', planKey: 'BASIC', trialEndsAt: new Date() },
+      });
+      await tx.user.update({ where: { id: admin.id }, data: { emailVerifiedAt: new Date() } });
+    }
   });
 
   console.log(`• ${seed.name}: criada (${seed.adminEmail})`);
@@ -102,7 +116,12 @@ async function main() {
   for (const tenant of TENANTS) {
     await seedTenant(tenant, operator.id, adminPassword);
     const row = await prisma.tenant.findUniqueOrThrow({ where: { slug: tenant.slug } });
-    if ((await prisma.conversation.count({ where: { tenantId: row.id } })) === 0) {
+    // O psicólogo não tem conversas: o histórico dele é de sessões.
+    const hasHistory =
+      tenant.businessType === 'PSYCHOLOGIST'
+        ? (await prisma.appointment.count({ where: { tenantId: row.id } })) > 0
+        : (await prisma.conversation.count({ where: { tenantId: row.id } })) > 0;
+    if (!hasHistory) {
       const r = await prisma.$transaction((tx) => resetDemoData(tx, row.id), { timeout: 120_000 });
       console.log(`  histórico: ${r.conversations} conversas, ${r.appointments} agendamentos`);
     }

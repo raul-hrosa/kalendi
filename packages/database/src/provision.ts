@@ -84,6 +84,8 @@ export async function provisionTenant(tx: Tx, input: ProvisionTenantInput) {
 /** Acrescenta as perguntas automáticas que faltarem (empresas criadas antes delas existirem). */
 export async function ensureAutoFaq(tx: Tx, tenantId: string) {
   const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+  // Sem o módulo de perguntas (psicólogo), não há pergunta automática a criar.
+  if (!BUSINESS_TEMPLATES[tenant.businessType].modules.includes('faq')) return 0;
   const existing = await tx.faqEntry.findMany({
     where: { tenantId, source: { in: ['AUTO_SERVICES', 'AUTO_HOURS'] } },
     select: { source: true },

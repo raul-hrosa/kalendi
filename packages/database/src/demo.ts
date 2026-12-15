@@ -28,6 +28,7 @@ import {
   type TenantInfo,
 } from '@rhrosa/engine';
 import type { BasePrismaClient } from './client.js';
+import { resetPsychologistDemo } from './demo-psychologist.js';
 
 type Tx = Parameters<Parameters<BasePrismaClient['$transaction']>[0]>[0];
 
@@ -199,6 +200,7 @@ export async function clearTenantActivity(tx: Tx, tenantId: string) {
   await tx.conversationOutcome.deleteMany({ where });
   await tx.automationEvent.deleteMany({ where });
   await tx.appointment.deleteMany({ where });
+  await tx.appointmentSeries.deleteMany({ where });
   await tx.automationExecution.deleteMany({ where });
   await tx.message.deleteMany({ where });
   await tx.conversation.deleteMany({ where });
@@ -313,8 +315,10 @@ export async function resetDemoData(tx: Tx, tenantId: string, options: DemoOptio
   const now = options.now ?? new Date();
   const r = rng(options.seed ?? 20261210);
   await clearTenantActivity(tx, tenantId);
-  const L = await load(tx, tenantId);
   const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+  // O psicólogo não usa o bot: a demonstração é agenda, séries e financeiro.
+  if (tenant.businessType === 'PSYCHOLOGIST') return resetPsychologistDemo(tx, tenantId, now);
+  const L = await load(tx, tenantId);
   const mix = tenant.businessType === 'CLINIC' ? MIX_CLINIC : MIX_SMALL;
   const total = options.conversations ?? mix.length;
 

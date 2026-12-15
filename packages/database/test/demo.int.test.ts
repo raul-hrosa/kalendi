@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../src/client.js';
 import { resetDemoData } from '../src/demo.js';
-import { provisionTenant } from '../src/provision.js';
+import { ensureAutoFaq, provisionTenant } from '../src/provision.js';
 
 const prisma = createPrismaClient(process.env['TEST_DATABASE_URL']);
 
@@ -61,5 +61,63 @@ describe('resetDemoData', () => {
     await prisma.$transaction((tx) => resetDemoData(tx, tenant.id), { timeout: 60_000 });
     await prisma.$transaction((tx) => resetDemoData(tx, tenant.id), { timeout: 60_000 });
     expect(await prisma.conversation.count({ where: { tenantId: tenant.id } })).toBe(25);
+  });
+});
+
+describe('resetDemoData (psicólogo)', () => {
+  const psychologist = () =>
+    prisma.$transaction((tx) =>
+      provisionTenant(tx, { name: 'Helena Souza', slug: 'helena-test', businessType: 'PSYCHOLOGIST' }),
+    );
+
+  it('cria pacientes, séries e cinco semanas de histórico com pagamentos pendentes', async () => {
+    const tenant = await psychologist();
+    const now = new Date();
+    const r = await prisma.$transaction((tx) => resetDemoData(tx, tenant.id, { now }), {
+      timeout: 60_000,
+    });
+    expect(r.contacts).toBe(6);
+    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(6);
+    expect(await prisma.appointmentSeries.count({ where: { tenantId: tenant.id } })).toBeGreaterThanOrEqual(5);
+
+    const completed = await prisma.appointment.count({
+      where: { tenantId: tenant.id, status: 'COMPLETED', endsAt: { lt: now } },
+    });
+    const unpaid = await prisma.appointment.count({
+      where: { tenantId: tenant.id, status: 'COMPLETED', paid: false },
+    });
+    const noShows = await prisma.appointment.count({ where: { tenantId: tenant.id, status: 'NO_SHOW' } });
+    const upcoming = await prisma.appointment.count({
+      where: { tenantId: tenant.id, status: 'CONFIRMED', scheduledAt: { gt: now } },
+    });
+    expect(completed).toBeGreaterThan(10);
+    expect(unpaid).toBe(2);
+    expect(noShows).toBe(1);
+    expect(upcoming).toBeGreaterThan(5);
+    // Nada confirmado no passado.
+    expect(
+      await prisma.appointment.count({
+        where: { tenantId: tenant.id, status: 'CONFIRMED', endsAt: { lt: now } },
+      }),
+    ).toBe(0);
+    // Sem conversas nem perguntas frequentes: o produto não usa o bot.
+    expect(await prisma.conversation.count({ where: { tenantId: tenant.id } })).toBe(0);
+  });
+
+  it('é repetível: o segundo reset dá o mesmo resultado', async () => {
+    const tenant = await psychologist();
+    const run = () =>
+      prisma.$transaction((tx) => resetDemoData(tx, tenant.id), { timeout: 60_000 });
+    const first = await run();
+    const second = await run();
+    expect(second).toEqual(first);
+    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(6);
+    expect(await prisma.appointmentSeries.count({ where: { tenantId: tenant.id } })).toBe(5);
+  });
+
+  it('ensureAutoFaq não cria perguntas para quem não tem o módulo de perguntas', async () => {
+    const tenant = await psychologist();
+    expect(await prisma.$transaction((tx) => ensureAutoFaq(tx, tenant.id))).toBe(0);
+    expect(await prisma.faqEntry.count({ where: { tenantId: tenant.id } })).toBe(0);
   });
 });

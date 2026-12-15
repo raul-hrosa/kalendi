@@ -16,9 +16,9 @@ const toMinutes = (hhmm: string) => {
 };
 
 const BLOCK_STYLE: Record<AppointmentView['status'], string> = {
-  CONFIRMED: 'border-brand-600 bg-brand-50 text-brand-900',
-  COMPLETED: 'border-emerald-600 bg-emerald-50 text-emerald-900',
-  NO_SHOW: 'border-red-600 bg-red-50 text-red-900',
+  CONFIRMED: 'border-brand-300 bg-brand-50 text-brand-900',
+  COMPLETED: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+  NO_SHOW: 'border-red-300 bg-red-50 text-red-900',
   CANCELLED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
 };
 
@@ -118,7 +118,7 @@ export function WeekCalendar({
                     aria-pressed={selectedId === a.id}
                     aria-label={`${contactLabel(a.contact)}, ${formatTime(a.scheduledAt, timezone)}, ${a.status === 'CANCELLED' ? 'não acontecerá' : a.status === 'COMPLETED' ? 'realizada' : a.status === 'NO_SHOW' ? 'faltou' : 'confirmada'}`}
                     className={cn(
-                      'absolute inset-x-1 overflow-hidden rounded-md border-l-4 px-1.5 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
+                      'absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
                       a.status === 'CANCELLED' ? 'z-0' : 'z-10',
                       BLOCK_STYLE[a.status],
                       selectedId === a.id && 'ring-2 ring-brand-600',
