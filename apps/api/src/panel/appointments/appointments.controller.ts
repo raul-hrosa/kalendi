@@ -10,10 +10,12 @@ import {
   cancelAppointmentRequestSchema,
   createAppointmentRequestSchema,
   listAppointmentsQuerySchema,
+  rescheduleAppointmentRequestSchema,
   updateAppointmentRequestSchema,
   type AvailabilityQuery,
   type AvailableDatesQuery,
   type CreateAppointmentRequest,
+  type RescheduleAppointmentRequest,
   type UpdateAppointmentRequest,
 } from '@rhrosa/contracts';
 import type { z } from 'zod';
@@ -103,6 +105,22 @@ export class AppointmentsController {
     @Body(new ZodValidationPipe(updateAppointmentRequestSchema)) body: UpdateAppointmentRequest,
   ) {
     return this.appointments.update(id, body);
+  }
+
+  @Post(':id/reschedule')
+  @ApiOperation({
+    summary: 'Remarca só esta sessão (as outras da série não mudam)',
+    description: 'Horário indisponível: 409 SLOT_UNAVAILABLE. Cancelada ou realizada: 409 CONFLICT.',
+  })
+  @ApiZodBody(rescheduleAppointmentRequestSchema)
+  @ApiZodOk(appointmentSchema)
+  reschedule(
+    @Param('id', IdPipe) id: string,
+    @Body(new ZodValidationPipe(rescheduleAppointmentRequestSchema))
+    body: RescheduleAppointmentRequest,
+    @CurrentAuth() auth: AuthInfo,
+  ) {
+    return this.appointments.reschedule(auth.tenantId!, id, body);
   }
 
   @Patch(':id/cancel')

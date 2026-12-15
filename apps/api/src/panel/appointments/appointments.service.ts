@@ -6,6 +6,7 @@ import {
   type Availability,
   type AvailableDates,
   type CreateAppointmentRequest,
+  type RescheduleAppointmentRequest,
   type UpdateAppointmentRequest,
   type listAppointmentsQuerySchema,
 } from '@rhrosa/contracts';
@@ -160,6 +161,62 @@ export class AppointmentsService {
     await this.prisma.appointment.update({
       where: { id },
       data: { ...body, ...(paid === undefined ? {} : { paid }) },
+    });
+    return this.detail(id);
+  }
+
+  /**
+   * Remarca só esta sessão para outro horário da grade. Horário ocupado, igual ao atual,
+   * no passado ou fora da grade: 409 SLOT_UNAVAILABLE. Sessão cancelada ou realizada: 409 CONFLICT.
+   */
+  async reschedule(
+    tenantId: string,
+    id: string,
+    body: RescheduleAppointmentRequest,
+  ): Promise<AppointmentView> {
+    await this.prisma.$transaction(async (tx) => {
+      const current = await tx.appointment.findUnique({
+        where: { id },
+        include: { service: true },
+      });
+      if (!current) throw notFound('Agendamento');
+      if (current.status !== 'CONFIRMED') {
+        throw conflict('Só uma sessão confirmada pode ser remarcada');
+      }
+      const startsAt = new Date(body.startsAt);
+      if (startsAt.getTime() === current.scheduledAt.getTime()) throw slotUnavailable();
+      const endsAt = new Date(startsAt.getTime() + current.service.durationMinutes * 60_000);
+
+      const { rules } = await loadTenant(tx, tenantId);
+      const day = localDate(startsAt, rules.timezone);
+      const onGrid = slotsForDay(
+        adminRules(rules),
+        day,
+        current.service.durationMinutes,
+        new Date(),
+        [],
+      )
+        .map((d) => d.getTime())
+        .includes(startsAt.getTime());
+      if (!onGrid) throw slotUnavailable();
+
+      // A própria sessão (no horário antigo) não conta como ocupação.
+      const busy = (await loadBusy(tx, startsAt, endsAt)).filter(
+        (b) =>
+          b.start.getTime() !== current.scheduledAt.getTime() ||
+          b.end.getTime() !== current.endsAt.getTime(),
+      );
+      if (busy.length > 0) throw slotUnavailable();
+
+      await tx.$executeRawUnsafe('SAVEPOINT reschedule');
+      try {
+        await tx.appointment.update({ where: { id }, data: { scheduledAt: startsAt, endsAt } });
+        await tx.$executeRawUnsafe('RELEASE SAVEPOINT reschedule');
+      } catch (error) {
+        await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT reschedule');
+        if (EXCLUSION_VIOLATION.test(String((error as Error).message))) throw slotUnavailable();
+        throw error;
+      }
     });
     return this.detail(id);
   }

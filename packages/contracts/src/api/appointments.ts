@@ -97,6 +97,10 @@ export const updateAppointmentRequestSchema = z
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
 export type UpdateAppointmentRequest = z.infer<typeof updateAppointmentRequestSchema>;
 
+/** Remarca uma única sessão (a série e as outras datas não mudam). */
+export const rescheduleAppointmentRequestSchema = z.object({ startsAt: isoDateTimeSchema });
+export type RescheduleAppointmentRequest = z.infer<typeof rescheduleAppointmentRequestSchema>;
+
 export const cancelAppointmentRequestSchema = z
   .object({ reason: z.string().trim().max(500).optional() })
   .default({});

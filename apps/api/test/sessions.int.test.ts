@@ -134,3 +134,78 @@ describe('sessão: pagamento, motivo de cancelamento e modalidade', () => {
     expect(created.body.modality).toBe('ONLINE');
   });
 });
+
+describe('remarcar uma sessão', () => {
+  const post = (path: string, body?: object) =>
+    http.post(api(path)).set('Cookie', cookie).send(body);
+
+  /** Horários livres da grade em uma das próximas datas com vaga. */
+  async function freeSlots(dateIndex: number): Promise<string[]> {
+    const dates = await get(`/appointments/available-dates?serviceId=${serviceId}`).expect(200);
+    const date = dates.body.dates[dateIndex];
+    const av = await get(`/appointments/availability?serviceId=${serviceId}&date=${date}`).expect(200);
+    return av.body.slots.map((s: { startsAt: string }) => s.startsAt);
+  }
+
+  async function book(startsAt: string) {
+    const res = await post('/appointments', { serviceId, contactId, startsAt }).expect(201);
+    return res.body as { id: string; scheduledAt: string };
+  }
+
+  it('move só a sessão escolhida para um horário livre e mantém a série', async () => {
+    const series = await db.appointmentSeries.create({
+      data: {
+        tenantId,
+        contactId,
+        serviceId,
+        weekday: 1,
+        startTime: '10:00',
+        startsOn: new Date('2031-02-03'),
+        sessionCount: 2,
+      },
+    });
+    const [a, b] = await Promise.all([session(), session()]);
+    await db.appointment.updateMany({ where: { id: { in: [a.id, b.id] } }, data: { seriesId: series.id } });
+    const [target] = await freeSlots(0);
+    const res = await post(`/appointments/${a.id}/reschedule`, { startsAt: target }).expect(201);
+    expect(res.body).toMatchObject({ id: a.id, scheduledAt: target, seriesId: series.id, status: 'CONFIRMED' });
+    expect(new Date(res.body.endsAt).getTime() - new Date(target!).getTime()).toBe(50 * 60_000);
+    const sibling = await db.appointment.findUniqueOrThrow({ where: { id: b.id } });
+    expect(sibling.scheduledAt.toISOString()).toBe(b.scheduledAt.toISOString());
+  });
+
+  it('horário ocupado, o mesmo horário, passado ou fora da grade: 409 SLOT_UNAVAILABLE', async () => {
+    const slots = await freeSlots(1);
+    const mine = await book(slots[0]!);
+    const other = await book(slots[1]!);
+    const cases = [
+      other.scheduledAt,
+      mine.scheduledAt,
+      '2020-01-06T12:00:00.000Z',
+      new Date(new Date(slots[2]!).getTime() + 7 * 60_000).toISOString(),
+    ];
+    for (const startsAt of cases) {
+      const res = await post(`/appointments/${mine.id}/reschedule`, { startsAt }).expect(409);
+      expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
+    }
+    const kept = await db.appointment.findUniqueOrThrow({ where: { id: mine.id } });
+    expect(kept.scheduledAt.toISOString()).toBe(mine.scheduledAt);
+  });
+
+  it('sessão cancelada ou realizada não é remarcada (409 CONFLICT)', async () => {
+    const [target] = await freeSlots(2);
+    for (const status of ['CANCELLED', 'COMPLETED'] as const) {
+      const s = await session(status);
+      const res = await post(`/appointments/${s.id}/reschedule`, { startsAt: target }).expect(409);
+      expect(res.body.error.code).toBe('CONFLICT');
+    }
+  });
+
+  it('sessão inexistente: 404; corpo sem horário: 400', async () => {
+    const s = await session();
+    await post(`/appointments/${s.id}/reschedule`, {}).expect(400);
+    await post('/appointments/00000000-0000-4000-8000-000000000000/reschedule', {
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+    }).expect(404);
+  });
+});
