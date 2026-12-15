@@ -103,6 +103,11 @@ enum AppointmentSource {
   ADMIN
 }
 
+enum AppointmentModality {
+  IN_PERSON
+  ONLINE
+}
+
 enum AppointmentStatus {
   CONFIRMED
   CANCELLED
@@ -158,41 +163,42 @@ model Tenant {
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  settings      TenantSettings?
-  plan          TenantPlan?
-  memberships   TenantMembership[]
-  invites       Invite[]
-  channels      ChannelAccount[]
-  contacts      Contact[]
-  services      Service[]
-  conversations Conversation[]
-  messages      Message[]
-  appointments  Appointment[]
-  flows         AutomationFlow[]
-  executions    AutomationExecution[]
-  events        AutomationEvent[]
-  auditLogs     AuditLog[]
-  modules       TenantModule[]
-  outcomes      ConversationOutcome[]
-  faqEntries    FaqEntry[]
-  usage         UsageCounter[]
+  settings          TenantSettings?
+  plan              TenantPlan?
+  memberships       TenantMembership[]
+  invites           Invite[]
+  channels          ChannelAccount[]
+  contacts          Contact[]
+  services          Service[]
+  conversations     Conversation[]
+  messages          Message[]
+  appointments      Appointment[]
+  appointmentSeries AppointmentSeries[]
+  flows             AutomationFlow[]
+  executions        AutomationExecution[]
+  events            AutomationEvent[]
+  auditLogs         AuditLog[]
+  modules           TenantModule[]
+  outcomes          ConversationOutcome[]
+  faqEntries        FaqEntry[]
+  usage             UsageCounter[]
 
   @@map("tenants")
 }
 
 /// 3.2 Configurações da empresa (1:1).
 model TenantSettings {
-  tenantId                   String   @id @map("tenant_id") @db.Uuid
-  businessHours              Json     @map("business_hours")
-  slotIntervalMinutes        Int      @default(30) @map("slot_interval_minutes")
-  minLeadMinutes             Int      @default(120) @map("min_lead_minutes")
-  bookingHorizonDays         Int      @default(14) @map("booking_horizon_days")
-  inactivityTimeoutMinutes   Int      @default(30) @map("inactivity_timeout_minutes")
-  messages                   Json     @default("{}")
-  vocabulary                 Json     @default("{}")
-  simulatorEnabled           Boolean  @default(true) @map("simulator_enabled")
-  simulatorAccessCodeHash    String?  @map("simulator_access_code_hash")
-  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tenantId                 String   @id @map("tenant_id") @db.Uuid
+  businessHours            Json     @map("business_hours")
+  slotIntervalMinutes      Int      @default(30) @map("slot_interval_minutes")
+  minLeadMinutes           Int      @default(120) @map("min_lead_minutes")
+  bookingHorizonDays       Int      @default(14) @map("booking_horizon_days")
+  inactivityTimeoutMinutes Int      @default(30) @map("inactivity_timeout_minutes")
+  messages                 Json     @default("{}")
+  vocabulary               Json     @default("{}")
+  simulatorEnabled         Boolean  @default(true) @map("simulator_enabled")
+  simulatorAccessCodeHash  String?  @map("simulator_access_code_hash")
+  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -201,14 +207,14 @@ model TenantSettings {
 
 /// 3.19 Plano contratado (cobrança feita fora do sistema no MVP).
 model TenantPlan {
-  tenantId           String       @id @map("tenant_id") @db.Uuid
-  plan               PlanKind
-  monthlyPriceCents  Int          @map("monthly_price_cents")
-  setupFeeCents      Int          @default(0) @map("setup_fee_cents")
-  includedMessages   Int          @map("included_messages")
-  overagePriceCents  Int          @map("overage_price_cents")
-  billingCycle       BillingCycle @default(MONTHLY) @map("billing_cycle")
-  startedAt          DateTime     @map("started_at") @db.Date
+  tenantId          String       @id @map("tenant_id") @db.Uuid
+  plan              PlanKind
+  monthlyPriceCents Int          @map("monthly_price_cents")
+  setupFeeCents     Int          @default(0) @map("setup_fee_cents")
+  includedMessages  Int          @map("included_messages")
+  overagePriceCents Int          @map("overage_price_cents")
+  billingCycle      BillingCycle @default(MONTHLY) @map("billing_cycle")
+  startedAt         DateTime     @map("started_at") @db.Date
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -338,9 +344,10 @@ model Contact {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  conversations Conversation[]
-  appointments  Appointment[]
+  tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversations     Conversation[]
+  appointments      Appointment[]
+  appointmentSeries AppointmentSeries[]
 
   @@unique([tenantId, phone])
   @@unique([id, tenantId])
@@ -424,8 +431,9 @@ model Service {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
+  tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments      Appointment[]
+  appointmentSeries AppointmentSeries[]
 
   @@unique([id, tenantId])
   @@index([tenantId, active, sortOrder])
@@ -434,29 +442,62 @@ model Service {
 
 /// 3.10 Agendamento. Sobreposição bloqueada por exclusion constraint em SQL.
 model Appointment {
-  id             String            @id @default(uuid()) @db.Uuid
-  tenantId       String            @map("tenant_id") @db.Uuid
-  contactId      String            @map("contact_id") @db.Uuid
-  serviceId      String            @map("service_id") @db.Uuid
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  contactId      String              @map("contact_id") @db.Uuid
+  serviceId      String              @map("service_id") @db.Uuid
   /// FK composta em SQL: (conversation_id, tenant_id).
-  conversationId String?           @map("conversation_id") @db.Uuid
+  conversationId String?             @map("conversation_id") @db.Uuid
+  /// FK composta em SQL: (series_id, tenant_id).
+  seriesId       String?             @map("series_id") @db.Uuid
   source         AppointmentSource
-  scheduledAt    DateTime          @map("scheduled_at") @db.Timestamptz(3)
-  endsAt         DateTime          @map("ends_at") @db.Timestamptz(3)
-  status         AppointmentStatus @default(CONFIRMED)
+  scheduledAt    DateTime            @map("scheduled_at") @db.Timestamptz(3)
+  endsAt         DateTime            @map("ends_at") @db.Timestamptz(3)
+  status         AppointmentStatus   @default(CONFIRMED)
   notes          String?
-  cancelledAt    DateTime?         @map("cancelled_at") @db.Timestamptz(3)
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  modality       AppointmentModality @default(IN_PERSON)
+  meetUrl        String?             @map("meet_url")
+  paid           Boolean             @default(false)
+  cancelReason   String?             @map("cancel_reason")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  contact      Contact       @relation(fields: [contactId, tenantId], references: [id, tenantId])
-  service      Service       @relation(fields: [serviceId, tenantId], references: [id, tenantId])
-  conversation Conversation? @relation(fields: [conversationId], references: [id])
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact      Contact            @relation(fields: [contactId, tenantId], references: [id, tenantId])
+  service      Service            @relation(fields: [serviceId, tenantId], references: [id, tenantId])
+  conversation Conversation?      @relation(fields: [conversationId], references: [id])
+  series       AppointmentSeries? @relation(fields: [seriesId], references: [id])
 
   @@index([tenantId, scheduledAt])
   @@index([tenantId, status, scheduledAt])
   @@map("appointments")
+}
+
+/// Série semanal de sessões: cada data vira um Appointment independente (seriesId).
+model AppointmentSeries {
+  id           String              @id @default(uuid()) @db.Uuid
+  tenantId     String              @map("tenant_id") @db.Uuid
+  contactId    String              @map("contact_id") @db.Uuid
+  serviceId    String              @map("service_id") @db.Uuid
+  /// Dia da semana ISO: 1 = segunda ... 7 = domingo.
+  weekday      Int
+  /// Horário local de início (HH:MM).
+  startTime    String              @map("start_time")
+  modality     AppointmentModality @default(IN_PERSON)
+  startsOn     DateTime            @map("starts_on") @db.Date
+  sessionCount Int                 @map("session_count")
+  endedAt      DateTime?           @map("ended_at") @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact      Contact       @relation(fields: [contactId, tenantId], references: [id, tenantId])
+  service      Service       @relation(fields: [serviceId, tenantId], references: [id, tenantId])
+  appointments Appointment[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId, contactId])
+  @@map("appointment_series")
 }
 
 // ───────────────────────── Automação ─────────────────────────

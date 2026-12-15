@@ -265,3 +265,60 @@ describe('auditoria', () => {
     expect(after).toMatchObject({ tenantId: null, action: 'tenant.created' });
   });
 });
+
+describe('séries semanais', () => {
+  const series = (f: Fixture, over: Record<string, unknown> = {}) =>
+    base.appointmentSeries.create({
+      data: {
+        tenantId: f.tenantId,
+        contactId: f.contactId,
+        serviceId: f.serviceId,
+        weekday: 2,
+        startTime: '10:00',
+        startsOn: new Date('2026-12-15'),
+        sessionCount: 8,
+        ...over,
+      },
+    });
+
+  it('aceita série da própria empresa e grava a sessão com os padrões novos', async () => {
+    const s = await series(a);
+    const appt = await base.appointment.create({
+      data: {
+        tenantId: a.tenantId,
+        contactId: a.contactId,
+        serviceId: a.serviceId,
+        seriesId: s.id,
+        source: 'ADMIN',
+        scheduledAt: at('2026-12-15T13:00:00Z'),
+        endsAt: at('2026-12-15T13:50:00Z'),
+      },
+    });
+    expect(appt).toMatchObject({ modality: 'IN_PERSON', paid: false, meetUrl: null });
+  });
+
+  it('chave composta impede série com paciente de outra empresa', async () => {
+    await expect(series(a, { contactId: b.contactId })).rejects.toThrow();
+  });
+
+  it('chave composta impede sessão ligada à série de outra empresa', async () => {
+    const other = await series(b);
+    await expect(
+      base.appointment.create({
+        data: {
+          tenantId: a.tenantId,
+          contactId: a.contactId,
+          serviceId: a.serviceId,
+          seriesId: other.id,
+          source: 'ADMIN',
+          scheduledAt: at('2026-12-15T13:00:00Z'),
+          endsAt: at('2026-12-15T13:50:00Z'),
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('o client com escopo exige tenant para consultar séries', async () => {
+    await expect(scoped.appointmentSeries.findMany()).rejects.toBeInstanceOf(MissingTenantError);
+  });
+});
