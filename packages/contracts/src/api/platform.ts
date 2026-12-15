@@ -16,6 +16,7 @@ import { SETTINGS_LIMITS, settingsSchema } from './settings.js';
 /** Slugs que colidiriam com rotas do site. */
 export const RESERVED_SLUGS = [
   'admin',
+  'agenda',
   'api',
   'app',
   'convite',
@@ -23,6 +24,7 @@ export const RESERVED_SLUGS = [
   'painel',
   'platform',
   'simulator',
+  'suporte',
   'www',
 ] as const;
 
@@ -545,6 +547,7 @@ export type AuditPage = z.infer<typeof auditPageSchema>;
 /** Rótulos das ações da auditoria, para exibição. */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Entrou no sistema',
+  'auth.signup': 'Criou a conta',
   'auth.tenant_switched': 'Trocou de empresa',
   'settings.updated': 'Alterou configurações',
   'appointment.cancelled': 'Cancelou agendamento',

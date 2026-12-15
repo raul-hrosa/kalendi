@@ -186,6 +186,11 @@ export class AuthService {
     return this.issue(operatorId, null);
   }
 
+  /** Abre a sessão de um usuário já autenticado por outro caminho (cadastro). */
+  startSession(userId: string, tenantId: string): Promise<IssuedSession> {
+    return this.issue(userId, tenantId);
+  }
+
   private async issue(userId: string, tenantId: string | null): Promise<IssuedSession> {
     const { token, expiresAt } = await this.tokens.sign(userId, tenantId);
     return { token, session: await this.session(userId, tenantId, expiresAt) };

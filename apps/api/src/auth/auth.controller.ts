@@ -5,10 +5,14 @@ import {
   loginRequestSchema,
   okSchema,
   sessionSchema,
+  signupRequestSchema,
   switchTenantRequestSchema,
+  verifyEmailRequestSchema,
   type LoginRequest,
   type Session,
+  type SignupRequest,
   type SwitchTenantRequest,
+  type VerifyEmailRequest,
 } from '@rhrosa/contracts';
 import type { Request, Response } from 'express';
 import { AppError } from '../common/errors/app-error.js';
@@ -17,6 +21,7 @@ import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { ENV, type Env } from '../config/env.js';
 import { CurrentAuth, Public, SessionOnly } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
+import { SignupService } from './signup.service.js';
 import type { AuthInfo } from './auth.types.js';
 import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 
@@ -27,6 +32,7 @@ export class AuthController {
 
   constructor(
     private readonly auth: AuthService,
+    private readonly signupService: SignupService,
     @Inject(ENV) env: Env,
   ) {
     this.secureCookie = env.NODE_ENV === 'production';
@@ -52,6 +58,39 @@ export class AuthController {
     const { token, session } = await this.auth.login(body.email, body.password, req.ip ?? null);
     setSessionCookie(res, token, this.secureCookie);
     return session;
+  }
+
+  @Post('signup')
+  @Public()
+  @ApiOperation({
+    summary: 'Cadastro self-service do psicólogo',
+    description:
+      'Cria usuário, empresa (tipo Psicólogo) e vínculo ADMIN, abre a sessão (cookie) e envia o ' +
+      'e-mail de verificação. E-mail ou endereço já usados: 409. Limite de 5 cadastros por IP por hora.',
+  })
+  @ApiZodBody(signupRequestSchema)
+  @ApiZodOk(sessionSchema)
+  async signup(
+    @Body(new ZodValidationPipe(signupRequestSchema)) body: SignupRequest,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Session> {
+    const { token, session } = await this.signupService.signup(body, req.ip ?? null);
+    setSessionCookie(res, token, this.secureCookie);
+    return session;
+  }
+
+  @Post('verify-email')
+  @Public()
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Confirma o e-mail pelo link recebido',
+    description: 'Token de uso único e 24 h. Já usado: 410 INVITE_USED; vencido: 410 INVITE_EXPIRED.',
+  })
+  @ApiZodBody(verifyEmailRequestSchema)
+  @ApiZodOk(okSchema)
+  verifyEmail(@Body(new ZodValidationPipe(verifyEmailRequestSchema)) body: VerifyEmailRequest) {
+    return this.signupService.verifyEmail(body.token);
   }
 
   @Post('logout')

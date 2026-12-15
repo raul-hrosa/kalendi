@@ -3,6 +3,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { SignupRateLimiter } from './signup-rate-limiter.js';
+import { SignupService } from './signup.service.js';
 import { TokenService } from './token.service.js';
 
 /**
@@ -12,7 +14,13 @@ import { TokenService } from './token.service.js';
 @Global()
 @Module({
   controllers: [AuthController],
-  providers: [TokenService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [
+    TokenService,
+    AuthService,
+    SignupService,
+    SignupRateLimiter,
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
   exports: [TokenService, AuthService],
 })
 export class AuthModule {}

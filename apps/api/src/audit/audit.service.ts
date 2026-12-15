@@ -7,6 +7,7 @@ import { PRISMA } from '../database/database.module.js';
 /** Ações registradas na auditoria. Formato `entidade.verbo` (spec 3.14). */
 export type AuditAction =
   | 'auth.login'
+  | 'auth.signup'
   | 'auth.tenant_switched'
   | 'settings.updated'
   | 'appointment.cancelled'

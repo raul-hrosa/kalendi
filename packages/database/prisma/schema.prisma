@@ -223,19 +223,21 @@ model TenantPlan {
 
 /// 3.3 Usuário global. O acesso a cada empresa vem de TenantMembership.
 model User {
-  id           String        @id @default(uuid()) @db.Uuid
-  name         String
-  email        String        @unique
-  passwordHash String?       @map("password_hash")
-  platformRole PlatformRole? @map("platform_role")
-  lastLoginAt  DateTime?     @map("last_login_at") @db.Timestamptz(3)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  id              String        @id @default(uuid()) @db.Uuid
+  name            String
+  email           String        @unique
+  passwordHash    String?       @map("password_hash")
+  platformRole    PlatformRole? @map("platform_role")
+  emailVerifiedAt DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  lastLoginAt     DateTime?     @map("last_login_at") @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   memberships           TenantMembership[]
   invitesCreated        Invite[]
   assignedConversations Conversation[]
   sentMessages          Message[]
   auditLogs             AuditLog[]
+  emailVerifications    EmailVerification[]
 
   @@map("users")
 }
@@ -271,6 +273,21 @@ model Invite {
 
   @@index([tenantId])
   @@map("invites")
+}
+
+/// Verificação do e-mail no cadastro self-service: só o hash do token fica no banco.
+model EmailVerification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verifications")
 }
 
 /// 3.14 Auditoria: a aplicação só insere, nunca altera nem apaga.

@@ -10,6 +10,28 @@ export const loginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
+/**
+ * Cadastro self-service do psicólogo. O `slug` é opcional: sem ele, o endereço sai do nome.
+ * Slug reservado ou já usado é 409 (não 400): o formato está certo, o endereço é que não está livre.
+ */
+export const signupRequestSchema = z.object({
+  name: z.string().trim().min(2, 'Informe seu nome').max(80),
+  email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')),
+  password: z.string().min(8, 'Use pelo menos 8 caracteres').max(72, 'Use no máximo 72 caracteres'),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, 'Use pelo menos 3 caracteres')
+    .max(40, 'Use no máximo 40 caracteres')
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use só letras minúsculas, números e hífens')
+    .optional(),
+});
+export type SignupRequest = z.infer<typeof signupRequestSchema>;
+
+export const verifyEmailRequestSchema = z.object({ token: z.string().min(1).max(200) });
+export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
+
 export const switchTenantRequestSchema = z.object({ tenantId: z.uuid() });
 export type SwitchTenantRequest = z.infer<typeof switchTenantRequestSchema>;
 
