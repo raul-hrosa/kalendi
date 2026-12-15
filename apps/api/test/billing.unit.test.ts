@@ -34,7 +34,7 @@ describe('AsaasGateway', () => {
     const error = await new AsaasGateway('chave-secreta', 'https://asaas.test/v3')
       .createSubscription({ name: 'H', email: 'h@exemplo.com', planKey: 'BASIC', tenantId: 't' })
       .catch((e: Error) => e);
-    expect((error as { status: number }).status).toBe(503);
+    expect((error as unknown as { status: number }).status).toBe(503);
     expect((error as Error).message).not.toContain('chave-secreta');
   });
 });
