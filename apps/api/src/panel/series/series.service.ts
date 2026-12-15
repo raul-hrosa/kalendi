@@ -13,8 +13,8 @@ import { AppError } from '../../common/errors/app-error.js';
 import { notFound } from '../../common/validation/id.pipe.js';
 import { TENANT_PRISMA } from '../../database/database.module.js';
 import { appointmentInclude, toAppointment } from '../views.js';
+import { EXCLUSION_VIOLATION } from '../../common/slot-conflict.js';
 
-const EXCLUSION_VIOLATION = /23P01|exclusion constraint|appointments_no_overlap/i;
 const SERIES_ENDED_REASON = 'Atendimento recorrente encerrado';
 
 /** Dia da semana ISO (1 = segunda ... 7 = domingo) de uma data local. */

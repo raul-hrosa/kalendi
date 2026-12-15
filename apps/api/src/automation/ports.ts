@@ -11,6 +11,7 @@ import {
   type CatalogPort,
 } from '@rhrosa/engine';
 import type { TenantTx } from '../database/types.js';
+import { EXCLUSION_VIOLATION } from '../common/slot-conflict.js';
 
 export function catalogPort(tx: TenantTx): CatalogPort {
   return {
@@ -65,7 +66,6 @@ export function availabilityPort(tx: TenantTx, rules: AvailabilityRules): Availa
   };
 }
 
-const EXCLUSION_VIOLATION = /23P01|appointments_no_overlap|exclusion constraint/i;
 
 /**
  * Revalida o horário e cria o agendamento na transação do runner (spec 5.6).

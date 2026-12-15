@@ -38,8 +38,8 @@ import {
   REQUESTS_PER_PHONE,
   REQUESTS_PER_TENANT,
 } from './public-rate-limiter.js';
+import { EXCLUSION_VIOLATION } from '../common/slot-conflict.js';
 
-const EXCLUSION_VIOLATION = /23P01|exclusion constraint|appointments_no_overlap/i;
 
 /** Mesma resposta para endereço inexistente, link desligado, empresa que não é psicólogo ou assinatura vencida. */
 const unavailable = () =>

@@ -37,11 +37,11 @@ import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { formatWhen, requestApprovedMail, requestDeclinedMail } from '../../mail/templates.js';
 import { paymentChange } from './payment-change.js';
 import { expirePending } from './pending-expiry.js';
+import { EXCLUSION_VIOLATION } from '../../common/slot-conflict.js';
 
 type ListQuery = z.output<typeof listAppointmentsQuerySchema>;
 
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const EXCLUSION_VIOLATION = /23P01|exclusion constraint|appointments_no_overlap/i;
 
 const slotUnavailable = () =>
   new AppError(
