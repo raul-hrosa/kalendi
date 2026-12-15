@@ -50,6 +50,30 @@ export function requestApprovedMail(p: {
   };
 }
 
+export function sessionRescheduledMail(p: {
+  to: string;
+  whenText: string;
+  modality: 'IN_PERSON' | 'ONLINE';
+  meetUrl?: string | null;
+}): MailMessage {
+  const online = p.modality === 'ONLINE';
+  const link = online && p.meetUrl ? `\n\nLink da sessão online: ${p.meetUrl}` : '';
+  return {
+    to: p.to,
+    subject: 'Sua sessão foi remarcada',
+    text: `Sua sessão foi remarcada para ${p.whenText} (${online ? 'online' : 'presencial'}).` + link,
+  };
+}
+
+/** Nunca leva o motivo: a caixa de entrada do paciente pode ser vista por outras pessoas. */
+export function sessionCancelledMail(p: { to: string; whenText: string }): MailMessage {
+  return {
+    to: p.to,
+    subject: 'Sua sessão foi cancelada',
+    text: `A sessão de ${p.whenText} não acontecerá. Para marcar outro horário, fale com o seu profissional.`,
+  };
+}
+
 export function requestDeclinedMail(p: { to: string; whenText: string }): MailMessage {
   return {
     to: p.to,

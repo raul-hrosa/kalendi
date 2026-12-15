@@ -36,7 +36,13 @@ import { TENANT_PRISMA } from '../../database/database.module.js';
 import type { TenantTx } from '../../database/types.js';
 import { appointmentInclude, toAppointment } from '../views.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
-import { formatWhen, requestApprovedMail, requestDeclinedMail } from '../../mail/templates.js';
+import {
+  formatWhen,
+  requestApprovedMail,
+  requestDeclinedMail,
+  sessionCancelledMail,
+  sessionRescheduledMail,
+} from '../../mail/templates.js';
 import { paymentChange } from './payment-change.js';
 import { expirePending } from './pending-expiry.js';
 import { EXCLUSION_VIOLATION } from '../../common/slot-conflict.js';
@@ -283,6 +289,7 @@ export class AppointmentsService {
       }
     });
     await this.meet.onMoved(tenantId, id);
+    await this.notifyPatient(id, 'rescheduled');
     return this.detail(id);
   }
 
@@ -309,8 +316,40 @@ export class AppointmentsService {
         },
       });
       await this.meet.onCancelled(auth.tenantId!, id);
+      await this.notifyPatient(id, 'cancelled');
     }
     return this.detail(id);
+  }
+
+  /**
+   * Avisa o paciente por e-mail de uma remarcação ou cancelamento feito pelo psicólogo. Sem e-mail
+   * no cadastro nada sai; falha do envio nunca desfaz a ação.
+   */
+  private async notifyPatient(id: string, kind: 'rescheduled' | 'cancelled'): Promise<void> {
+    try {
+      const a = await this.prisma.appointment.findUnique({
+        where: { id },
+        select: {
+          scheduledAt: true,
+          modality: true,
+          meetUrl: true,
+          contact: { select: { email: true } },
+        },
+      });
+      const to = a?.contact.email;
+      if (!a || !to) return;
+      const { timezone } = await this.prisma.tenant.findFirstOrThrow({ select: { timezone: true } });
+      const whenText = formatWhen(a.scheduledAt, timezone);
+      await this.mailer
+        .send(
+          kind === 'rescheduled'
+            ? sessionRescheduledMail({ to, whenText, modality: a.modality, meetUrl: a.meetUrl })
+            : sessionCancelledMail({ to, whenText }),
+        )
+        .catch(() => undefined);
+    } catch {
+      // O aviso é cortesia: o psicólogo já fez a ação.
+    }
   }
 
   /** Aprova um pedido do link público: vira confirmada e o paciente recebe o e-mail. */
