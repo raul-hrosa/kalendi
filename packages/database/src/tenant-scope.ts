@@ -13,6 +13,7 @@ import type { Prisma } from './generated/prisma/client.js';
 export const TENANT_SCOPED_MODELS: ReadonlySet<Prisma.ModelName> = new Set<Prisma.ModelName>([
   'TenantSettings',
   'TenantPlan',
+  'Subscription',
   'ChannelAccount',
   'UsageCounter',
   'Contact',

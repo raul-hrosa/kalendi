@@ -2,6 +2,7 @@ import {
   autoFaqEntries,
   BUSINESS_TEMPLATES,
   DEFAULT_BOT_MESSAGES,
+  PSYCHOLOGIST_PLANS,
   type BusinessType,
 } from '@rhrosa/contracts';
 import type { BasePrismaClient } from './client.js';
@@ -41,13 +42,15 @@ export async function provisionTenant(tx: Tx, input: ProvisionTenantInput) {
       ...(template.slotIntervalMinutes ? { slotIntervalMinutes: template.slotIntervalMinutes } : {}),
     },
   });
+  // O psicólogo nasce no plano básico (sem taxa de adesão nem franquia de WhatsApp).
+  const psychologist = input.businessType === 'PSYCHOLOGIST' ? PSYCHOLOGIST_PLANS.BASIC : null;
   await tx.tenantPlan.create({
     data: {
       tenantId,
-      plan: 'ESSENTIAL',
-      monthlyPriceCents: 24900,
-      setupFeeCents: 80000,
-      includedMessages: 1000,
+      plan: psychologist?.planKind ?? 'ESSENTIAL',
+      monthlyPriceCents: psychologist?.monthlyPriceCents ?? 24900,
+      setupFeeCents: psychologist ? 0 : 80000,
+      includedMessages: psychologist?.includedMessages ?? 1000,
       overagePriceCents: 8,
       startedAt: new Date(),
     },

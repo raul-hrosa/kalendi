@@ -7,6 +7,7 @@ export * from './services.js';
 export * from './appointments.js';
 export * from './series.js';
 export * from './overview.js';
+export * from './billing.js';
 export * from './settings.js';
 export * from './faq.js';
 export * from './automation.js';

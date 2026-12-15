@@ -32,6 +32,25 @@ describe('provisionTenant PSYCHOLOGIST', () => {
     expect(await prisma.faqEntry.count({ where: { tenantId: tenant.id } })).toBe(0);
   });
 
+  it('nasce no plano básico de R$ 19,90, sem taxa de adesão nem franquia de WhatsApp', async () => {
+    const tenant = await prisma.$transaction((tx) =>
+      provisionTenant(tx, { name: 'Helena Souza', slug: 'helena-plano', businessType: 'PSYCHOLOGIST' }),
+    );
+    const plan = await prisma.tenantPlan.findUniqueOrThrow({ where: { tenantId: tenant.id } });
+    expect(plan).toMatchObject({
+      plan: 'ESSENTIAL',
+      monthlyPriceCents: 1990,
+      setupFeeCents: 0,
+      includedMessages: 0,
+    });
+    const clinic = await prisma.$transaction((tx) =>
+      provisionTenant(tx, { name: 'Clínica', slug: 'clinica-plano', businessType: 'CLINIC' }),
+    );
+    expect(
+      (await prisma.tenantPlan.findUniqueOrThrow({ where: { tenantId: clinic.id } })).monthlyPriceCents,
+    ).toBe(24900);
+  });
+
   it('mantém o passo padrão de 30 minutos nos outros ramos', async () => {
     const tenant = await prisma.$transaction((tx) =>
       provisionTenant(tx, { name: 'Clínica', slug: 'clinica-x', businessType: 'CLINIC' }),

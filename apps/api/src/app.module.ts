@@ -7,6 +7,7 @@ import { resolveRequestId } from './common/context/request-context.js';
 import { ConfigModule } from './config/config.module.js';
 import { ENV, type Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
+import { BillingModule } from './billing/billing.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { WhatsAppModule } from './channels/whatsapp/whatsapp.module.js';
@@ -46,6 +47,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     AuditModule,
     MailModule,
     AuthModule,
+    BillingModule,
     MessagingModule,
     WhatsAppModule,
     SimulatorModule,

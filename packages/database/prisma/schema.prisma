@@ -145,6 +145,18 @@ enum PlanKind {
   CUSTOM
 }
 
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum SubscriptionPlanKey {
+  BASIC
+  COMPLETE
+}
+
 enum BillingCycle {
   MONTHLY
   ANNUAL
@@ -165,6 +177,7 @@ model Tenant {
 
   settings          TenantSettings?
   plan              TenantPlan?
+  subscription      Subscription?
   memberships       TenantMembership[]
   invites           Invite[]
   channels          ChannelAccount[]
@@ -219,6 +232,23 @@ model TenantPlan {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("tenant_plans")
+}
+
+/// Assinatura do psicólogo (cadastro self-service): teste grátis e cobrança pelo gateway.
+model Subscription {
+  tenantId              String              @id @map("tenant_id") @db.Uuid
+  status                SubscriptionStatus  @default(TRIAL)
+  planKey               SubscriptionPlanKey @default(BASIC) @map("plan_key")
+  trialEndsAt           DateTime            @map("trial_ends_at") @db.Timestamptz(3)
+  gatewayCustomerId     String?             @map("gateway_customer_id")
+  gatewaySubscriptionId String?             @unique @map("gateway_subscription_id")
+  currentPeriodEnd      DateTime?           @map("current_period_end") @db.Timestamptz(3)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
 }
 
 /// 3.3 Usuário global. O acesso a cada empresa vem de TenantMembership.

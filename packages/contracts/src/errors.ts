@@ -22,6 +22,8 @@ export const ERROR_CODES = {
   WINDOW_CLOSED: 'WINDOW_CLOSED',
   CONFLICT: 'CONFLICT',
   RATE_LIMITED: 'RATE_LIMITED',
+  /** Assinatura vencida ou cancelada: o painel fica só para leitura até o pagamento. */
+  SUBSCRIPTION_REQUIRED: 'SUBSCRIPTION_REQUIRED',
   /** Convite ou link de redefinição vencido. */
   INVITE_EXPIRED: 'INVITE_EXPIRED',
   /** Convite ou link de redefinição já usado (uso único). */

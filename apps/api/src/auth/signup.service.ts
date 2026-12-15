@@ -4,6 +4,7 @@ import { hash } from '@node-rs/argon2';
 import {
   ERROR_CODES,
   RESERVED_SLUGS,
+  TRIAL_DAYS,
   suggestSlug,
   type SignupRequest,
 } from '@rhrosa/contracts';
@@ -100,6 +101,13 @@ export class SignupService {
           });
           await tx.tenantMembership.create({
             data: { userId: user.id, tenantId: tenant.id, role: 'ADMIN' },
+          });
+          await tx.subscription.create({
+            data: {
+              tenantId: tenant.id,
+              planKey: 'BASIC',
+              trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60_000),
+            },
           });
           await tx.emailVerification.create({
             data: {

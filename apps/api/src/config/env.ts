@@ -64,6 +64,14 @@ export const envSchema = z.object({
 
   /** E-mail transacional (Resend). Sem a chave, os e-mails só vão para o log. */
   RESEND_API_KEY: optionalString,
+  /** Cobrança recorrente (Asaas). Sem a chave, o pagamento fica indisponível. */
+  ASAAS_API_KEY: optionalString,
+  ASAAS_BASE_URL: z.preprocess(
+    blankToUndefined,
+    z.url().default('https://sandbox.asaas.com/api/v3'),
+  ),
+  /** Token que o Asaas envia no cabeçalho asaas-access-token do webhook. */
+  ASAAS_WEBHOOK_TOKEN: optionalString,
   MAIL_FROM: z.preprocess(
     blankToUndefined,
     z.string().trim().default('Agenda Psi <nao-responda@localhost>'),
