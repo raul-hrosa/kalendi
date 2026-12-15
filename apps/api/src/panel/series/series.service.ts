@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ERROR_CODES,
   type CreateSeriesRequest,
@@ -14,6 +14,7 @@ import { notFound } from '../../common/validation/id.pipe.js';
 import { TENANT_PRISMA } from '../../database/database.module.js';
 import { appointmentInclude, toAppointment } from '../views.js';
 import { EXCLUSION_VIOLATION } from '../../common/slot-conflict.js';
+import { MeetService } from '../../google/meet.service.js';
 
 const SERIES_ENDED_REASON = 'Atendimento recorrente encerrado';
 
@@ -27,9 +28,26 @@ function isoWeekday(date: string): number {
 /** Séries semanais de sessões: cada data é uma sessão independente. */
 @Injectable()
 export class SeriesService {
-  constructor(@Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient) {}
+  private readonly log = new Logger(SeriesService.name);
+
+  constructor(
+    @Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient,
+    private readonly meet: MeetService,
+  ) {}
 
   async create(tenantId: string, body: CreateSeriesRequest): Promise<SeriesResult> {
+    const result = await this.createSessions(tenantId, body);
+    // Segundo plano: o psicólogo não espera dezenas de chamadas ao Google. O MeetService abre o
+    // próprio contexto da empresa e o que faltar é completado quando a agenda é aberta.
+    if (body.modality === 'ONLINE' && result.created.length > 0) {
+      void this.meet
+        .ensureMany(tenantId, result.created.map((a) => a.id))
+        .catch((e: Error) => this.log.warn(`Meet do atendimento recorrente: ${e.message}`));
+    }
+    return result;
+  }
+
+  private async createSessions(tenantId: string, body: CreateSeriesRequest): Promise<SeriesResult> {
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
       const [contact, service] = await Promise.all([
@@ -120,10 +138,19 @@ export class SeriesService {
   }
 
   /** Encerra a série: cancela as sessões futuras ainda confirmadas; as demais ficam. */
-  async end(id: string): Promise<EndSeriesResult> {
+  async end(tenantId: string, id: string): Promise<EndSeriesResult> {
     const series = await this.prisma.appointmentSeries.findUnique({ where: { id } });
     if (!series) throw notFound('Atendimento recorrente');
     const now = new Date();
+    const withEvent = await this.prisma.appointment.findMany({
+      where: {
+        seriesId: id,
+        status: 'CONFIRMED',
+        scheduledAt: { gt: now },
+        googleEventId: { not: null },
+      },
+      select: { id: true },
+    });
     const [cancelled] = await this.prisma.$transaction([
       this.prisma.appointment.updateMany({
         where: { seriesId: id, status: 'CONFIRMED', scheduledAt: { gt: now } },
@@ -134,6 +161,7 @@ export class SeriesService {
         data: { endedAt: series.endedAt ?? now },
       }),
     ]);
+    await this.meet.releaseMany(tenantId, withEvent.map((a) => a.id));
     return { cancelled: cancelled.count };
   }
 }

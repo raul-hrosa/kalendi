@@ -37,7 +37,7 @@ export class SeriesController {
   @Post(':id/end')
   @ApiOperation({ summary: 'Encerra o atendimento recorrente e cancela as sessões futuras confirmadas' })
   @ApiZodOk(endSeriesResultSchema)
-  end(@Param('id', IdPipe) id: string) {
-    return this.series.end(id);
+  end(@Param('id', IdPipe) id: string, @CurrentAuth() auth: AuthInfo) {
+    return this.series.end(auth.tenantId!, id);
   }
 }

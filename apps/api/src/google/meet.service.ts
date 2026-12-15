@@ -83,6 +83,15 @@ export class MeetService {
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
   }
 
+  /** Apaga os eventos de várias sessões canceladas, 3 por vez. */
+  async releaseMany(tenantId: string, ids: string[]): Promise<void> {
+    const queue = [...ids];
+    const worker = async () => {
+      for (let id = queue.shift(); id; id = queue.shift()) await this.onCancelled(tenantId, id);
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
+  }
+
   /** O horário da sessão mudou: acompanha o evento. Evento que sumiu do Google limpa o link. */
   async onMoved(tenantId: string, appointmentId: string): Promise<void> {
     if (!this.calendar) return;

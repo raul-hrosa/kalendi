@@ -92,6 +92,10 @@ export class AppointmentsService {
       orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
       take: query.limit,
     });
+    // Completa, sem segurar a resposta, os links que faltam nesta janela (até 10).
+    void this.meet
+      .backfillWeek(tenantId, from, to, 10)
+      .catch(() => undefined);
     return { items: rows.map(toAppointment) };
   }
 
