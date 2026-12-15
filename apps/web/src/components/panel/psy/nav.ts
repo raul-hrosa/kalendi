@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   IconCalendar,
+  IconClock,
   IconDashboard,
   IconSettings,
   IconTag,
@@ -18,6 +19,7 @@ export interface PsyNavItem {
 export const PSY_NAV: PsyNavItem[] = [
   { href: '/painel', label: 'Visão geral', icon: IconDashboard },
   { href: '/painel/agenda', label: 'Agenda', icon: IconCalendar },
+  { href: '/painel/pedidos', label: 'Pedidos', icon: IconClock },
   { href: '/painel/contacts', label: 'Pacientes', icon: IconUsers },
   { href: '/painel/financeiro', label: 'Financeiro', icon: IconWallet },
   { href: '/painel/assinatura', label: 'Assinatura', icon: IconTag },

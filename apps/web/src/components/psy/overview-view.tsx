@@ -95,6 +95,27 @@ export function OverviewView() {
         />
       </div>
 
+      {o.pendingRequests.count > 0 && (
+        <Card className="border-amber-200 bg-amber-50">
+          <CardHeader
+            title={`${o.pendingRequests.count} ${o.pendingRequests.count === 1 ? 'pedido aguarda' : 'pedidos aguardam'} sua decisão`}
+            description="Pedidos feitos pelo seu link público. O horário fica reservado por 48 horas."
+            actions={
+              <Link href="/painel/pedidos">
+                <Button size="sm">Ver pedidos</Button>
+              </Link>
+            }
+          />
+          <CardBody>
+            <ul className="divide-y divide-amber-100">
+              {o.pendingRequests.items.map((a) => (
+                <SessionRow key={a.id} appointment={a} timezone={timezone} showDay />
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Sessões por semana" description="Realizadas e agendadas, por semana" />

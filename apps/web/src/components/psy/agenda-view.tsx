@@ -37,9 +37,14 @@ export function AgendaView() {
   const services = useResource(() => panelApi.services.list(), []);
   const priceCents = Math.round(Number(services.data?.items.find((s) => s.active)?.price ?? 0) * 100);
 
+  const visible = useMemo(
+    () => (week.data?.items ?? []).filter((a) => a.status !== 'DECLINED' && a.status !== 'EXPIRED'),
+    [week.data],
+  );
+
   const selected = useMemo(
-    () => week.data?.items.find((a) => a.id === selectedId) ?? null,
-    [week.data, selectedId],
+    () => visible.find((a) => a.id === selectedId) ?? null,
+    [visible, selectedId],
   );
 
   const replace = (updated: AppointmentView) =>
@@ -83,7 +88,7 @@ export function AgendaView() {
       {week.data && (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <WeekCalendar
-            appointments={week.data.items}
+            appointments={visible}
             weekStart={weekStart}
             timezone={timezone}
             selectedId={selectedId}

@@ -12,6 +12,7 @@ import { contactLabel, formatLongDay, formatPhone, formatTime } from '@/lib/form
 import { errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
 import { CancelReasons } from './cancel-reasons';
+import { notifyRequestsChanged } from '@/hooks/use-pending-requests';
 import { formatCents } from './money';
 import { ReschedulePicker } from './reschedule-picker';
 import { STATUS_LABEL, STATUS_TONE } from './session-row';
@@ -43,6 +44,7 @@ export function SessionPanel({
   const a = appointment;
   const confirmed = a.status === 'CONFIRMED';
   const completed = a.status === 'COMPLETED';
+  const pending = a.status === 'PENDING';
 
   async function run(action: () => Promise<AppointmentView>, success: string) {
     setBusy(true);
@@ -146,6 +148,37 @@ export function SessionPanel({
                 Abrir link ↗
               </a>
             )}
+          </div>
+        )}
+
+        {pending && (
+          <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm text-amber-900">
+              Pedido feito pelo link público. O horário está reservado até você decidir.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => panelApi.appointments.approve(a.id, {}), 'Pedido aprovado. O paciente foi avisado.').then(
+                    notifyRequestsChanged,
+                  )
+                }
+              >
+                Aprovar
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => panelApi.appointments.decline(a.id), 'Pedido recusado.').then(notifyRequestsChanged)
+                }
+              >
+                Recusar
+              </Button>
+            </div>
           </div>
         )}
 

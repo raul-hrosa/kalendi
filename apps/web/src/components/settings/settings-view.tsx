@@ -270,6 +270,65 @@ const RULE_OPTIONS = [
   },
 ] as const;
 
+function PublicLinkSection({ settings, save }: { settings: Settings; save: Save }) {
+  const toast = useToast();
+  const [enabled, setEnabled] = useState(settings.publicBookingEnabled);
+  const [saving, setSaving] = useState(false);
+  const url = `${typeof window === 'undefined' ? '' : window.location.origin}/agenda/${settings.tenant.slug}`;
+  return (
+    <Section
+      id="link-publico"
+      title="Link público de agendamento"
+      description="Seus pacientes escolhem um horário livre e você aprova cada pedido. Eles não veem dados de ninguém."
+      dirty={enabled !== settings.publicBookingEnabled}
+      saving={saving}
+      onSubmit={async () => {
+        setSaving(true);
+        await save(
+          { publicBookingEnabled: enabled },
+          enabled ? 'Link público ligado.' : 'Link público desligado.',
+        );
+        setSaving(false);
+      }}
+    >
+      <label className="flex items-center gap-3 text-sm font-medium text-stone-900">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => setEnabled(e.target.checked)}
+          className="size-4"
+        />
+        Receber pedidos pelo link público
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          readOnly
+          value={url}
+          aria-label="Endereço do link público"
+          onFocus={(e) => e.currentTarget.select()}
+          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-700"
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(url)
+              .then(() => toast.success('Link copiado.'))
+              .catch(() => toast.error('Não consegui copiar. Selecione o endereço e copie.'));
+          }}
+        >
+          Copiar
+        </Button>
+      </div>
+      {!settings.publicBookingEnabled && (
+        <p className="text-sm text-stone-600">Enquanto estiver desligado, o link mostra “agenda indisponível”.</p>
+      )}
+    </Section>
+  );
+}
+
 function PaymentSection({ settings, save }: { settings: Settings; save: Save }) {
   const [rule, setRule] = useState<PaymentRule>(settings.defaultPaymentRule);
   const [saving, setSaving] = useState(false);
@@ -486,6 +545,7 @@ export function SettingsView() {
       />
       <NameSection key={`n${version}`} settings={s} save={save} psychologist={psychologist} />
       <HoursSection settings={s} save={save} psychologist={psychologist} />
+      {psychologist && <PublicLinkSection settings={s} save={save} />}
       {psychologist && <PaymentSection settings={s} save={save} />}
       <ScheduleSection settings={s} save={save} psychologist={psychologist} />
       {!psychologist && <MessagesSection settings={s} save={save} />}

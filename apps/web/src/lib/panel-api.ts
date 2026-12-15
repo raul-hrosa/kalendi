@@ -31,6 +31,7 @@ import type {
   MessageList,
   ModuleList,
   Overview,
+  ApproveAppointmentRequest,
   RescheduleAppointmentRequest,
   SendMessageResponse,
   SeriesResult,
@@ -133,6 +134,10 @@ export const panelApi = {
       request<AppointmentView>('/appointments', { method: 'POST', body }),
     update: (appointmentId: string, body: UpdateAppointmentRequest) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}`, { method: 'PATCH', body }),
+    approve: (appointmentId: string, body: ApproveAppointmentRequest = {}) =>
+      request<AppointmentView>(`/appointments/${id(appointmentId)}/approve`, { method: 'POST', body }),
+    decline: (appointmentId: string) =>
+      request<AppointmentView>(`/appointments/${id(appointmentId)}/decline`, { method: 'POST', body: {} }),
     cancel: (appointmentId: string, reason?: string) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}/cancel`, {
         method: 'PATCH',

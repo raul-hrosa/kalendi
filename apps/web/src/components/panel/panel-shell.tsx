@@ -22,6 +22,7 @@ import { useToast } from '@/components/ui/toast';
 import { initials } from '@/lib/format';
 import { SubscriptionBanner } from '@/components/psy/subscription-banner';
 import { PSY_NAV } from './psy/nav';
+import { usePendingRequestsCount } from '@/hooks/use-pending-requests';
 import { panelApi } from '@/lib/panel-api';
 import { errorMessage } from '@/lib/http';
 import { BrandMark } from './brand';
@@ -45,7 +46,16 @@ const MODULE_ICONS: Record<string, ComponentType<{ className?: string }>> = {
 
 function useNavItems(): NavItem[] {
   const { modules, summary, tenant } = usePanel();
-  if (tenant.businessType === 'PSYCHOLOGIST') return PSY_NAV;
+  const psychologist = tenant.businessType === 'PSYCHOLOGIST';
+  const pathname = usePathname();
+  const pending = usePendingRequestsCount(psychologist, pathname);
+  if (psychologist) {
+    return PSY_NAV.map((item) =>
+      item.href === '/painel/pedidos' && pending > 0
+        ? { ...item, badge: pending, badgeLabel: `${pending} pedidos aguardando` }
+        : item,
+    );
+  }
   const waiting = summary?.waitingHuman ?? 0;
   const modulePages = (modules ?? []).flatMap((m) =>
     (MODULE_INFO[m.key]?.adminPages ?? m.adminPages).map((page) => ({
