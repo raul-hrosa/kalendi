@@ -180,10 +180,11 @@ export class PublicBookingService {
     this.limiter.consume(`pub:phone:${t.id}:${body.phone}`, REQUESTS_PER_PHONE);
     if (body.website) return { ok: true };
 
-    const created = await this.tenantContext.run(t.id, () =>
-      this.prisma.$transaction(async (tx) => {
-        const now = new Date();
-        await expirePending(tx, now);
+    const created = await this.tenantContext.run(t.id, async () => {
+      const now = new Date();
+      // Transação própria: um 400 ou 409 abaixo não pode desfazer a expiração.
+      await this.prisma.$transaction((tx) => expirePending(tx, now));
+      return this.prisma.$transaction(async (tx) => {
         const service = await tx.service.findFirst({ where: { id: body.serviceId, active: true } });
         if (!service) throw notFound('Serviço');
 
@@ -242,8 +243,8 @@ export class PublicBookingService {
           throw error;
         }
         return { email, whenText: formatWhen(startsAt, rules.timezone) };
-      }),
-    );
+      });
+    });
 
     if (created) await this.notify(t.id, created.email, created.whenText);
     return { ok: true };

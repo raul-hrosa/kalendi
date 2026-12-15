@@ -6,12 +6,14 @@ import {
   availabilityQuerySchema,
   availabilitySchema,
   availableDatesQuerySchema,
+  approveAppointmentRequestSchema,
   availableDatesSchema,
   cancelAppointmentRequestSchema,
   createAppointmentRequestSchema,
   listAppointmentsQuerySchema,
   rescheduleAppointmentRequestSchema,
   updateAppointmentRequestSchema,
+  type ApproveAppointmentRequest,
   type AvailabilityQuery,
   type AvailableDatesQuery,
   type CreateAppointmentRequest,
@@ -121,6 +123,31 @@ export class AppointmentsController {
     @CurrentAuth() auth: AuthInfo,
   ) {
     return this.appointments.reschedule(auth.tenantId!, id, body);
+  }
+
+  @Post(':id/approve')
+  @ApiOperation({
+    summary: 'Aprova um pedido do link público',
+    description: 'Só pedido pendente (senão 409). Sessão online aceita o link do Meet. O paciente recebe e-mail.',
+  })
+  @ApiZodBody(approveAppointmentRequestSchema)
+  @ApiZodOk(appointmentSchema)
+  approve(
+    @Param('id', IdPipe) id: string,
+    @Body(new ZodValidationPipe(approveAppointmentRequestSchema)) body: ApproveAppointmentRequest,
+    @CurrentAuth() auth: AuthInfo,
+  ) {
+    return this.appointments.approve(id, body, auth);
+  }
+
+  @Post(':id/decline')
+  @ApiOperation({
+    summary: 'Recusa um pedido do link público (libera o horário)',
+    description: 'Só pedido pendente (senão 409). O paciente recebe e-mail neutro, sem motivo.',
+  })
+  @ApiZodOk(appointmentSchema)
+  decline(@Param('id', IdPipe) id: string, @CurrentAuth() auth: AuthInfo) {
+    return this.appointments.decline(id, auth);
   }
 
   @Patch(':id/cancel')

@@ -3,6 +3,7 @@ import {
   ERROR_CODES,
   type AppointmentList,
   type AppointmentView,
+  type ApproveAppointmentRequest,
   type Availability,
   type AvailableDates,
   type CreateAppointmentRequest,
@@ -32,6 +33,8 @@ import { notFound } from '../../common/validation/id.pipe.js';
 import { TENANT_PRISMA } from '../../database/database.module.js';
 import type { TenantTx } from '../../database/types.js';
 import { appointmentInclude, toAppointment } from '../views.js';
+import { MAILER, type Mailer } from '../../mail/mailer.js';
+import { formatWhen, requestApprovedMail, requestDeclinedMail } from '../../mail/templates.js';
 import { paymentChange } from './payment-change.js';
 import { expirePending } from './pending-expiry.js';
 
@@ -64,6 +67,7 @@ export class AppointmentsService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient,
     private readonly audit: AuditService,
+    @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
   async list(tenantId: string, query: ListQuery): Promise<AppointmentList> {
@@ -269,6 +273,93 @@ export class AppointmentsService {
       });
     }
     return this.detail(id);
+  }
+
+  /** Aprova um pedido do link público: vira confirmada e o paciente recebe o e-mail. */
+  async approve(
+    id: string,
+    body: ApproveAppointmentRequest,
+    auth: AuthInfo,
+  ): Promise<AppointmentView> {
+    const decided = await this.respond(id, 'CONFIRMED', body.meetUrl);
+    await this.audit.record({
+      action: 'appointment.approved',
+      actorUserId: auth.userId,
+      tenantId: auth.tenantId,
+      metadata: { appointmentId: id, scheduledAt: decided.startsAt.toISOString() },
+    });
+    if (decided.email) {
+      await this.mailer
+        .send(
+          requestApprovedMail({
+            to: decided.email,
+            whenText: formatWhen(decided.startsAt, decided.timezone),
+            modality: decided.modality,
+            meetUrl: decided.meetUrl,
+          }),
+        )
+        .catch(() => undefined);
+    }
+    return this.detail(id);
+  }
+
+  /** Recusa um pedido do link público: o horário volta a ficar livre e o paciente é avisado. */
+  async decline(id: string, auth: AuthInfo): Promise<AppointmentView> {
+    const decided = await this.respond(id, 'DECLINED');
+    await this.audit.record({
+      action: 'appointment.declined',
+      actorUserId: auth.userId,
+      tenantId: auth.tenantId,
+      metadata: { appointmentId: id, scheduledAt: decided.startsAt.toISOString() },
+    });
+    if (decided.email) {
+      await this.mailer
+        .send(
+          requestDeclinedMail({
+            to: decided.email,
+            whenText: formatWhen(decided.startsAt, decided.timezone),
+          }),
+        )
+        .catch(() => undefined);
+    }
+    return this.detail(id);
+  }
+
+  /** Só um pedido ainda pendente muda; um pedido de mais de 48 horas expira antes da checagem. */
+  private async respond(id: string, next: 'CONFIRMED' | 'DECLINED', meetUrl?: string) {
+    const now = new Date();
+    // Transação própria: se a resposta falhar com 409, a expiração já está gravada.
+    await this.prisma.$transaction((tx) => expirePending(tx, now));
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.appointment.findUnique({
+        where: { id },
+        include: { contact: { select: { email: true } } },
+      });
+      if (!current) throw notFound('Agendamento');
+      if (current.status !== 'PENDING') {
+        throw conflict(
+          current.status === 'EXPIRED'
+            ? 'Este pedido expirou e o horário foi liberado'
+            : 'Só um pedido pendente pode ser respondido',
+        );
+      }
+      const keepMeet = next === 'CONFIRMED' && current.modality === 'ONLINE' && meetUrl;
+      await tx.appointment.update({
+        where: { id },
+        data:
+          next === 'CONFIRMED'
+            ? { status: 'CONFIRMED', ...(keepMeet ? { meetUrl } : {}) }
+            : { status: 'DECLINED', cancelledAt: now },
+      });
+      const { timezone } = await tx.tenant.findUniqueOrThrow({ where: { id: current.tenantId } });
+      return {
+        email: current.contact.email,
+        startsAt: current.scheduledAt,
+        modality: current.modality,
+        meetUrl: keepMeet ? meetUrl : null,
+        timezone,
+      };
+    });
   }
 
   /** Horários livres no dia (spec 6), com os ocupados do banco. */

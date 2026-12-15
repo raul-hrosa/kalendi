@@ -216,6 +216,22 @@ describe('pedido de sessão', () => {
     expect(await db.appointment.count({ where: { tenantId: s.tenantId } })).toBe(0);
   });
 
+  it('pedir um horário preso por pedido vencido libera o horário e funciona na primeira tentativa', async () => {
+    const s = await psychologist();
+    const first = await firstSlot(s);
+    const contact = await db.contact.create({ data: { tenantId: s.tenantId, phone: phone(), name: 'Antigo' } });
+    await db.appointment.create({
+      data: {
+        tenantId: s.tenantId, contactId: contact.id, serviceId: s.serviceId, source: 'PUBLIC_LINK', status: 'PENDING',
+        scheduledAt: new Date(first), endsAt: new Date(new Date(first).getTime() + 50 * 60_000),
+        createdAt: new Date(Date.now() - 49 * 3_600_000),
+      },
+    });
+    await http.post(`${base(s)}/requests`).send(body(s, first)).expect(202);
+    expect(await db.appointment.count({ where: { tenantId: s.tenantId, status: 'PENDING' } })).toBe(1);
+    expect(await db.appointment.count({ where: { tenantId: s.tenantId, status: 'EXPIRED' } })).toBe(1);
+  });
+
   it('o 11º pedido do mesmo IP na hora devolve 429', async () => {
     const s = await psychologist();
     let last = 0;

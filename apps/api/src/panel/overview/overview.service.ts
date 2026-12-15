@@ -59,6 +59,8 @@ export class OverviewService {
       received,
       monthReceivable,
       forecast,
+      pendingCount,
+      pendingRows,
     ] = await Promise.all([
       this.prisma.appointment.count({ where: { ...live, ...between(today, addDays(today, 1)) } }),
       this.prisma.appointment.count({ where: { ...live, ...between(thisMonday, addDays(thisMonday, 7)) } }),
@@ -100,6 +102,13 @@ export class OverviewService {
         status: 'CONFIRMED',
         scheduledAt: { gt: now, lt: startOf(nextMonthStart(month)) },
       }),
+      this.prisma.appointment.count({ where: { status: 'PENDING' } }),
+      this.prisma.appointment.findMany({
+        where: { status: 'PENDING' },
+        include: appointmentInclude,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 5,
+      }),
     ]);
 
     const counted = (rows: { status: string; _count: { _all: number } }[], status: string) =>
@@ -128,8 +137,7 @@ export class OverviewService {
       })),
       today: todayRows.map(toAppointment),
       next: nextRows.map(toAppointment),
-      // Preenchido de verdade na Task 5 (pedidos do link público).
-      pendingRequests: { count: 0, items: [] },
+      pendingRequests: { count: pendingCount, items: pendingRows.map(toAppointment) },
       finance: {
         month,
         receivedCents: received.cents,
