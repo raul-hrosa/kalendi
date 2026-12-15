@@ -1,0 +1,232 @@
+'use client';
+
+import type { AppointmentView } from '@rhrosa/contracts';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { IconClose } from '@/components/ui/icons';
+import { useToast } from '@/components/ui/toast';
+import { contactLabel, formatLongDay, formatPhone, formatTime } from '@/lib/format';
+import { errorMessage } from '@/lib/http';
+import { panelApi } from '@/lib/panel-api';
+import { CancelReasons } from './cancel-reasons';
+import { formatCents } from './money';
+import { ReschedulePicker } from './reschedule-picker';
+import { STATUS_LABEL, STATUS_TONE } from './session-row';
+
+type Mode = 'idle' | 'reschedule';
+
+/** Detalhe e ações de uma sessão: realizada, faltou, remarcar, não acontecerá, pagamento e link. */
+export function SessionPanel({
+  appointment,
+  timezone,
+  priceCents,
+  onChange,
+  onClose,
+}: {
+  appointment: AppointmentView;
+  timezone: string;
+  /** Valor da sessão (preço do serviço), para mostrar ao marcar como paga. */
+  priceCents: number;
+  onChange: (updated: AppointmentView) => void;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const [mode, setMode] = useState<Mode>('idle');
+  const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('Feriado');
+  const [meetUrl, setMeetUrl] = useState(appointment.meetUrl ?? '');
+
+  const a = appointment;
+  const confirmed = a.status === 'CONFIRMED';
+  const completed = a.status === 'COMPLETED';
+
+  async function run(action: () => Promise<AppointmentView>, success: string) {
+    setBusy(true);
+    try {
+      const updated = await action();
+      onChange(updated);
+      toast.success(success);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const setStatus = (status: 'CONFIRMED' | 'COMPLETED' | 'NO_SHOW', success: string) =>
+    run(() => panelApi.appointments.update(a.id, { status }), success);
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
+        <div className="min-w-0">
+          <h2 className="truncate font-semibold text-stone-900">{contactLabel(a.contact)}</h2>
+          <p className="text-sm text-stone-500">{formatPhone(a.contact.phone)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar detalhes"
+          className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
+          <IconClose className="size-5" />
+        </button>
+      </div>
+      <CardBody className="flex flex-col gap-4">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+          <dt className="text-stone-500">Quando</dt>
+          <dd className="font-medium text-stone-900">
+            {formatLongDay(a.scheduledAt, timezone)}, {formatTime(a.scheduledAt, timezone)}
+          </dd>
+          <dt className="text-stone-500">Situação</dt>
+          <dd>
+            <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
+          </dd>
+          <dt className="text-stone-500">Modalidade</dt>
+          <dd className="font-medium text-stone-900">{a.modality === 'ONLINE' ? 'Online' : 'Presencial'}</dd>
+          <dt className="text-stone-500">Série</dt>
+          <dd className="font-medium text-stone-900">{a.seriesId ? 'Semanal' : 'Sessão avulsa'}</dd>
+          {completed && (
+            <>
+              <dt className="text-stone-500">Pagamento</dt>
+              <dd>
+                <Badge tone={a.paid ? 'success' : 'warning'}>
+                  {a.paid ? 'Pago' : `A receber ${formatCents(priceCents)}`}
+                </Badge>
+              </dd>
+            </>
+          )}
+          {a.status === 'CANCELLED' && a.cancelReason && (
+            <>
+              <dt className="text-stone-500">Motivo</dt>
+              <dd className="font-medium text-stone-900">{a.cancelReason}</dd>
+            </>
+          )}
+        </dl>
+
+        {a.modality === 'ONLINE' && a.status !== 'CANCELLED' && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="meet-url" className="text-sm font-medium text-stone-800">
+              Link da sessão (Meet)
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="meet-url"
+                value={meetUrl}
+                onChange={(e) => setMeetUrl(e.target.value)}
+                placeholder="https://meet.google.com/…"
+                className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                disabled={meetUrl === (a.meetUrl ?? '')}
+                onClick={() =>
+                  void run(
+                    () => panelApi.appointments.update(a.id, { meetUrl: meetUrl.trim() || null }),
+                    'Link salvo.',
+                  )
+                }
+              >
+                Salvar
+              </Button>
+            </div>
+            {a.meetUrl && (
+              <a
+                href={a.meetUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline"
+              >
+                Abrir link ↗
+              </a>
+            )}
+          </div>
+        )}
+
+        {mode === 'reschedule' ? (
+          <ReschedulePicker
+            appointment={a}
+            timezone={timezone}
+            onClose={() => setMode('idle')}
+            onDone={(updated) => {
+              setMode('idle');
+              onChange(updated);
+            }}
+          />
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {confirmed && (
+              <>
+                <Button size="sm" disabled={busy} onClick={() => void setStatus('COMPLETED', 'Sessão realizada.')}>
+                  Marcar realizada
+                </Button>
+                <Button variant="secondary" size="sm" disabled={busy} onClick={() => void setStatus('NO_SHOW', 'Falta registrada.')}>
+                  Faltou
+                </Button>
+                <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reschedule')}>
+                  Remarcar
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setReason('Feriado');
+                    setCancelOpen(true);
+                  }}
+                >
+                  Não acontecerá
+                </Button>
+              </>
+            )}
+            {completed && (
+              <Button
+                size="sm"
+                disabled={busy}
+                variant={a.paid ? 'secondary' : 'primary'}
+                onClick={() =>
+                  void run(
+                    () => panelApi.appointments.update(a.id, { paid: !a.paid }),
+                    a.paid ? 'Pagamento desfeito.' : 'Pagamento registrado.',
+                  )
+                }
+              >
+                {a.paid ? 'Desfazer pagamento' : 'Marcar como paga'}
+              </Button>
+            )}
+            {(completed || a.status === 'NO_SHOW') && (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void setStatus('CONFIRMED', 'Sessão reaberta.')}>
+                Voltar para confirmada
+              </Button>
+            )}
+          </div>
+        )}
+        {a.seriesId && confirmed && (
+          <p className="text-xs text-stone-500">
+            Remarcar ou marcar &ldquo;não acontecerá&rdquo; muda só esta data. As outras sessões da série continuam.
+          </p>
+        )}
+      </CardBody>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Esta sessão não acontecerá?"
+        description="O horário fica livre. As próximas sessões da série não mudam."
+        confirmLabel="Confirmar"
+        onConfirm={async () => {
+          await run(() => panelApi.appointments.cancel(a.id, reason || undefined), 'Sessão marcada como não acontecerá.');
+          setCancelOpen(false);
+        }}
+      >
+        <CancelReasons onChange={setReason} />
+      </ConfirmDialog>
+    </Card>
+  );
+}

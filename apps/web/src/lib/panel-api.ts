@@ -14,6 +14,7 @@ import type {
   ConversationStatus,
   ConversationSummary,
   CreateAppointmentRequest,
+  CreateContactRequest,
   CreateFaqRequest,
   CreateSeriesRequest,
   CreateServiceRequest,
@@ -88,6 +89,8 @@ export const panelApi = {
     list: (q: { search?: string; cursor?: string; limit?: number }) =>
       request<ContactPage>('/contacts', { query: q }),
     detail: (contactId: string) => request<ContactDetail>(`/contacts/${id(contactId)}`),
+    create: (body: CreateContactRequest) =>
+      request<ContactView>('/contacts', { method: 'POST', body }),
     update: (contactId: string, body: UpdateContactRequest) =>
       request<ContactView>(`/contacts/${id(contactId)}`, { method: 'PATCH', body }),
   },
