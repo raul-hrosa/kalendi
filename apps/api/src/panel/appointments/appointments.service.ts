@@ -33,6 +33,7 @@ import { TENANT_PRISMA } from '../../database/database.module.js';
 import type { TenantTx } from '../../database/types.js';
 import { appointmentInclude, toAppointment } from '../views.js';
 import { paymentChange } from './payment-change.js';
+import { expirePending } from './pending-expiry.js';
 
 type ListQuery = z.output<typeof listAppointmentsQuerySchema>;
 
@@ -66,6 +67,7 @@ export class AppointmentsService {
   ) {}
 
   async list(tenantId: string, query: ListQuery): Promise<AppointmentList> {
+    await this.prisma.$transaction((tx) => expirePending(tx, new Date()));
     const { timezone } = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const today = localDate(new Date(), timezone);
     const from = toInstant(query.from ?? today, timezone, 'start');

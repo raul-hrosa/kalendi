@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Overview } from '@rhrosa/contracts';
-import type { Prisma, TenantScopedClient } from '@rhrosa/database';
+import { INACTIVE_APPOINTMENT_STATUSES, type Prisma, type TenantScopedClient } from '@rhrosa/database';
 import { addDays, localDate, zonedTimeToUtc } from '@rhrosa/engine';
 import { TENANT_PRISMA } from '../../database/database.module.js';
+import { expirePending } from '../appointments/pending-expiry.js';
 import { appointmentInclude, toAppointment } from '../views.js';
 
 const WEEKS_BACK = 5;
@@ -27,6 +28,7 @@ export class OverviewService {
   async overview(tenantId: string): Promise<Overview> {
     const { timezone } = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const now = new Date();
+    await this.prisma.$transaction((tx) => expirePending(tx, now));
     const startOf = (date: string) => zonedTimeToUtc(date, '00:00', timezone);
 
     const today = localDate(now, timezone);
@@ -36,7 +38,10 @@ export class OverviewService {
       addDays(thisMonday, (n - WEEKS_BACK) * 7),
     );
 
-    const live = { status: { not: 'CANCELLED' } } satisfies Prisma.AppointmentWhereInput;
+    // Sessão de verdade: pedido pendente, recusado ou expirado não conta (o pendente aparece à parte).
+    const live = {
+      status: { notIn: [...INACTIVE_APPOINTMENT_STATUSES, 'PENDING'] },
+    } satisfies Prisma.AppointmentWhereInput;
     const between = (from: string, to: string): Prisma.AppointmentWhereInput => ({
       scheduledAt: { gte: startOf(from), lt: startOf(to) },
     });

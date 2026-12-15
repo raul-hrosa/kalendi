@@ -1,3 +1,4 @@
+import { INACTIVE_APPOINTMENT_STATUSES } from '@rhrosa/database';
 import {
   availableDays,
   horizonRange,
@@ -45,7 +46,7 @@ export function catalogPort(tx: TenantTx): CatalogPort {
 /** Agendamentos não cancelados entre `from` e `to` (a agenda é única por empresa). */
 export async function loadBusy(tx: TenantTx, from: Date, to: Date): Promise<BusyInterval[]> {
   const rows = await tx.appointment.findMany({
-    where: { status: { not: 'CANCELLED' }, scheduledAt: { lt: to }, endsAt: { gt: from } },
+    where: { status: { notIn: [...INACTIVE_APPOINTMENT_STATUSES] }, scheduledAt: { lt: to }, endsAt: { gt: from } },
     select: { scheduledAt: true, endsAt: true },
   });
   return rows.map((r) => ({ start: r.scheduledAt, end: r.endsAt }));
