@@ -213,7 +213,7 @@ export function BookingFlow({ slug }: { slug: string }) {
                 aria-pressed={date === d}
                 onClick={() => void pickDate(d)}
                 className={cn(
-                  'rounded-lg border px-3 py-2 text-sm capitalize',
+                  'rounded-lg border px-3 py-2 text-sm first-letter:uppercase',
                   focusRing,
                   date === d
                     ? 'border-brand-700 bg-brand-700 text-white'
