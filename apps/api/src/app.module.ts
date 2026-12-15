@@ -4,6 +4,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AuditModule } from './audit/audit.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { resolveRequestId } from './common/context/request-context.js';
+import { requestSerializer } from './common/log-serializers.js';
 import { ConfigModule } from './config/config.module.js';
 import { ENV, type Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -34,6 +35,8 @@ import { SimulatorModule } from './simulator/simulator.module.js';
           level: env.LOG_LEVEL,
           genReqId: (req, res) => resolveRequestId(req, res),
           customAttributeKeys: { reqId: 'request_id' },
+          // Sem cabeçalhos nem corpo, e com o token dos convites mascarado na URL.
+          serializers: { req: requestSerializer },
           redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
           autoLogging: { ignore: (req) => req.url?.endsWith('/health') ?? false },
           transport:
