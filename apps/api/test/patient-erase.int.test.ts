@@ -164,6 +164,26 @@ describe('apagar (anonimizar) um paciente', () => {
     expect((await db.appointment.findUniqueOrThrow({ where: { id: s.future.id } })).googleEventId).toBeNull();
   });
 
+  it('apaga também o motivo de cancelamento escrito à mão nas sessões antigas', async () => {
+    const s = await setup();
+    const old = await db.appointment.create({
+      data: {
+        tenantId: s.tenant.id,
+        contactId: s.contact.id,
+        serviceId: s.service.id,
+        source: 'ADMIN',
+        status: 'CANCELLED',
+        cancelledAt: new Date(Date.now() - 20 * 86_400_000),
+        cancelReason: 'Internada com pneumonia',
+        scheduledAt: new Date(Date.now() - 21 * 86_400_000),
+        endsAt: new Date(Date.now() - 21 * 86_400_000 + 50 * 60_000),
+      },
+    });
+    await s.post(s.contact.id).expect(201);
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: old.id } })).cancelReason).toBeNull();
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: s.future.id } })).cancelReason).toBe('Paciente removido');
+  });
+
   it('encerra os atendimentos recorrentes', async () => {
     const s = await setup();
     await s.post(s.contact.id).expect(201);

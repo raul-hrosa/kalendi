@@ -223,7 +223,7 @@ export class ContactsService {
 
   /**
    * Apaga o paciente (LGPD) sem apagar o financeiro: o cadastro vira "Paciente removido", as
-   * sessões futuras são canceladas, as anotações somem e conversas e links de acesso são apagados.
+   * sessões futuras são canceladas, as anotações e os motivos de cancelamento (texto livre) somem e conversas e links de acesso são apagados.
    * Valor, status e pagamento das sessões já feitas ficam como estão.
    */
   async erase(id: string, auth: AuthInfo): Promise<EraseContactResult> {
@@ -243,14 +243,14 @@ export class ContactsService {
       await this.prisma.conversation.findMany({ where: { contactId: id }, select: { id: true } })
     ).map((v) => v.id);
     const byConversation = { conversationId: { in: conversationIds } };
-    const [cancelled] = await this.prisma.$transaction([
+    const [, cancelled] = await this.prisma.$transaction([
+      this.prisma.appointment.updateMany({
+        where: { contactId: id },
+        data: { notes: null, conversationId: null, cancelReason: null },
+      }),
       this.prisma.appointment.updateMany({
         where: future,
         data: { status: 'CANCELLED', cancelledAt: now, cancelReason: 'Paciente removido' },
-      }),
-      this.prisma.appointment.updateMany({
-        where: { contactId: id },
-        data: { notes: null, conversationId: null },
       }),
       this.prisma.appointmentSeries.updateMany({
         where: { contactId: id, endedAt: null },
