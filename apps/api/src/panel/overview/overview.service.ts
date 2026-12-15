@@ -123,6 +123,8 @@ export class OverviewService {
       })),
       today: todayRows.map(toAppointment),
       next: nextRows.map(toAppointment),
+      // Preenchido de verdade na Task 5 (pedidos do link público).
+      pendingRequests: { count: 0, items: [] },
       finance: {
         month,
         receivedCents: received.cents,

@@ -47,7 +47,15 @@ export const phoneSchema = z
   .trim()
   .regex(/^\+[1-9]\d{7,14}$/, 'Use o formato internacional, ex.: +5511999990001');
 
-export const appointmentStatusSchema = z.enum(['CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW']);
+export const appointmentStatusSchema = z.enum([
+  'CONFIRMED',
+  'CANCELLED',
+  'COMPLETED',
+  'NO_SHOW',
+  'PENDING',
+  'DECLINED',
+  'EXPIRED',
+]);
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 
 export const okSchema = z.object({ ok: z.literal(true) });

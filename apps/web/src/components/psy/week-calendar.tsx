@@ -20,6 +20,9 @@ const BLOCK_STYLE: Record<AppointmentView['status'], string> = {
   COMPLETED: 'border-emerald-300 bg-emerald-50 text-emerald-900',
   NO_SHOW: 'border-red-300 bg-red-50 text-red-900',
   CANCELLED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
+  PENDING: 'border-amber-400 border-dashed bg-amber-50 text-amber-900',
+  DECLINED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
+  EXPIRED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
 };
 
 /** Grade da semana (segunda a sexta; sábado e domingo só se houver sessão), com a linha de agora. */

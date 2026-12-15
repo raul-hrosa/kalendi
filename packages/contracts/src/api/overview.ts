@@ -21,6 +21,8 @@ export const overviewSchema = z.object({
   today: z.array(appointmentSchema),
   /** Até 4 sessões confirmadas depois de hoje. */
   next: z.array(appointmentSchema),
+  /** Pedidos do link público aguardando aprovação (até 5, os mais antigos primeiro). */
+  pendingRequests: z.object({ count, items: z.array(appointmentSchema) }),
   finance: z.object({
     month: z.string().regex(/^\d{4}-\d{2}$/),
     receivedCents: count,

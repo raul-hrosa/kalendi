@@ -8,7 +8,7 @@ import {
   serviceRefSchema,
 } from './common.js';
 
-export const appointmentSourceSchema = z.enum(['BOT', 'ADMIN']);
+export const appointmentSourceSchema = z.enum(['BOT', 'ADMIN', 'PUBLIC_LINK']);
 export const appointmentModalitySchema = z.enum(['IN_PERSON', 'ONLINE']);
 
 /** Link de reunião online: só https (nunca javascript: nem texto solto). */

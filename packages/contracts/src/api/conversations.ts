@@ -8,6 +8,7 @@ import {
   serviceRefSchema,
   userRefSchema,
 } from './common.js';
+import { appointmentSourceSchema } from './appointments.js';
 
 export const conversationStatusSchema = z.enum(['OPEN', 'CLOSED']);
 export const conversationModeSchema = z.enum(['BOT', 'HUMAN']);
@@ -93,7 +94,7 @@ export const contactAppointmentSchema = z.object({
   scheduledAt: isoDateTimeSchema,
   endsAt: isoDateTimeSchema,
   status: appointmentStatusSchema,
-  source: z.enum(['BOT', 'ADMIN']),
+  source: appointmentSourceSchema,
   service: serviceRefSchema,
 });
 export type ContactAppointment = z.infer<typeof contactAppointmentSchema>;

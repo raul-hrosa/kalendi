@@ -55,6 +55,7 @@ export class SettingsService {
       inactivityTimeoutMinutes: s.inactivityTimeoutMinutes,
       messages: messages.success ? messages.data : DEFAULT_BOT_MESSAGES,
       defaultPaymentRule: s.defaultPaymentRule,
+      publicBookingEnabled: s.publicBookingEnabled,
       vocabulary: vocabulary.success
         ? vocabulary.data
         : BUSINESS_TEMPLATES[tenant.businessType].vocabulary,

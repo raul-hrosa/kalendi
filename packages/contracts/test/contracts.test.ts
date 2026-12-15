@@ -6,6 +6,8 @@ import {
   botMessagesSchema,
   businessHoursSchema,
   fillTemplate,
+  normalizeBrPhone,
+  publicBookingRequestSchema,
   inboundInputSchema,
   outboundContentSchema,
   outboundToPlainText,
@@ -159,5 +161,46 @@ describe('modelo de ramo PSYCHOLOGIST', () => {
       services: 'sessões',
       appointment: 'sessão',
     });
+  });
+});
+
+describe('normalizeBrPhone', () => {
+  it.each(['(11) 99999-0001', '11999990001', '+55 11 99999-0001', '5511999990001'])(
+    'normaliza %s',
+    (raw) => expect(normalizeBrPhone(raw)).toBe('+5511999990001'),
+  );
+
+  it('aceita fixo com 10 dígitos', () => {
+    expect(normalizeBrPhone('(11) 3333-4444')).toBe('+551133334444');
+  });
+
+  it.each(['999', '', '+1 415 555 0100', 'abc'])('recusa %j', (raw) => {
+    expect(normalizeBrPhone(raw)).toBeNull();
+  });
+});
+
+describe('publicBookingRequestSchema', () => {
+  const valid = {
+    serviceId: '11111111-1111-4111-8111-111111111111',
+    startsAt: '2030-03-04T13:00:00.000Z',
+    modality: 'ONLINE',
+    name: 'Maria Silva',
+    phone: '+5511999990001',
+    email: 'Maria@Exemplo.com',
+  };
+
+  it('devolve o e-mail em minúsculas e aceita o campo isca ausente', () => {
+    const r = publicBookingRequestSchema.safeParse(valid);
+    expect(r.success && r.data.email).toBe('maria@exemplo.com');
+  });
+
+  it('recusa nome de 1 caractere e e-mail inválido', () => {
+    expect(publicBookingRequestSchema.safeParse({ ...valid, name: 'M' }).success).toBe(false);
+    expect(publicBookingRequestSchema.safeParse({ ...valid, email: 'sem-arroba' }).success).toBe(false);
+  });
+
+  it('não tem campo de motivo', () => {
+    expect(Object.keys(publicBookingRequestSchema.shape)).not.toContain('reason');
+    expect(Object.keys(publicBookingRequestSchema.shape)).not.toContain('notes');
   });
 });

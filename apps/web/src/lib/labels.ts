@@ -34,9 +34,12 @@ export const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: string; tone
   COMPLETED: { label: 'Realizado', tone: 'success' },
   NO_SHOW: { label: 'Não compareceu', tone: 'warning' },
   CANCELLED: { label: 'Cancelado', tone: 'neutral' },
+  PENDING: { label: 'Aguardando', tone: 'warning' },
+  DECLINED: { label: 'Recusado', tone: 'neutral' },
+  EXPIRED: { label: 'Expirado', tone: 'neutral' },
 };
 
-export const SOURCE_LABEL = { BOT: 'Pelo bot', ADMIN: 'Pelo painel' } as const;
+export const SOURCE_LABEL = { BOT: 'Pelo bot', ADMIN: 'Pelo painel', PUBLIC_LINK: 'Pelo link público' } as const;
 
 export const CHANNEL_LABEL = { SIMULATOR: 'Simulador', WHATSAPP_CLOUD: 'WhatsApp' } as const;
 

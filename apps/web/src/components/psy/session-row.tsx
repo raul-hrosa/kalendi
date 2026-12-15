@@ -7,6 +7,9 @@ export const STATUS_LABEL: Record<AppointmentView['status'], string> = {
   COMPLETED: 'Realizada',
   NO_SHOW: 'Faltou',
   CANCELLED: 'Não acontecerá',
+  PENDING: 'Aguardando você',
+  DECLINED: 'Recusada',
+  EXPIRED: 'Expirada',
 };
 
 export const STATUS_TONE: Record<AppointmentView['status'], BadgeTone> = {
@@ -14,6 +17,9 @@ export const STATUS_TONE: Record<AppointmentView['status'], BadgeTone> = {
   COMPLETED: 'success',
   NO_SHOW: 'danger',
   CANCELLED: 'neutral',
+  PENDING: 'warning',
+  DECLINED: 'neutral',
+  EXPIRED: 'neutral',
 };
 
 /** Linha de sessão: horário, paciente, modalidade e situação. */

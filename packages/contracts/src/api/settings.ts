@@ -32,6 +32,8 @@ export const settingsSchema = z.object({
   messages: botMessagesSchema,
   /** Regra de pagamento padrão dos pacientes (cada paciente pode sobrepor). */
   defaultPaymentRule: paymentRuleSchema,
+  /** Link público de agendamento ligado ou desligado. */
+  publicBookingEnabled: z.boolean(),
   /** Termos do ramo (somente leitura no painel; definidos pelo modelo e pela operação). */
   vocabulary: vocabularySchema,
   /** Simulador e código de acesso: somente leitura no painel (a operação configura). */
@@ -55,6 +57,7 @@ export const updateSettingsRequestSchema = z
     inactivityTimeoutMinutes: limit('inactivityTimeoutMinutes'),
     messages: botMessagesSchema.partial(),
     defaultPaymentRule: paymentRuleSchema,
+    publicBookingEnabled: z.boolean(),
   })
   .partial()
   .strict()
