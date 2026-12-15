@@ -77,6 +77,21 @@ assinatura (R$ 19,90 no plano Básico; o Completo, com WhatsApp, vem em outra en
 - O simulador de WhatsApp e o console de operação continuam existindo, mas não fazem
   parte deste produto.
 
+### Link público e área do paciente
+
+- **Endereço:** `/agenda/<slug-do-psicólogo>`. O link nasce **desligado**; o psicólogo liga em
+  Configurações, "Link público de agendamento". Com a assinatura vencida, o link responde "agenda indisponível".
+- **Pedido:** o paciente escolhe um horário livre e informa nome, telefone e e-mail. Não há campo de motivo
+  e a página nunca mostra dados de outros pacientes. O pedido fica **pendente** e o horário fica reservado.
+- **Aprovação:** em `/painel/pedidos` (e na Visão geral e na Agenda) o psicólogo aprova ou recusa. Em sessão
+  online ele pode colar o link do Meet, que vai no e-mail. Pedido sem resposta **expira em 48 horas** e o horário volta a ficar livre.
+- **E-mails ao paciente:** pedido recebido, aprovado e recusado, enviados ao e-mail do cadastro. O psicólogo
+  recebe um aviso de novo pedido. Sem `RESEND_API_KEY`, os e-mails só aparecem no log da API.
+- **Área do paciente:** o paciente informa o e-mail na página do psicólogo e recebe um link de acesso (vale 15
+  minutos, uso único). A sessão aberta dura 30 dias e mostra só as próximas sessões, sem remarcar nem cancelar.
+- **Demonstração:** a Helena já tem o link ligado e dois pedidos pendentes (`aline@exemplo.com` e
+  `diego@exemplo.com`); `marina@exemplo.com` serve para testar a área do paciente.
+
 ## Comandos
 
 | Comando                      | O que faz                                                              |

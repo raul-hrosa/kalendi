@@ -76,8 +76,8 @@ describe('resetDemoData (psicólogo)', () => {
     const r = await prisma.$transaction((tx) => resetDemoData(tx, tenant.id, { now }), {
       timeout: 60_000,
     });
-    expect(r.contacts).toBe(6);
-    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(6);
+    expect(r.contacts).toBe(8);
+    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(8);
     expect(await prisma.appointmentSeries.count({ where: { tenantId: tenant.id } })).toBeGreaterThanOrEqual(5);
 
     const completed = await prisma.appointment.count({
@@ -100,6 +100,18 @@ describe('resetDemoData (psicólogo)', () => {
         where: { tenantId: tenant.id, status: 'CONFIRMED', endsAt: { lt: now } },
       }),
     ).toBe(0);
+    // Link público ligado e dois pedidos pendentes, de pacientes novos com e-mail, no futuro.
+    const settings = await prisma.tenantSettings.findUniqueOrThrow({ where: { tenantId: tenant.id } });
+    expect(settings.publicBookingEnabled).toBe(true);
+    const pending = await prisma.appointment.findMany({
+      where: { tenantId: tenant.id, status: 'PENDING', source: 'PUBLIC_LINK' },
+      include: { contact: true },
+    });
+    expect(pending).toHaveLength(2);
+    for (const p of pending) {
+      expect(p.scheduledAt.getTime()).toBeGreaterThan(now.getTime());
+      expect(p.contact.email).toMatch(/@/);
+    }
     // Sem conversas nem perguntas frequentes: o produto não usa o bot.
     expect(await prisma.conversation.count({ where: { tenantId: tenant.id } })).toBe(0);
   });
@@ -111,8 +123,9 @@ describe('resetDemoData (psicólogo)', () => {
     const first = await run();
     const second = await run();
     expect(second).toEqual(first);
-    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(6);
+    expect(await prisma.contact.count({ where: { tenantId: tenant.id } })).toBe(8);
     expect(await prisma.appointmentSeries.count({ where: { tenantId: tenant.id } })).toBe(5);
+    expect(await prisma.appointment.count({ where: { tenantId: tenant.id, status: 'PENDING' } })).toBe(2);
   });
 
   it('ensureAutoFaq não cria perguntas para quem não tem o módulo de perguntas', async () => {

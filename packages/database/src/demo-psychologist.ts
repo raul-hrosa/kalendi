@@ -25,6 +25,12 @@ const PATIENTS: DemoPatient[] = [
   { name: 'Paulo Nogueira', phone: '+5511999990006', email: 'paulo@exemplo.com', series: null },
 ];
 
+/** Pedidos do link público aguardando aprovação: pacientes novos, na quarta-feira da semana que vem. */
+const PENDING_REQUESTS = [
+  { name: 'Aline Correia', phone: '+5511999990011', email: 'aline@exemplo.com', time: '10:00', modality: 'ONLINE' as const },
+  { name: 'Diego Ramos', phone: '+5511999990012', email: 'diego@exemplo.com', time: '15:00', modality: 'IN_PERSON' as const },
+];
+
 /** Semanas de histórico e de agenda futura geradas em cada série. */
 const WEEKS_BACK = 5;
 const WEEKS_AHEAD = 3;
@@ -139,6 +145,30 @@ export async function resetPsychologistDemo(tx: Tx, tenantId: string, now: Date)
       }
       appointments++;
     }
+  }
+
+  // Link público ligado, com dois pedidos para o psicólogo aprovar ou recusar.
+  await tx.tenantSettings.update({ where: { tenantId }, data: { publicBookingEnabled: true } });
+  const requestDay = addDays(monday, 7 + 2);
+  for (const r of PENDING_REQUESTS) {
+    const contact = await tx.contact.create({
+      data: { tenantId, name: r.name, phone: r.phone, email: r.email },
+    });
+    contacts.push(contact);
+    const scheduledAt = zonedTimeToUtc(requestDay, r.time, tz);
+    await tx.appointment.create({
+      data: {
+        tenantId,
+        contactId: contact.id,
+        serviceId: service.id,
+        source: 'PUBLIC_LINK',
+        scheduledAt,
+        endsAt: new Date(scheduledAt.getTime() + durationMs),
+        status: 'PENDING',
+        modality: r.modality,
+      },
+    });
+    appointments++;
   }
 
   return { contacts: contacts.length, conversations: 0, messages: 0, appointments, series };
