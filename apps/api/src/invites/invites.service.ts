@@ -177,6 +177,10 @@ export class InvitesService {
           update: { role: invite.role },
         });
       }
+      // Redefinir a senha derruba as sessões abertas com a senha antiga.
+      if (invite.purpose === 'PASSWORD_RESET') {
+        await tx.user.update({ where: { id: user.id }, data: { sessionsValidFrom: new Date() } });
+      }
       return user.id;
     });
 

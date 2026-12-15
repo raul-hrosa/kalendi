@@ -284,6 +284,8 @@ model User {
   platformRole    PlatformRole? @map("platform_role")
   emailVerifiedAt DateTime?     @map("email_verified_at") @db.Timestamptz(3)
   lastLoginAt     DateTime?     @map("last_login_at") @db.Timestamptz(3)
+  /// Tokens emitidos antes deste instante não valem mais (sair e redefinir a senha avançam o valor).
+  sessionsValidFrom DateTime?   @map("sessions_valid_from") @db.Timestamptz(3)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   memberships           TenantMembership[]

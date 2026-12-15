@@ -219,6 +219,23 @@ export class AuthService {
     return this.issue(userId, tenantId);
   }
 
+  /** Invalida todos os tokens já emitidos para o usuário (sair, redefinir a senha). */
+  async revokeSessions(userId: string): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data: { sessionsValidFrom: new Date() } });
+  }
+
+  /** Sair: lê o token da requisição; token ausente ou inválido não faz nada. */
+  async logout(token: string | undefined): Promise<void> {
+    const claims = token ? await this.tokens.verify(token) : null;
+    if (!claims) return;
+    await this.revokeSessions(claims.sub);
+    await this.audit.record({
+      action: 'auth.logout',
+      actorUserId: claims.sub,
+      tenantId: claims.tenantId ?? null,
+    });
+  }
+
   private async issue(userId: string, tenantId: string | null): Promise<IssuedSession> {
     const { token, expiresAt } = await this.tokens.sign(userId, tenantId);
     return { token, session: await this.session(userId, tenantId, expiresAt) };

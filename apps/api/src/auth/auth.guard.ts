@@ -58,9 +58,21 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
-      select: { id: true, name: true, email: true, platformRole: true, passwordHash: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        platformRole: true,
+        passwordHash: true,
+        sessionsValidFrom: true,
+      },
     });
     if (!user?.passwordHash) throw unauthorized();
+    // Sair e redefinir a senha avançam `sessionsValidFrom`: token emitido antes não vale mais.
+    // O `iat` tem precisão de segundo, então um token do mesmo segundo da revogação ainda passa.
+    if (user.sessionsValidFrom && claims.iat < Math.floor(user.sessionsValidFrom.getTime() / 1000)) {
+      throw unauthorized();
+    }
 
     const auth: AuthInfo = {
       userId: user.id,

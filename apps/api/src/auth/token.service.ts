@@ -66,6 +66,7 @@ export class TokenService {
         sub: payload.sub,
         tenantId,
         exp: payload.exp,
+        iat: typeof payload.iat === 'number' ? payload.iat : 0,
         ...(supportBy && tenantId
           ? { support: { by: supportBy, reason: str('supportReason') ?? '' } }
           : {}),

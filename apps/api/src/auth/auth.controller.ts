@@ -23,7 +23,7 @@ import { CurrentAuth, Public, SessionOnly } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
 import { SignupService } from './signup.service.js';
 import type { AuthInfo } from './auth.types.js';
-import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
+import { clearSessionCookie, readSessionToken, setSessionCookie } from './session-cookie.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -96,9 +96,12 @@ export class AuthController {
   @Post('logout')
   @Public()
   @HttpCode(200)
-  @ApiOperation({ summary: 'Sai do painel (remove o cookie)' })
+  @ApiOperation({
+    summary: 'Sai do painel (remove o cookie e invalida as sessões já emitidas)',
+  })
   @ApiZodOk(okSchema)
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.auth.logout(readSessionToken(req));
     clearSessionCookie(res, this.secureCookie);
     return { ok: true as const };
   }

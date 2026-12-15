@@ -9,6 +9,7 @@ export type AuditAction =
   | 'auth.login'
   | 'auth.signup'
   | 'auth.login_throttled'
+  | 'auth.logout'
   | 'auth.tenant_switched'
   | 'settings.updated'
   | 'appointment.cancelled'
