@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -18,16 +19,20 @@ import {
   createContactRequestSchema,
   ERROR_CODES,
   listContactsQuerySchema,
+  patientExportSchema,
   updateContactRequestSchema,
   type ContactDetail,
   type ContactPage,
   type ContactView,
   type CreateContactRequest,
   type ListContactsQuery,
+  type PatientExport,
   type UpdateContactRequest,
 } from '@rhrosa/contracts';
 import type { Prisma, TenantScopedClient } from '@rhrosa/database';
 import { AppError } from '../../common/errors/app-error.js';
+import type { Response } from 'express';
+import { AuditService } from '../../audit/audit.service.js';
 import { CurrentAuth } from '../../auth/auth.decorators.js';
 import type { AuthInfo } from '../../auth/auth.types.js';
 import { ApiPanelAuth, ApiZodBody, ApiZodOk, ApiZodQuery } from '../../common/openapi.js';
@@ -55,19 +60,26 @@ const WEEKDAYS = ['Segundas', 'Terças', 'Quartas', 'Quintas', 'Sextas', 'Sábad
 /** Contatos (spec 7.4). Nascem pelo canal ou pelo cadastro de paciente; o painel edita nome e e-mail. */
 @Injectable()
 export class ContactsService {
-  constructor(@Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient) {}
+  constructor(
+    @Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient,
+    private readonly audit: AuditService,
+  ) {}
 
   async list(query: ListContactsQuery): Promise<ContactPage> {
     const search = query.search?.trim();
-    const where: Prisma.ContactWhereInput = search
-      ? {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { phone: { contains: search.replace(/[^\d+]/g, '') || search } },
-            { email: { contains: search, mode: 'insensitive' } },
-          ],
-        }
-      : {};
+    // Paciente anonimizado (LGPD) não aparece mais.
+    const where: Prisma.ContactWhereInput = {
+      erasedAt: null,
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: search.replace(/[^\d+]/g, '') || search } },
+              { email: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
     const cursor =
       query.cursor && (await this.prisma.contact.count({ where: { id: query.cursor } }))
         ? query.cursor
@@ -172,8 +184,8 @@ export class ContactsService {
   }
 
   async detail(id: string): Promise<ContactDetail> {
-    const c = await this.prisma.contact.findUnique({
-      where: { id },
+    const c = await this.prisma.contact.findFirst({
+      where: { id, erasedAt: null },
       include: {
         conversations: { orderBy: { lastMessageAt: 'desc' }, take: 20 },
         appointments: {
@@ -198,8 +210,56 @@ export class ContactsService {
   }
 
   async update(id: string, body: UpdateContactRequest): Promise<ContactView> {
-    if (!(await this.prisma.contact.count({ where: { id } }))) throw notFound('Contato');
+    if (!(await this.prisma.contact.count({ where: { id, erasedAt: null } }))) throw notFound('Contato');
     return toContact(await this.prisma.contact.update({ where: { id }, data: body }));
+  }
+
+  /** Tudo o que o sistema guarda sobre o paciente (LGPD). Paciente anonimizado: 404. */
+  async export(id: string, auth: AuthInfo): Promise<PatientExport> {
+    const c = await this.prisma.contact.findFirst({
+      where: { id, erasedAt: null },
+      include: {
+        appointments: { orderBy: { scheduledAt: 'asc' } },
+        appointmentSeries: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!c) throw notFound('Contato');
+    await this.audit.record({
+      action: 'contact.exported',
+      actorUserId: auth.userId,
+      tenantId: auth.tenantId,
+      metadata: { contactId: id },
+    });
+    return {
+      exportedAt: new Date().toISOString(),
+      contact: {
+        name: c.name,
+        phone: c.phone,
+        email: c.email,
+        paymentRule: c.paymentRule,
+        createdAt: iso(c.createdAt),
+      },
+      appointments: c.appointments.map((a) => ({
+        id: a.id,
+        scheduledAt: iso(a.scheduledAt),
+        endsAt: iso(a.endsAt),
+        status: a.status,
+        modality: a.modality,
+        paid: a.paid,
+        notes: a.notes,
+        cancelReason: a.cancelReason,
+        meetUrl: a.meetUrl,
+      })),
+      series: c.appointmentSeries.map((s) => ({
+        id: s.id,
+        weekday: s.weekday,
+        startTime: s.startTime,
+        modality: s.modality,
+        startsOn: iso(s.startsOn),
+        sessionCount: s.sessionCount,
+        endedAt: s.endedAt ? iso(s.endedAt) : null,
+      })),
+    };
   }
 }
 
@@ -239,6 +299,22 @@ export class ContactsController {
   @ApiZodOk(contactDetailSchema)
   detail(@Param('id', IdPipe) id: string) {
     return this.contacts.detail(id);
+  }
+
+  @Get(':id/export')
+  @ApiOperation({
+    summary: 'Exporta os dados do paciente (LGPD)',
+    description: 'Arquivo JSON com cadastro, sessões e atendimentos recorrentes. Paciente anonimizado: 404.',
+  })
+  @ApiZodOk(patientExportSchema)
+  async export(
+    @Param('id', IdPipe) id: string,
+    @CurrentAuth() auth: AuthInfo,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = await this.contacts.export(id, auth);
+    res.setHeader('Content-Disposition', `attachment; filename="paciente-${id}.json"`);
+    return data;
   }
 
   @Patch(':id')

@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/toast';
 import { useResource } from '@/hooks/use-resource';
 import { contactLabel, formatDateTime, formatPhone, initials } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { API_URL } from '@/lib/api';
 import { panelApi } from '@/lib/panel-api';
 import { formatCents } from './money';
 import { NewPatientDialog } from './new-patient-dialog';
@@ -31,6 +32,7 @@ export function PatientsTable() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ContactListItem | null>(null);
+  const [exportingId, setExportingId] = useState<string | null>(null);
   const [seriesFor, setSeriesFor] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -56,6 +58,29 @@ export function PatientsTable() {
       toast.error(errorMessage(e));
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  async function exportData(c: ContactListItem) {
+    setExportingId(c.id);
+    try {
+      const r = await fetch(`${API_URL}/contacts/${c.id}/export`, { credentials: 'include' });
+      if (!r.ok) throw new Error('Não foi possível exportar os dados.');
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a');
+      const safe = contactLabel(c)
+        .normalize('NFD')
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase();
+      a.href = url;
+      a.download = `paciente-${safe || c.id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setExportingId(null);
     }
   }
 
@@ -158,6 +183,14 @@ export function PatientsTable() {
                     <div className="flex justify-end gap-2">
                       <Button variant="secondary" size="sm" onClick={() => setEditing(c)}>
                         Editar
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={exportingId === c.id}
+                        onClick={() => void exportData(c)}
+                      >
+                        Exportar dados
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
                         Atendimento recorrente

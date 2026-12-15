@@ -6,6 +6,7 @@ import {
   paymentRuleSchema,
   phoneSchema,
 } from './common.js';
+import { appointmentModalitySchema } from './appointments.js';
 import {
   contactAppointmentSchema,
   conversationModeSchema,
@@ -60,6 +61,43 @@ export const contactDetailSchema = contactSchema.extend({
   appointments: z.array(contactAppointmentSchema),
 });
 export type ContactDetail = z.infer<typeof contactDetailSchema>;
+
+/** Exportação dos dados de um paciente (LGPD): tudo o que o sistema guarda sobre ele. */
+export const patientExportSchema = z.object({
+  exportedAt: isoDateTimeSchema,
+  contact: z.object({
+    name: z.string().nullable(),
+    phone: z.string(),
+    email: z.string().nullable(),
+    paymentRule: paymentRuleSchema.nullable(),
+    createdAt: isoDateTimeSchema,
+  }),
+  appointments: z.array(
+    z.object({
+      id: z.uuid(),
+      scheduledAt: isoDateTimeSchema,
+      endsAt: isoDateTimeSchema,
+      status: z.string(),
+      modality: appointmentModalitySchema,
+      paid: z.boolean(),
+      notes: z.string().nullable(),
+      cancelReason: z.string().nullable(),
+      meetUrl: z.string().nullable(),
+    }),
+  ),
+  series: z.array(
+    z.object({
+      id: z.uuid(),
+      weekday: z.number().int(),
+      startTime: z.string(),
+      modality: appointmentModalitySchema,
+      startsOn: isoDateTimeSchema,
+      sessionCount: z.number().int(),
+      endedAt: isoDateTimeSchema.nullable(),
+    }),
+  ),
+});
+export type PatientExport = z.infer<typeof patientExportSchema>;
 
 /** Cadastro de paciente pelo painel. O telefone identifica o paciente na empresa. */
 export const createContactRequestSchema = z.object({

@@ -452,6 +452,8 @@ model Contact {
   email       String?
   /// Sobrepõe a regra padrão da empresa; nulo = usar o padrão.
   paymentRule PaymentRule? @map("payment_rule")
+  /// Preenchido quando o paciente foi anonimizado (LGPD): nome, telefone e e-mail já não existem.
+  erasedAt    DateTime?    @map("erased_at") @db.Timestamptz(3)
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
