@@ -4,6 +4,7 @@ import { GOOGLE_CALENDAR, type GoogleCalendar } from './google-calendar.js';
 import { GoogleConnectionService } from './google-connection.service.js';
 import { GoogleHttpCalendar } from './google-http-calendar.js';
 import { GoogleController } from './google.controller.js';
+import { MeetService } from './meet.service.js';
 
 /** Cliente HTTP quando as três variáveis existem; senão `null` e a função fica desligada. */
 export function createGoogleCalendar(env: Env): GoogleCalendar | null {
@@ -18,7 +19,8 @@ export function createGoogleCalendar(env: Env): GoogleCalendar | null {
   providers: [
     { provide: GOOGLE_CALENDAR, inject: [ENV], useFactory: createGoogleCalendar },
     GoogleConnectionService,
+    MeetService,
   ],
-  exports: [GOOGLE_CALENDAR, GoogleConnectionService],
+  exports: [GOOGLE_CALENDAR, GoogleConnectionService, MeetService],
 })
 export class GoogleModule {}
