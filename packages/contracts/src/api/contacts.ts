@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { cursorQuerySchema, isoDateTimeSchema, pageSchema, phoneSchema } from './common.js';
+import {
+  cursorQuerySchema,
+  isoDateTimeSchema,
+  pageSchema,
+  paymentRuleSchema,
+  phoneSchema,
+} from './common.js';
 import {
   contactAppointmentSchema,
   conversationModeSchema,
@@ -17,6 +23,8 @@ export const contactSchema = z.object({
   name: z.string().nullable(),
   phone: z.string(),
   email: z.string().nullable(),
+  /** Sobrepõe a regra padrão da empresa; nulo = usar o padrão. */
+  paymentRule: paymentRuleSchema.nullable(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 });
@@ -58,6 +66,7 @@ export const createContactRequestSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome').max(80),
   phone: phoneSchema,
   email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).optional(),
+  paymentRule: paymentRuleSchema.optional(),
 });
 export type CreateContactRequest = z.infer<typeof createContactRequestSchema>;
 
@@ -66,6 +75,7 @@ export const updateContactRequestSchema = z
   .object({
     name: z.string().trim().min(2).max(80).nullable(),
     email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).nullable(),
+    paymentRule: paymentRuleSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');

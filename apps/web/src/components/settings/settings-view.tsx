@@ -9,6 +9,7 @@ import {
   WEEKDAYS,
   type BotMessages,
   type BusinessHours,
+  type PaymentRule,
   type SettingsView as Settings,
   type UpdateSettingsRequest,
   type Weekday,
@@ -70,7 +71,15 @@ function Section({
   );
 }
 
-function NameSection({ settings, save }: { settings: Settings; save: Save }) {
+function NameSection({
+  settings,
+  save,
+  psychologist,
+}: {
+  settings: Settings;
+  save: Save;
+  psychologist: boolean;
+}) {
   const [name, setName] = useState(settings.tenant.name);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -78,7 +87,11 @@ function NameSection({ settings, save }: { settings: Settings; save: Save }) {
     <Section
       id="empresa"
       title="Empresa"
-      description="O nome aparece nas mensagens do bot e no painel."
+      description={
+        psychologist
+          ? 'O nome aparece no painel e nos avisos enviados aos pacientes.'
+          : 'O nome aparece nas mensagens do bot e no painel.'
+      }
       dirty={name.trim() !== settings.tenant.name}
       saving={saving}
       onSubmit={async () => {
@@ -99,7 +112,15 @@ function NameSection({ settings, save }: { settings: Settings; save: Save }) {
   );
 }
 
-function HoursSection({ settings, save }: { settings: Settings; save: Save }) {
+function HoursSection({
+  settings,
+  save,
+  psychologist,
+}: {
+  settings: Settings;
+  save: Save;
+  psychologist: boolean;
+}) {
   const [hours, setHours] = useState<BusinessHours>(settings.businessHours);
   const [errors, setErrors] = useState<Partial<Record<Weekday, string>>>({});
   const [saving, setSaving] = useState(false);
@@ -107,7 +128,9 @@ function HoursSection({ settings, save }: { settings: Settings; save: Save }) {
     <Section
       id="horarios"
       title="Horário de funcionamento"
-      description="Os horários oferecidos pelo bot seguem estes blocos. Para pausas (como o almoço), use dois blocos no mesmo dia."
+      description={`${
+        psychologist ? 'A agenda só oferece horários dentro destes blocos.' : 'Os horários oferecidos pelo bot seguem estes blocos.'
+      } Para pausas (como o almoço), use dois blocos no mesmo dia.`}
       dirty={JSON.stringify(hours) !== JSON.stringify(settings.businessHours)}
       saving={saving}
       onSubmit={async () => {
@@ -141,7 +164,7 @@ const PARAMS = [
     key: 'slotIntervalMinutes',
     label: 'Intervalo entre horários',
     unit: 'min',
-    hint: 'De quanto em quanto tempo o bot oferece horários.',
+    hint: 'De quanto em quanto tempo a agenda oferece horários.',
   },
   {
     key: 'minLeadMinutes',
@@ -165,8 +188,18 @@ const PARAMS = [
 
 type ParamKey = (typeof PARAMS)[number]['key'];
 
-function ScheduleSection({ settings, save }: { settings: Settings; save: Save }) {
-  const initial = Object.fromEntries(PARAMS.map((p) => [p.key, String(settings[p.key])])) as Record<
+function ScheduleSection({
+  settings,
+  save,
+  psychologist,
+}: {
+  settings: Settings;
+  save: Save;
+  psychologist: boolean;
+}) {
+  // O tempo de inatividade é do bot; o psicólogo não o usa.
+  const params = PARAMS.filter((p) => !psychologist || p.key !== 'inactivityTimeoutMinutes');
+  const initial = Object.fromEntries(params.map((p) => [p.key, String(settings[p.key])])) as Record<
     ParamKey,
     string
   >;
@@ -177,10 +210,10 @@ function ScheduleSection({ settings, save }: { settings: Settings; save: Save })
     <Section
       id="agenda"
       title="Parâmetros da agenda"
-      dirty={PARAMS.some((p) => values[p.key] !== initial[p.key])}
+      dirty={params.some((p) => values[p.key] !== initial[p.key])}
       saving={saving}
       onSubmit={async () => {
-        const body = Object.fromEntries(PARAMS.map((p) => [p.key, Number(values[p.key])]));
+        const body = Object.fromEntries(params.map((p) => [p.key, Number(values[p.key])]));
         const r = updateSettingsRequestSchema.safeParse(body);
         if (!r.success) {
           const errs: Partial<Record<ParamKey, string>> = {};
@@ -199,7 +232,7 @@ function ScheduleSection({ settings, save }: { settings: Settings; save: Save })
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        {PARAMS.map((p) => (
+        {params.map((p) => (
           <Field
             key={p.key}
             label={`${p.label} (${p.unit})`}
@@ -218,6 +251,59 @@ function ScheduleSection({ settings, save }: { settings: Settings; save: Save })
               />
             )}
           </Field>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+const RULE_OPTIONS = [
+  {
+    value: 'PAY_LATER',
+    label: 'Paga depois',
+    hint: 'A sessão realizada fica a receber até você dar a baixa.',
+  },
+  {
+    value: 'PAY_AT_SESSION',
+    label: 'Paga na sessão',
+    hint: 'Ao marcar a sessão como realizada, ela já conta como paga.',
+  },
+] as const;
+
+function PaymentSection({ settings, save }: { settings: Settings; save: Save }) {
+  const [rule, setRule] = useState<PaymentRule>(settings.defaultPaymentRule);
+  const [saving, setSaving] = useState(false);
+  return (
+    <Section
+      id="pagamento"
+      title="Pagamento das sessões"
+      description="Regra padrão dos seus pacientes. Em cada paciente você pode escolher outra."
+      dirty={rule !== settings.defaultPaymentRule}
+      saving={saving}
+      onSubmit={async () => {
+        setSaving(true);
+        await save({ defaultPaymentRule: rule }, 'Regra de pagamento salva.');
+        setSaving(false);
+      }}
+    >
+      <div role="radiogroup" aria-label="Regra de pagamento padrão" className="flex flex-col gap-2">
+        {RULE_OPTIONS.map((o) => (
+          <label
+            key={o.value}
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-stone-200 p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50"
+          >
+            <input
+              type="radio"
+              name="payment-rule"
+              checked={rule === o.value}
+              onChange={() => setRule(o.value)}
+              className="mt-1"
+            />
+            <span>
+              <span className="block text-sm font-medium text-stone-900">{o.label}</span>
+              <span className="block text-sm text-stone-600">{o.hint}</span>
+            </span>
+          </label>
         ))}
       </div>
     </Section>
@@ -365,7 +451,8 @@ function DemoResetCard() {
 
 /** Configurações (spec 7.7 e 8.1), validadas com os schemas de @rhrosa/contracts. */
 export function SettingsView() {
-  const { timezone, refreshSession } = usePanel();
+  const { timezone, refreshSession, tenant } = usePanel();
+  const psychologist = tenant.businessType === 'PSYCHOLOGIST';
   const toast = useToast();
   const res = useResource(() => panelApi.settings.get(), []);
   const [version, setVersion] = useState(0);
@@ -397,10 +484,12 @@ export function SettingsView() {
         title="Configurações"
         description={`Última alteração em ${formatDateTime(s.updatedAt, timezone)} · fuso ${s.tenant.timezone}`}
       />
-      <NameSection key={`n${version}`} settings={s} save={save} />
-      <HoursSection settings={s} save={save} />
-      <ScheduleSection settings={s} save={save} />
-      <MessagesSection settings={s} save={save} />
+      <NameSection key={`n${version}`} settings={s} save={save} psychologist={psychologist} />
+      <HoursSection settings={s} save={save} psychologist={psychologist} />
+      {psychologist && <PaymentSection settings={s} save={save} />}
+      <ScheduleSection settings={s} save={save} psychologist={psychologist} />
+      {!psychologist && <MessagesSection settings={s} save={save} />}
+      {!psychologist && (
       <Card>
         <CardHeader
           title="Definido pela equipe RHROSA"
@@ -432,7 +521,8 @@ export function SettingsView() {
           </dl>
         </CardBody>
       </Card>
-      <DemoResetCard />
+      )}
+      {!psychologist && <DemoResetCard />}
     </PageContainer>
   );
 }

@@ -6,6 +6,7 @@ import {
   type Availability,
   type AvailableDates,
   type CreateAppointmentRequest,
+  type PaymentRule,
   type RescheduleAppointmentRequest,
   type UpdateAppointmentRequest,
   type listAppointmentsQuerySchema,
@@ -31,6 +32,7 @@ import { notFound } from '../../common/validation/id.pipe.js';
 import { TENANT_PRISMA } from '../../database/database.module.js';
 import type { TenantTx } from '../../database/types.js';
 import { appointmentInclude, toAppointment } from '../views.js';
+import { paymentChange } from './payment-change.js';
 
 type ListQuery = z.output<typeof listAppointmentsQuerySchema>;
 
@@ -156,13 +158,33 @@ export class AppointmentsService {
     if (body.paid === true && nextStatus !== 'COMPLETED') {
       throw conflict('Só uma sessão realizada pode ser marcada como paga');
     }
-    // Sessão que deixa de estar realizada não fica como paga.
-    const paid = nextStatus === 'COMPLETED' ? body.paid : false;
-    await this.prisma.appointment.update({
-      where: { id },
-      data: { ...body, ...(paid === undefined ? {} : { paid }) },
+    const { paid: requestedPaid, ...rest } = body;
+    const payment = paymentChange({
+      currentStatus: current.status,
+      currentPaid: current.paid,
+      nextStatus,
+      requestedPaid,
+      rule: await this.paymentRuleOf(current.contactId, requestedPaid, current.status, nextStatus),
+      now: new Date(),
     });
+    await this.prisma.appointment.update({ where: { id }, data: { ...rest, ...(payment ?? {}) } });
     return this.detail(id);
+  }
+
+  /** Regra de pagamento do paciente, ou o padrão da empresa. Só é consultada quando pode importar. */
+  private async paymentRuleOf(
+    contactId: string,
+    requestedPaid: boolean | undefined,
+    currentStatus: string,
+    nextStatus: string,
+  ): Promise<PaymentRule> {
+    if (requestedPaid !== undefined || nextStatus !== 'COMPLETED' || currentStatus === 'COMPLETED') {
+      return 'PAY_LATER';
+    }
+    const contact = await this.prisma.contact.findUnique({ where: { id: contactId } });
+    if (contact?.paymentRule) return contact.paymentRule;
+    const settings = await this.prisma.tenantSettings.findFirstOrThrow();
+    return settings.defaultPaymentRule;
   }
 
   /**

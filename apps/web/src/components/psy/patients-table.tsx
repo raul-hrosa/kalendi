@@ -30,6 +30,7 @@ export function PatientsTable() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<ContactListItem | null>(null);
   const [seriesFor, setSeriesFor] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -154,9 +155,14 @@ export function PatientsTable() {
                     )}
                   </Td>
                   <Td className="text-right">
-                    <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
-                      Atendimento recorrente
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setEditing(c)}>
+                        Editar
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
+                        Atendimento recorrente
+                      </Button>
+                    </div>
                   </Td>
                 </Tr>
               ))}
@@ -177,6 +183,16 @@ export function PatientsTable() {
         onClose={() => setCreating(false)}
         onCreated={() => {
           setCreating(false);
+          void res.reload();
+        }}
+      />
+      <NewPatientDialog
+        key={editing?.id ?? 'edit-none'}
+        open={editing !== null}
+        patient={editing ?? undefined}
+        onClose={() => setEditing(null)}
+        onCreated={() => {
+          setEditing(null);
           void res.reload();
         }}
       />

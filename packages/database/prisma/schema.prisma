@@ -108,6 +108,18 @@ enum AppointmentModality {
   ONLINE
 }
 
+/// Quando a sessão realizada passa a contar como paga (configuração da empresa e, por paciente, sobreposição).
+enum PaymentRule {
+  PAY_AT_SESSION
+  PAY_LATER
+}
+
+/// Quem deu a baixa. Módulos de cobrança automática (Pix, boleto) acrescentam valores aqui.
+enum PaymentOrigin {
+  MANUAL
+  RULE
+}
+
 enum AppointmentStatus {
   CONFIRMED
   CANCELLED
@@ -201,17 +213,19 @@ model Tenant {
 
 /// 3.2 Configurações da empresa (1:1).
 model TenantSettings {
-  tenantId                 String   @id @map("tenant_id") @db.Uuid
-  businessHours            Json     @map("business_hours")
-  slotIntervalMinutes      Int      @default(30) @map("slot_interval_minutes")
-  minLeadMinutes           Int      @default(120) @map("min_lead_minutes")
-  bookingHorizonDays       Int      @default(14) @map("booking_horizon_days")
-  inactivityTimeoutMinutes Int      @default(30) @map("inactivity_timeout_minutes")
-  messages                 Json     @default("{}")
-  vocabulary               Json     @default("{}")
-  simulatorEnabled         Boolean  @default(true) @map("simulator_enabled")
-  simulatorAccessCodeHash  String?  @map("simulator_access_code_hash")
-  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tenantId                 String      @id @map("tenant_id") @db.Uuid
+  businessHours            Json        @map("business_hours")
+  slotIntervalMinutes      Int         @default(30) @map("slot_interval_minutes")
+  minLeadMinutes           Int         @default(120) @map("min_lead_minutes")
+  bookingHorizonDays       Int         @default(14) @map("booking_horizon_days")
+  inactivityTimeoutMinutes Int         @default(30) @map("inactivity_timeout_minutes")
+  messages                 Json        @default("{}")
+  vocabulary               Json        @default("{}")
+  simulatorEnabled         Boolean     @default(true) @map("simulator_enabled")
+  simulatorAccessCodeHash  String?     @map("simulator_access_code_hash")
+  /// Regra de pagamento padrão dos pacientes (psicólogo); cada paciente pode sobrepor.
+  defaultPaymentRule       PaymentRule @default(PAY_LATER) @map("default_payment_rule")
+  updatedAt                DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -383,13 +397,15 @@ model UsageCounter {
 
 /// 3.5 Pessoa que conversa com a empresa.
 model Contact {
-  id        String   @id @default(uuid()) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  name      String?
-  phone     String
-  email     String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String       @id @default(uuid()) @db.Uuid
+  tenantId    String       @map("tenant_id") @db.Uuid
+  name        String?
+  phone       String
+  email       String?
+  /// Sobrepõe a regra padrão da empresa; nulo = usar o padrão.
+  paymentRule PaymentRule? @map("payment_rule")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   conversations     Conversation[]
@@ -506,6 +522,9 @@ model Appointment {
   modality       AppointmentModality @default(IN_PERSON)
   meetUrl        String?             @map("meet_url")
   paid           Boolean             @default(false)
+  /// Preenchidos junto com `paid`: quando e por quem (manual ou regra). Ponto de entrada para cobrança automática.
+  paidAt         DateTime?           @map("paid_at") @db.Timestamptz(3)
+  paidVia        PaymentOrigin?      @map("paid_via")
   cancelReason   String?             @map("cancel_reason")
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)

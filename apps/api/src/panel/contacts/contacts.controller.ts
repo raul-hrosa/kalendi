@@ -44,6 +44,7 @@ function toContact(c: ContactRow): ContactView {
     name: c.name,
     phone: c.phone,
     email: c.email,
+    paymentRule: c.paymentRule,
     createdAt: iso(c.createdAt),
     updatedAt: iso(c.updatedAt),
   };
@@ -103,7 +104,13 @@ export class ContactsService {
     }
     return toContact(
       await this.prisma.contact.create({
-        data: { tenantId, phone: body.phone, name: body.name, email: body.email ?? null },
+        data: {
+          tenantId,
+          phone: body.phone,
+          name: body.name,
+          email: body.email ?? null,
+          paymentRule: body.paymentRule ?? null,
+        },
       }),
     );
   }

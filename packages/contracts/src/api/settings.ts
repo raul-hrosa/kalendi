@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { botMessagesSchema, businessHoursSchema, vocabularySchema } from '../tenant.js';
 import { businessTypeSchema, tenantStatusSchema } from './auth.js';
-import { isoDateTimeSchema } from './common.js';
+import { isoDateTimeSchema, paymentRuleSchema } from './common.js';
 
 /** Limites dos parâmetros de agenda e do fluxo (spec 3.2). */
 export const SETTINGS_LIMITS = {
@@ -30,6 +30,8 @@ export const settingsSchema = z.object({
   bookingHorizonDays: z.number().int(),
   inactivityTimeoutMinutes: z.number().int(),
   messages: botMessagesSchema,
+  /** Regra de pagamento padrão dos pacientes (cada paciente pode sobrepor). */
+  defaultPaymentRule: paymentRuleSchema,
   /** Termos do ramo (somente leitura no painel; definidos pelo modelo e pela operação). */
   vocabulary: vocabularySchema,
   /** Simulador e código de acesso: somente leitura no painel (a operação configura). */
@@ -52,6 +54,7 @@ export const updateSettingsRequestSchema = z
     bookingHorizonDays: limit('bookingHorizonDays'),
     inactivityTimeoutMinutes: limit('inactivityTimeoutMinutes'),
     messages: botMessagesSchema.partial(),
+    defaultPaymentRule: paymentRuleSchema,
   })
   .partial()
   .strict()
