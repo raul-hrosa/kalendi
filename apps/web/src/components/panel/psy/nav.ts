@@ -3,6 +3,7 @@ import {
   IconCalendar,
   IconDashboard,
   IconSettings,
+  IconTag,
   IconUsers,
   IconWallet,
 } from '@/components/ui/icons';
@@ -19,5 +20,6 @@ export const PSY_NAV: PsyNavItem[] = [
   { href: '/painel/agenda', label: 'Agenda', icon: IconCalendar },
   { href: '/painel/contacts', label: 'Pacientes', icon: IconUsers },
   { href: '/painel/financeiro', label: 'Financeiro', icon: IconWallet },
+  { href: '/painel/assinatura', label: 'Assinatura', icon: IconTag },
   { href: '/painel/settings', label: 'Configurações', icon: IconSettings },
 ];

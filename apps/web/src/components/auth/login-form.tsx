@@ -1,6 +1,7 @@
 'use client';
 
 import { loginRequestSchema } from '@rhrosa/contracts';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -118,6 +119,12 @@ export function LoginForm() {
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
+      <p className="mt-6 text-center text-sm text-stone-600">
+        Psicólogo(a) e ainda não tem conta?{' '}
+        <Link href="/cadastro" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+          Criar conta
+        </Link>
+      </p>
     </div>
   );
 }

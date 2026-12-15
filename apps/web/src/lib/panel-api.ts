@@ -4,6 +4,10 @@ import type {
   AppointmentView,
   Availability,
   AvailableDates,
+  Billing,
+  CheckoutResponse,
+  PlanKey,
+  SignupRequest,
   ContactDetail,
   ContactPage,
   ContactView,
@@ -50,9 +54,18 @@ export const panelApi = {
     login: (body: LoginRequest) => request<Session>('/auth/login', { method: 'POST', body }),
     logout: () => request<{ ok: true }>('/auth/logout', { method: 'POST' }),
     me: () => request<Session>('/auth/me'),
+    signup: (body: SignupRequest) => request<Session>('/auth/signup', { method: 'POST', body }),
+    verifyEmail: (token: string) =>
+      request<{ ok: true }>('/auth/verify-email', { method: 'POST', body: { token } }),
     switchTenant: (tenantId: string) =>
       request<Session>('/auth/switch-tenant', { method: 'POST', body: { tenantId } }),
     endSupport: () => request<Session>('/auth/support-session/end', { method: 'POST' }),
+  },
+
+  billing: {
+    get: () => request<Billing>('/billing'),
+    checkout: (planKey: PlanKey) =>
+      request<CheckoutResponse>('/billing/checkout', { method: 'POST', body: { planKey } }),
   },
 
   conversations: {

@@ -79,10 +79,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const error = (data as ApiError | null)?.error;
+    const code = error?.code ?? (res.status === 404 ? 'NOT_FOUND' : 'INTERNAL');
     const err = new ApiRequestError(
       res.status,
-      error?.code ?? (res.status === 404 ? 'NOT_FOUND' : 'INTERNAL'),
-      error?.message ?? 'Algo deu errado. Tente de novo.',
+      code,
+      code === 'SUBSCRIPTION_REQUIRED'
+        ? 'Sua assinatura precisa de atenção para salvar alterações. Abra “Assinatura” no menu para regularizar.'
+        : (error?.message ?? 'Algo deu errado. Tente de novo.'),
       error?.details,
     );
     if (res.status === 401 && !token) onUnauthorized?.(err);

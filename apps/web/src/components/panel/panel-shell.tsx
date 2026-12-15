@@ -20,6 +20,7 @@ import {
 import { Menu } from '@/components/ui/menu';
 import { useToast } from '@/components/ui/toast';
 import { initials } from '@/lib/format';
+import { SubscriptionBanner } from '@/components/psy/subscription-banner';
 import { PSY_NAV } from './psy/nav';
 import { panelApi } from '@/lib/panel-api';
 import { errorMessage } from '@/lib/http';
@@ -395,6 +396,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           <UserMenu />
         </header>
         <SupportBanner />
+        <SubscriptionBanner />
         <main id="conteudo" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
           {children}
         </main>
