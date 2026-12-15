@@ -5,7 +5,7 @@ import { PlatformApiError } from './api';
 import { Badge } from './ui';
 
 export const STATUS_LABEL = { ACTIVE: 'Ativa', SUSPENDED: 'Suspensa', ARCHIVED: 'Arquivada' };
-export const BUSINESS_LABEL = { CLINIC: 'Clínica', SALON: 'Salão', OTHER: 'Outro' };
+export const BUSINESS_LABEL = { CLINIC: 'Clínica', SALON: 'Salão', PSYCHOLOGIST: 'Psicólogo', OTHER: 'Outro' };
 export const CHANNEL_LABEL = { SIMULATOR: 'Simulador', WHATSAPP_CLOUD: 'WhatsApp' };
 export const PLAN_LABEL = {
   ESSENTIAL: 'Essencial',

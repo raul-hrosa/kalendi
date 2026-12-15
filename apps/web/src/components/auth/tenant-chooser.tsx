@@ -14,7 +14,7 @@ import { initials } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
 
-const BUSINESS_LABEL = { CLINIC: 'Clínica', SALON: 'Salão', OTHER: 'Negócio' } as const;
+const BUSINESS_LABEL = { CLINIC: 'Clínica', SALON: 'Salão', PSYCHOLOGIST: 'Psicólogo', OTHER: 'Negócio' } as const;
 
 /** Escolha da empresa quando o usuário tem vários vínculos (spec 7.1). */
 export function TenantChooser() {

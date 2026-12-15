@@ -30,6 +30,7 @@ enum TenantStatus {
 enum BusinessType {
   CLINIC
   SALON
+  PSYCHOLOGIST
   OTHER
 }
 

@@ -9,7 +9,7 @@ import { outboundContentSchema } from './channel.js';
 /** GET /simulator/:tenantSlug — dados públicos da empresa. */
 export const simulatorInfoSchema = z.object({
   name: z.string(),
-  businessType: z.enum(['CLINIC', 'SALON', 'OTHER']),
+  businessType: z.enum(['CLINIC', 'SALON', 'PSYCHOLOGIST', 'OTHER']),
   requiresAccessCode: z.boolean(),
 });
 export type SimulatorInfo = z.infer<typeof simulatorInfoSchema>;

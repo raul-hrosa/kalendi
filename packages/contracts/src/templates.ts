@@ -1,12 +1,14 @@
 import type { ModuleKey } from './modules.js';
 import type { BusinessHours, Vocabulary } from './tenant.js';
 
-export type BusinessType = 'CLINIC' | 'SALON' | 'OTHER';
+export type BusinessType = 'CLINIC' | 'SALON' | 'PSYCHOLOGIST' | 'OTHER';
 
 export interface TemplateService {
   name: string;
   description?: string;
   durationMinutes: number;
+  /** Valor em reais; ausente = sem preço cadastrado. */
+  price?: number;
 }
 
 export interface TemplateFaq {
@@ -24,12 +26,19 @@ export interface BusinessTemplate {
   modules: ModuleKey[];
   services: TemplateService[];
   faq: TemplateFaq[];
+  /** Passo da grade de horários (padrão 30 minutos). */
+  slotIntervalMinutes?: number;
 }
 
 const closed = [] as BusinessHours['mon'];
 const weekdaysWithLunch = [
   { start: '08:00', end: '12:00' },
   { start: '13:00', end: '18:00' },
+];
+
+const psychologistDay = [
+  { start: '08:00', end: '12:00' },
+  { start: '14:00', end: '19:00' },
 ];
 
 export const BUSINESS_TEMPLATES: Record<BusinessType, BusinessTemplate> = {
@@ -112,6 +121,29 @@ export const BUSINESS_TEMPLATES: Record<BusinessType, BusinessTemplate> = {
         keywords: ['pagamento', 'pix', 'cartao'],
       },
     ],
+  },
+  PSYCHOLOGIST: {
+    businessType: 'PSYCHOLOGIST',
+    label: 'Psicólogo',
+    vocabulary: {
+      customer: 'paciente',
+      service: 'sessão',
+      services: 'sessões',
+      appointment: 'sessão',
+    },
+    businessHours: {
+      mon: psychologistDay,
+      tue: psychologistDay,
+      wed: psychologistDay,
+      thu: psychologistDay,
+      fri: psychologistDay,
+      sat: closed,
+      sun: closed,
+    },
+    modules: ['scheduling'],
+    services: [{ name: 'Sessão', durationMinutes: 50, price: 180 }],
+    faq: [],
+    slotIntervalMinutes: 60,
   },
   OTHER: {
     businessType: 'OTHER',

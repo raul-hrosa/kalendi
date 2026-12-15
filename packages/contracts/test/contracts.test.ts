@@ -132,3 +132,32 @@ describe('textos do bot', () => {
     );
   });
 });
+
+describe('modelo de ramo PSYCHOLOGIST', () => {
+  const t = BUSINESS_TEMPLATES.PSYCHOLOGIST;
+
+  it('tem a sessão de 50 minutos a R$ 180 e passo de 60 minutos', () => {
+    expect(t.services).toEqual([{ name: 'Sessão', durationMinutes: 50, price: 180 }]);
+    expect(t.slotIntervalMinutes).toBe(60);
+  });
+
+  it('atende de segunda a sexta, 08-12 e 14-19, sem fim de semana', () => {
+    const day = [
+      { start: '08:00', end: '12:00' },
+      { start: '14:00', end: '19:00' },
+    ];
+    expect(t.businessHours).toMatchObject({ mon: day, tue: day, wed: day, thu: day, fri: day });
+    expect(t.businessHours.sat).toEqual([]);
+    expect(t.businessHours.sun).toEqual([]);
+  });
+
+  it('liga só o agendamento e usa o vocabulário de paciente e sessão', () => {
+    expect(t.modules).toEqual(['scheduling']);
+    expect(t.vocabulary).toEqual({
+      customer: 'paciente',
+      service: 'sessão',
+      services: 'sessões',
+      appointment: 'sessão',
+    });
+  });
+});

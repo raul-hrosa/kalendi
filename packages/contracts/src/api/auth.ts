@@ -15,7 +15,7 @@ export type SwitchTenantRequest = z.infer<typeof switchTenantRequestSchema>;
 
 export const membershipRoleSchema = z.enum(['ADMIN', 'AGENT']);
 export const tenantStatusSchema = z.enum(['ACTIVE', 'SUSPENDED', 'ARCHIVED']);
-export const businessTypeSchema = z.enum(['CLINIC', 'SALON', 'OTHER']);
+export const businessTypeSchema = z.enum(['CLINIC', 'SALON', 'PSYCHOLOGIST', 'OTHER']);
 
 /** Vínculo do usuário com uma empresa. */
 export const membershipSchema = z.object({

@@ -38,6 +38,7 @@ export async function provisionTenant(tx: Tx, input: ProvisionTenantInput) {
       businessHours: template.businessHours,
       vocabulary: template.vocabulary,
       messages: DEFAULT_BOT_MESSAGES,
+      ...(template.slotIntervalMinutes ? { slotIntervalMinutes: template.slotIntervalMinutes } : {}),
     },
   });
   await tx.tenantPlan.create({
@@ -57,14 +58,17 @@ export async function provisionTenant(tx: Tx, input: ProvisionTenantInput) {
   await tx.service.createMany({
     data: template.services.map((s, sortOrder) => ({ tenantId, ...s, sortOrder })),
   });
-  const auto = template.modules.includes('scheduling')
-    ? autoFaqEntries(template.vocabulary)
-    : autoFaqEntries(template.vocabulary).filter((f) => f.source === 'AUTO_HOURS');
-  await tx.faqEntry.createMany({
-    data: [...template.faq.map((f) => ({ ...f, source: 'MANUAL' as const })), ...auto].map(
-      (f, sortOrder) => ({ tenantId, ...f, sortOrder }),
-    ),
-  });
+  // Sem o módulo de perguntas frequentes (psicólogo), não há nenhuma pergunta, nem automática.
+  if (template.modules.includes('faq')) {
+    const auto = template.modules.includes('scheduling')
+      ? autoFaqEntries(template.vocabulary)
+      : autoFaqEntries(template.vocabulary).filter((f) => f.source === 'AUTO_HOURS');
+    await tx.faqEntry.createMany({
+      data: [...template.faq.map((f) => ({ ...f, source: 'MANUAL' as const })), ...auto].map(
+        (f, sortOrder) => ({ tenantId, ...f, sortOrder }),
+      ),
+    });
+  }
   await tx.channelAccount.create({
     data: { tenantId, channelType: 'SIMULATOR', externalId: input.slug },
   });
