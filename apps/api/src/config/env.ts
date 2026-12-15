@@ -83,7 +83,31 @@ export const envSchema = z.object({
     blankToUndefined,
     z.string().trim().default('Agenda Psi <nao-responda@localhost>'),
   ),
+  /** Documentação em /api/docs. Padrão: ligada fora de produção, desligada em produção. */
+  DOCS_ENABLED: optional(z.enum(['true', 'false']).transform((v) => v === 'true')),
+}).superRefine((env, ctx) => {
+  if (env.NODE_ENV !== 'production') return;
+  const google = env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_SECRET || env.GOOGLE_REDIRECT_URI;
+  if (google && !env.CHANNEL_SECRETS_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CHANNEL_SECRETS_KEY'],
+      message: 'obrigatória quando o Google está configurado (o acesso fica guardado cifrado com ela)',
+    });
+  }
+  if (env.JWT_SECRET === env.SIMULATOR_JWT_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SIMULATOR_JWT_SECRET'],
+      message: 'precisa ser diferente de JWT_SECRET',
+    });
+  }
 });
+
+/** A documentação da API vale só quando pedida ou, sem pedido, fora de produção. */
+export function docsEnabled(env: Pick<Env, 'NODE_ENV' | 'DOCS_ENABLED'>): boolean {
+  return env.DOCS_ENABLED ?? env.NODE_ENV !== 'production';
+}
 
 export type Env = z.infer<typeof envSchema>;
 

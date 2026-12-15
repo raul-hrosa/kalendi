@@ -3,7 +3,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { SESSION_COOKIE } from '@rhrosa/contracts';
 import { Logger } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
-import { ENV, type Env } from './config/env.js';
+import { securityHeaders } from './common/security-headers.js';
+import { docsEnabled, ENV, type Env } from './config/env.js';
 
 export const API_PREFIX = 'api/v1';
 
@@ -15,8 +16,11 @@ export function configureApp(app: INestApplication) {
   app.useGlobalFilters(new AllExceptionsFilter());
   // Atrás de um proxy, `req.ip` precisa ser o do cliente; sem confiar em mais saltos do que existem.
   app.getHttpAdapter().getInstance().set('trust proxy', env.TRUST_PROXY_HOPS);
+  app.use(securityHeaders(env));
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
   app.enableShutdownHooks();
+
+  if (!docsEnabled(env)) return env;
 
   const doc = new DocumentBuilder()
     .setTitle('RHROSA Automation API')
