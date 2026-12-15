@@ -32,6 +32,19 @@ export class SimulatorRateLimiter {
   limits: SimulatorLimits = structuredClone(DEFAULT_SIMULATOR_LIMITS);
   private readonly windows = new Map<string, { count: number; resetAt: number }>();
 
+  /** Lança 429 se a chave já atingiu o limite, sem contar a chamada. */
+  assertBelow(key: string, rule: RateLimit, now = Date.now()): void {
+    const window = this.windows.get(key);
+    if (window && window.resetAt > now && window.count >= rule.limit) {
+      throw new AppError(
+        ERROR_CODES.RATE_LIMITED,
+        'Muitas tentativas. Aguarde um pouco e tente de novo.',
+        HttpStatus.TOO_MANY_REQUESTS,
+        { retryAfterSeconds: Math.ceil((window.resetAt - now) / 1000) },
+      );
+    }
+  }
+
   /** Conta uma tentativa e lança 429 RATE_LIMITED se passar do limite. */
   consume(key: string, rule: RateLimit, now = Date.now()): void {
     if (this.windows.size > SWEEP_THRESHOLD) this.sweep(now);

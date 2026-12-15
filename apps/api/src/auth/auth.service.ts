@@ -5,6 +5,7 @@ import type { BasePrismaClient } from '@rhrosa/database';
 import { AuditService } from '../audit/audit.service.js';
 import { AppError } from '../common/errors/app-error.js';
 import { PRISMA } from '../database/database.module.js';
+import { LoginRateLimiter, sha256 } from './login-rate-limiter.js';
 import { TokenService } from './token.service.js';
 
 const INVALID_CREDENTIALS = 'E-mail ou senha inválidos';
@@ -32,9 +33,35 @@ export class AuthService {
     @Inject(PRISMA) private readonly prisma: BasePrismaClient,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly limiter: LoginRateLimiter,
   ) {}
 
   async login(email: string, password: string, ip: string | null): Promise<IssuedSession> {
+    const ipKey = ip ?? 'desconhecido';
+    const emailKey = email.trim().toLowerCase();
+    try {
+      this.limiter.attempt(ipKey);
+      this.limiter.assertEmailAllowed(emailKey, ipKey);
+    } catch (e) {
+      // No máximo um registro por janela. A auditoria exige um autor, então só entra quando o
+      // e-mail é de uma conta (o alvo do ataque); para e-mail desconhecido sobra o log de aviso.
+      if (this.limiter.firstThrottle(emailKey, ipKey)) {
+        this.logger.warn({ ip }, 'Limite de tentativas de login atingido');
+        const target = await this.prisma.user.findUnique({
+          where: { email: emailKey },
+          select: { id: true },
+        });
+        if (target) {
+          await this.audit.record({
+            action: 'auth.login_throttled',
+            actorUserId: target.id,
+            tenantId: null,
+            metadata: { ipHash: sha256(ipKey), emailHash: sha256(emailKey) },
+          });
+        }
+      }
+      throw e;
+    }
     const user = await this.prisma.user.findUnique({ where: { email } });
     const valid = user?.passwordHash
       ? await verify(user.passwordHash, password).catch(() => false)
@@ -43,6 +70,7 @@ export class AuthService {
           () => false,
         );
     if (!user || !valid) {
+      this.limiter.recordFailure(emailKey, ipKey);
       this.logger.warn({ ip }, 'Tentativa de login recusada');
       throw new AppError(ERROR_CODES.UNAUTHORIZED, INVALID_CREDENTIALS, HttpStatus.UNAUTHORIZED);
     }

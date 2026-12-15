@@ -13,6 +13,8 @@ export function configureApp(app: INestApplication) {
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalFilters(new AllExceptionsFilter());
+  // Atrás de um proxy, `req.ip` precisa ser o do cliente; sem confiar em mais saltos do que existem.
+  app.getHttpAdapter().getInstance().set('trust proxy', env.TRUST_PROXY_HOPS);
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
   app.enableShutdownHooks();
 

@@ -14,6 +14,7 @@ import {
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
+import { LoginRateLimiter } from '../src/auth/login-rate-limiter.js';
 import { OutboundMessageService } from '../src/messaging/outbound.service.js';
 
 export const db: BasePrismaClient = createPrismaClient(process.env['DATABASE_URL']);
@@ -33,6 +34,10 @@ export async function createApp(
   configureApp(app);
   await app.init();
   app.get(OutboundMessageService).retryDelaysMs = [0, 0, 0];
+  // Os testes entram dezenas de vezes pelo mesmo IP: o limite real só vale no teste dele.
+  const loginLimiter = app.get(LoginRateLimiter);
+  loginLimiter.perIp = { limit: 1_000_000, windowMs: 60_000 };
+  loginLimiter.perEmailIp = { limit: 1_000_000, windowMs: 60_000 };
   return app;
 }
 

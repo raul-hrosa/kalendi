@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { LoginRateLimiter } from './login-rate-limiter.js';
 import { SignupRateLimiter } from './signup-rate-limiter.js';
 import { SignupService } from './signup.service.js';
 import { TokenService } from './token.service.js';
@@ -19,6 +20,7 @@ import { TokenService } from './token.service.js';
     AuthService,
     SignupService,
     SignupRateLimiter,
+    LoginRateLimiter,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
   exports: [TokenService, AuthService],

@@ -8,6 +8,7 @@ import { PRISMA } from '../database/database.module.js';
 export type AuditAction =
   | 'auth.login'
   | 'auth.signup'
+  | 'auth.login_throttled'
   | 'auth.tenant_switched'
   | 'settings.updated'
   | 'appointment.cancelled'

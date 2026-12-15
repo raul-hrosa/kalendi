@@ -83,6 +83,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception : String(exception));
     }
+    const retry = (body.error.details as { retryAfterSeconds?: number } | undefined)?.retryAfterSeconds;
+    if (status === HttpStatus.TOO_MANY_REQUESTS && typeof retry === 'number') {
+      res.setHeader('Retry-After', String(retry));
+    }
     res.status(status).json(body);
   }
 }
