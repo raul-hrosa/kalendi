@@ -487,7 +487,7 @@ export class AppointmentsService {
     body: CreateAppointmentRequest,
   ): Promise<string> {
     if (body.contactId) {
-      const contact = await tx.contact.findUnique({ where: { id: body.contactId } });
+      const contact = await tx.contact.findFirst({ where: { id: body.contactId, erasedAt: null } });
       if (!contact) throw notFound('Contato');
       return contact.id;
     }

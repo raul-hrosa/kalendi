@@ -7,6 +7,7 @@ import { usePanel } from '@/components/panel/panel-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { IconPlus, IconSearch, IconUsers } from '@/components/ui/icons';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -23,7 +24,7 @@ import { SeriesDialog } from './series-dialog';
 
 /** Pacientes do psicólogo: próxima sessão, recorrência ativa e situação de pagamento. */
 export function PatientsTable() {
-  const { timezone } = usePanel();
+  const { timezone, tenant } = usePanel();
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -33,6 +34,9 @@ export function PatientsTable() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ContactListItem | null>(null);
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [erasing, setErasing] = useState<ContactListItem | null>(null);
+  const [typed, setTyped] = useState('');
+  const [erasingBusy, setErasingBusy] = useState(false);
   const [seriesFor, setSeriesFor] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -81,6 +85,27 @@ export function PatientsTable() {
       toast.error(errorMessage(e));
     } finally {
       setExportingId(null);
+    }
+  }
+
+  async function erase(c: ContactListItem) {
+    setErasingBusy(true);
+    try {
+      const r = await panelApi.contacts.erase(c.id);
+      toast.success(
+        r.cancelledSessions > 0
+          ? `Paciente apagado. ${r.cancelledSessions} sessão(ões) futura(s) cancelada(s).`
+          : 'Paciente apagado.',
+      );
+      setErasing(null);
+      setTyped('');
+      setExtra([]);
+      setCursor(null);
+      res.reload();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setErasingBusy(false);
     }
   }
 
@@ -192,6 +217,11 @@ export function PatientsTable() {
                       >
                         Exportar dados
                       </Button>
+                      {tenant.role === 'ADMIN' && (
+                        <Button variant="secondary" size="sm" onClick={() => setErasing(c)}>
+                          Apagar
+                        </Button>
+                      )}
                       <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
                         Atendimento recorrente
                       </Button>
@@ -229,6 +259,45 @@ export function PatientsTable() {
           void res.reload();
         }}
       />
+      <Dialog
+        open={erasing !== null}
+        onClose={() => {
+          setErasing(null);
+          setTyped('');
+        }}
+        title="Apagar este paciente?"
+        description="É irreversível. O nome, o telefone, o e-mail, as anotações e as conversas somem, e as sessões futuras são canceladas. Os valores e pagamentos já registrados continuam no Financeiro."
+        size="sm"
+        busy={erasingBusy}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={erasingBusy}
+              onClick={() => {
+                setErasing(null);
+                setTyped('');
+              }}
+            >
+              Voltar
+            </Button>
+            <Button
+              variant="danger"
+              loading={erasingBusy}
+              disabled={typed !== 'APAGAR'}
+              onClick={() => erasing && void erase(erasing)}
+            >
+              Apagar paciente
+            </Button>
+          </>
+        }
+      >
+        <Field label="Para confirmar, digite APAGAR">
+          {(p) => (
+            <Input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          )}
+        </Field>
+      </Dialog>
       <SeriesDialog
         key={seriesFor ?? 'none'}
         open={seriesFor !== undefined}

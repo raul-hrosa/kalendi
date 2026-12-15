@@ -51,7 +51,7 @@ export class SeriesService {
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
       const [contact, service] = await Promise.all([
-        tx.contact.findUnique({ where: { id: body.contactId } }),
+        tx.contact.findFirst({ where: { id: body.contactId, erasedAt: null } }),
         tx.service.findUnique({ where: { id: body.serviceId } }),
       ]);
       if (!contact) throw notFound('Contato');

@@ -17,6 +17,8 @@ import {
   contactPageSchema,
   contactSchema,
   createContactRequestSchema,
+  eraseContactRequestSchema,
+  eraseContactResultSchema,
   ERROR_CODES,
   listContactsQuerySchema,
   patientExportSchema,
@@ -25,6 +27,7 @@ import {
   type ContactPage,
   type ContactView,
   type CreateContactRequest,
+  type EraseContactResult,
   type ListContactsQuery,
   type PatientExport,
   type UpdateContactRequest,
@@ -33,6 +36,7 @@ import type { Prisma, TenantScopedClient } from '@rhrosa/database';
 import { AppError } from '../../common/errors/app-error.js';
 import type { Response } from 'express';
 import { AuditService } from '../../audit/audit.service.js';
+import { MeetService } from '../../google/meet.service.js';
 import { CurrentAuth } from '../../auth/auth.decorators.js';
 import type { AuthInfo } from '../../auth/auth.types.js';
 import { ApiPanelAuth, ApiZodBody, ApiZodOk, ApiZodQuery } from '../../common/openapi.js';
@@ -63,6 +67,7 @@ export class ContactsService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient,
     private readonly audit: AuditService,
+    private readonly meet: MeetService,
   ) {}
 
   async list(query: ListContactsQuery): Promise<ContactPage> {
@@ -170,7 +175,8 @@ export class ContactsService {
       const mine = unpaid.filter((u) => u.contactId === id);
       const latest = series.find((s) => s.contactId === id);
       return {
-        nextSessionAt: next.find((n) => n.contactId === id)?._min.scheduledAt?.toISOString() ?? null,
+        nextSessionAt:
+          next.find((n) => n.contactId === id)?._min.scheduledAt?.toISOString() ?? null,
         completedCount: completed.find((c) => c.contactId === id)?._count._all ?? 0,
         receivable: {
           cents: mine.reduce((sum, u) => sum + (prices.get(u.serviceId) ?? 0) * u._count._all, 0),
@@ -210,8 +216,84 @@ export class ContactsService {
   }
 
   async update(id: string, body: UpdateContactRequest): Promise<ContactView> {
-    if (!(await this.prisma.contact.count({ where: { id, erasedAt: null } }))) throw notFound('Contato');
+    if (!(await this.prisma.contact.count({ where: { id, erasedAt: null } })))
+      throw notFound('Contato');
     return toContact(await this.prisma.contact.update({ where: { id }, data: body }));
+  }
+
+  /**
+   * Apaga o paciente (LGPD) sem apagar o financeiro: o cadastro vira "Paciente removido", as
+   * sessões futuras são canceladas, as anotações somem e conversas e links de acesso são apagados.
+   * Valor, status e pagamento das sessões já feitas ficam como estão.
+   */
+  async erase(id: string, auth: AuthInfo): Promise<EraseContactResult> {
+    const c = await this.prisma.contact.findFirst({ where: { id, erasedAt: null } });
+    if (!c) throw notFound('Contato');
+    const now = new Date();
+    const future = {
+      contactId: id,
+      status: { in: ['CONFIRMED', 'PENDING'] as ('CONFIRMED' | 'PENDING')[] },
+      scheduledAt: { gt: now },
+    };
+    const withEvent = await this.prisma.appointment.findMany({
+      where: { ...future, googleEventId: { not: null } },
+      select: { id: true },
+    });
+    const conversationIds = (
+      await this.prisma.conversation.findMany({ where: { contactId: id }, select: { id: true } })
+    ).map((v) => v.id);
+    const byConversation = { conversationId: { in: conversationIds } };
+    const [cancelled] = await this.prisma.$transaction([
+      this.prisma.appointment.updateMany({
+        where: future,
+        data: { status: 'CANCELLED', cancelledAt: now, cancelReason: 'Paciente removido' },
+      }),
+      this.prisma.appointment.updateMany({
+        where: { contactId: id },
+        data: { notes: null, conversationId: null },
+      }),
+      this.prisma.appointmentSeries.updateMany({
+        where: { contactId: id, endedAt: null },
+        data: { endedAt: now },
+      }),
+      this.prisma.message.deleteMany({ where: byConversation }),
+      this.prisma.automationExecution.deleteMany({ where: byConversation }),
+      this.prisma.automationEvent.deleteMany({ where: byConversation }),
+      this.prisma.conversationOutcome.deleteMany({ where: byConversation }),
+      this.prisma.conversation.deleteMany({ where: { contactId: id } }),
+      ...(c.email
+        ? [
+            this.prisma.patientAccessToken.deleteMany({
+              where: { email: { equals: c.email, mode: 'insensitive' as const } },
+            }),
+          ]
+        : []),
+      this.prisma.contact.update({
+        where: { id },
+        data: {
+          name: 'Paciente removido',
+          phone: `removido:${id}`,
+          email: null,
+          paymentRule: null,
+          erasedAt: now,
+        },
+      }),
+    ]);
+    await this.meet.releaseMany(
+      auth.tenantId!,
+      withEvent.map((a) => a.id),
+    );
+    await this.audit.record({
+      action: 'contact.erased',
+      actorUserId: auth.userId,
+      tenantId: auth.tenantId,
+      metadata: {
+        contactId: id,
+        cancelledSessions: cancelled.count,
+        conversations: conversationIds.length,
+      },
+    });
+    return { erased: true, cancelledSessions: cancelled.count };
   }
 
   /** Tudo o que o sistema guarda sobre o paciente (LGPD). Paciente anonimizado: 404. */
@@ -304,7 +386,8 @@ export class ContactsController {
   @Get(':id/export')
   @ApiOperation({
     summary: 'Exporta os dados do paciente (LGPD)',
-    description: 'Arquivo JSON com cadastro, sessões e atendimentos recorrentes. Paciente anonimizado: 404.',
+    description:
+      'Arquivo JSON com cadastro, sessões e atendimentos recorrentes. Paciente anonimizado: 404.',
   })
   @ApiZodOk(patientExportSchema)
   async export(
@@ -315,6 +398,29 @@ export class ContactsController {
     const data = await this.contacts.export(id, auth);
     res.setHeader('Content-Disposition', `attachment; filename="paciente-${id}.json"`);
     return data;
+  }
+
+  @Post(':id/erase')
+  @ApiOperation({
+    summary: 'Apaga (anonimiza) o paciente (LGPD)',
+    description:
+      'Só ADMIN. Irreversível: remove a identidade, cancela as sessões futuras e apaga conversas e links de acesso. O financeiro é mantido.',
+  })
+  @ApiZodBody(eraseContactRequestSchema)
+  @ApiZodOk(eraseContactResultSchema)
+  erase(
+    @Param('id', IdPipe) id: string,
+    @Body(new ZodValidationPipe(eraseContactRequestSchema)) _body: unknown,
+    @CurrentAuth() auth: AuthInfo,
+  ) {
+    if (auth.role !== 'ADMIN') {
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'Só quem administra a conta pode apagar um paciente',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    return this.contacts.erase(id, auth);
   }
 
   @Patch(':id')

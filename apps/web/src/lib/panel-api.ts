@@ -14,6 +14,7 @@ import type {
   ContactDetail,
   ContactPage,
   ContactView,
+  EraseContactResult,
   ConversationDetail,
   ConversationMode,
   ConversationPage,
@@ -118,6 +119,11 @@ export const panelApi = {
       request<ContactView>('/contacts', { method: 'POST', body }),
     update: (contactId: string, body: UpdateContactRequest) =>
       request<ContactView>(`/contacts/${id(contactId)}`, { method: 'PATCH', body }),
+    erase: (contactId: string) =>
+      request<EraseContactResult>(`/contacts/${id(contactId)}/erase`, {
+        method: 'POST',
+        body: { confirm: true },
+      }),
   },
 
   services: {

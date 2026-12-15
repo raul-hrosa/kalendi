@@ -99,6 +99,15 @@ export const patientExportSchema = z.object({
 });
 export type PatientExport = z.infer<typeof patientExportSchema>;
 
+/** Apagar (anonimizar) um paciente: irreversível, exige confirmação explícita. */
+export const eraseContactRequestSchema = z.object({ confirm: z.literal(true) });
+export type EraseContactRequest = z.infer<typeof eraseContactRequestSchema>;
+export const eraseContactResultSchema = z.object({
+  erased: z.literal(true),
+  cancelledSessions: z.number().int().nonnegative(),
+});
+export type EraseContactResult = z.infer<typeof eraseContactResultSchema>;
+
 /** Cadastro de paciente pelo painel. O telefone identifica o paciente na empresa. */
 export const createContactRequestSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome').max(80),
