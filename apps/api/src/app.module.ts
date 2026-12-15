@@ -14,6 +14,7 @@ import { WhatsAppModule } from './channels/whatsapp/whatsapp.module.js';
 import { HealthController } from './health/health.controller.js';
 import { DemoModule } from './demo/demo.controller.js';
 import { InvitesModule } from './invites/invites.module.js';
+import { GoogleModule } from './google/google.module.js';
 import { PanelModule } from './panel/panel.module.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { PublicModule } from './public/public.module.js';
@@ -53,6 +54,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     WhatsAppModule,
     SimulatorModule,
     PublicModule,
+    GoogleModule,
     PanelModule,
     DemoModule,
     InvitesModule,

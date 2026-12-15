@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { INestApplication, Type } from '@nestjs/common';
 import { hash } from '@node-rs/argon2';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { SESSION_COOKIE } from '@rhrosa/contracts';
 import {
   createPrismaClient,
@@ -19,11 +19,16 @@ import { OutboundMessageService } from '../src/messaging/outbound.service.js';
 export const db: BasePrismaClient = createPrismaClient(process.env['DATABASE_URL']);
 
 /** `controllers`: controllers extras só do teste (ex.: sondas de guard). */
-export async function createApp(controllers: Type[] = []): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-    controllers,
-  }).compile();
+export async function createApp(
+  controllers: Type[] = [],
+  configure: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
+): Promise<INestApplication> {
+  const moduleRef = await configure(
+    Test.createTestingModule({
+      imports: [AppModule],
+      controllers,
+    }),
+  ).compile();
   const app = moduleRef.createNestApplication({ bufferLogs: true, rawBody: true });
   configureApp(app);
   await app.init();
