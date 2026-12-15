@@ -199,6 +199,7 @@ model Tenant {
   memberships         TenantMembership[]
   invites             Invite[]
   patientAccessTokens PatientAccessToken[]
+  googleConnection    GoogleConnection?
   channels            ChannelAccount[]
   contacts            Contact[]
   services            Service[]
@@ -357,6 +358,26 @@ model PatientAccessToken {
 
   @@index([tenantId, email])
   @@map("patient_access_tokens")
+}
+
+enum GoogleConnectionStatus {
+  CONNECTED
+  BROKEN
+}
+
+/// Conta Google conectada pelo psicólogo (Meet automático). Só o refresh token, cifrado.
+model GoogleConnection {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  tenantId           String                 @unique @map("tenant_id") @db.Uuid
+  googleEmail        String                 @map("google_email")
+  refreshTokenSealed String                 @map("refresh_token_sealed")
+  status             GoogleConnectionStatus @default(CONNECTED)
+  connectedAt        DateTime               @default(now()) @map("connected_at") @db.Timestamptz(3)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("google_connections")
 }
 
 /// 3.14 Auditoria: a aplicação só insere, nunca altera nem apaga.
@@ -546,6 +567,8 @@ model Appointment {
   cancelledAt    DateTime?           @map("cancelled_at") @db.Timestamptz(3)
   modality       AppointmentModality @default(IN_PERSON)
   meetUrl        String?             @map("meet_url")
+  /// Id do evento do Google Agenda, só quando o link foi criado automaticamente.
+  googleEventId  String?             @map("google_event_id")
   paid           Boolean             @default(false)
   /// Preenchidos junto com `paid`: quando e por quem (manual ou regra). Ponto de entrada para cobrança automática.
   paidAt         DateTime?           @map("paid_at") @db.Timestamptz(3)

@@ -72,6 +72,11 @@ export const envSchema = z.object({
   ),
   /** Token que o Asaas envia no cabeçalho asaas-access-token do webhook. */
   ASAAS_WEBHOOK_TOKEN: optionalString,
+  /** Google Meet automático (OAuth). Sem as três, a função fica desligada. */
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  /** Endereço do callback na API, por exemplo https://api.exemplo.com/api/v1/integrations/google/callback. */
+  GOOGLE_REDIRECT_URI: optional(z.url()),
   MAIL_FROM: z.preprocess(
     blankToUndefined,
     z.string().trim().default('Agenda Psi <nao-responda@localhost>'),
