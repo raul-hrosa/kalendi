@@ -101,6 +101,7 @@ enum BillableCategory {
 enum AppointmentSource {
   BOT
   ADMIN
+  PUBLIC_LINK
 }
 
 enum AppointmentModality {
@@ -125,6 +126,11 @@ enum AppointmentStatus {
   CANCELLED
   COMPLETED
   NO_SHOW
+  /// Pedido do link público aguardando o psicólogo; ocupa o horário.
+  PENDING
+  DECLINED
+  /// Pedido que ninguém respondeu em 48 horas.
+  EXPIRED
 }
 
 enum ExecutionStatus {
@@ -187,26 +193,27 @@ model Tenant {
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  settings          TenantSettings?
-  plan              TenantPlan?
-  subscription      Subscription?
-  memberships       TenantMembership[]
-  invites           Invite[]
-  channels          ChannelAccount[]
-  contacts          Contact[]
-  services          Service[]
-  conversations     Conversation[]
-  messages          Message[]
-  appointments      Appointment[]
-  appointmentSeries AppointmentSeries[]
-  flows             AutomationFlow[]
-  executions        AutomationExecution[]
-  events            AutomationEvent[]
-  auditLogs         AuditLog[]
-  modules           TenantModule[]
-  outcomes          ConversationOutcome[]
-  faqEntries        FaqEntry[]
-  usage             UsageCounter[]
+  settings            TenantSettings?
+  plan                TenantPlan?
+  subscription        Subscription?
+  memberships         TenantMembership[]
+  invites             Invite[]
+  patientAccessTokens PatientAccessToken[]
+  channels            ChannelAccount[]
+  contacts            Contact[]
+  services            Service[]
+  conversations       Conversation[]
+  messages            Message[]
+  appointments        Appointment[]
+  appointmentSeries   AppointmentSeries[]
+  flows               AutomationFlow[]
+  executions          AutomationExecution[]
+  events              AutomationEvent[]
+  auditLogs           AuditLog[]
+  modules             TenantModule[]
+  outcomes            ConversationOutcome[]
+  faqEntries          FaqEntry[]
+  usage               UsageCounter[]
 
   @@map("tenants")
 }
@@ -225,6 +232,8 @@ model TenantSettings {
   simulatorAccessCodeHash  String?     @map("simulator_access_code_hash")
   /// Regra de pagamento padrão dos pacientes (psicólogo); cada paciente pode sobrepor.
   defaultPaymentRule       PaymentRule @default(PAY_LATER) @map("default_payment_rule")
+  /// Link público de agendamento do psicólogo; nasce desligado.
+  publicBookingEnabled     Boolean     @default(false) @map("public_booking_enabled")
   updatedAt                DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -332,6 +341,22 @@ model EmailVerification {
 
   @@index([userId])
   @@map("email_verifications")
+}
+
+/// Link de acesso do paciente à área dele: uso único, curta duração, só o hash é guardado.
+model PatientAccessToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  email     String
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, email])
+  @@map("patient_access_tokens")
 }
 
 /// 3.14 Auditoria: a aplicação só insere, nunca altera nem apaga.

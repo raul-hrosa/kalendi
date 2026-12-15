@@ -10,3 +10,6 @@ export {
   type TenantScopedClient,
 } from './tenant-scope.js';
 export * from './generated/prisma/client.js';
+
+/** Status que não ocupam a agenda: o horário volta a ficar livre. */
+export const INACTIVE_APPOINTMENT_STATUSES = ['CANCELLED', 'DECLINED', 'EXPIRED'] as const;
