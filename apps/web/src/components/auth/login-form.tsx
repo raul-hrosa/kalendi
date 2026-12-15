@@ -73,7 +73,7 @@ export function LoginForm() {
       } else if (err instanceof ApiRequestError && err.code === 'TENANT_SUSPENDED') {
         setError(`${err.message}. Fale com a equipe RHROSA.`);
       } else if (err instanceof ApiRequestError && err.code === 'RATE_LIMITED') {
-        setError('Muitas tentativas seguidas. Aguarde um minuto e tente de novo.');
+        setError('Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo, ou use "Esqueci minha senha".');
       } else {
         setError(errorMessage(err));
       }
@@ -115,6 +115,14 @@ export function LoginForm() {
             />
           )}
         </Field>
+        <div className="-mt-2 text-right">
+          <Link
+            href="/esqueci-senha"
+            className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline"
+          >
+            Esqueci minha senha
+          </Link>
+        </div>
         <Button type="submit" loading={submitting} className="mt-2 w-full">
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>

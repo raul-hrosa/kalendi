@@ -71,6 +71,16 @@ export function newRequestMail(p: { to: string; whenText: string; panelUrl: stri
   };
 }
 
+export function passwordResetMail(p: { to: string; link: string }): MailMessage {
+  return {
+    to: p.to,
+    subject: 'Redefinir a sua senha',
+    text:
+      `Use este link para escolher uma senha nova:\n${p.link}\n\n` +
+      'O link vale por 1 hora e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta mensagem: a sua senha continua a mesma.',
+  };
+}
+
 export function patientAccessMail(p: { to: string; link: string }): MailMessage {
   return {
     to: p.to,

@@ -10,6 +10,12 @@ export const loginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
+/** Pedido de redefinição de senha: só o e-mail; a resposta nunca diz se a conta existe. */
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')),
+});
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+
 /**
  * Cadastro self-service do psicólogo. O `slug` é opcional: sem ele, o endereço sai do nome.
  * Slug reservado ou já usado é 409 (não 400): o formato está certo, o endereço é que não está livre.

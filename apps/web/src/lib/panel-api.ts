@@ -6,6 +6,7 @@ import type {
   AvailableDates,
   Billing,
   CheckoutResponse,
+  ForgotPasswordRequest,
   GoogleConnectResponse,
   GoogleStatus,
   PlanKey,
@@ -56,6 +57,8 @@ export const panelApi = {
   auth: {
     login: (body: LoginRequest) => request<Session>('/auth/login', { method: 'POST', body }),
     logout: () => request<{ ok: true }>('/auth/logout', { method: 'POST' }),
+    forgotPassword: (body: ForgotPasswordRequest) =>
+      request<{ ok: true }>('/auth/forgot-password', { method: 'POST', body }),
     me: () => request<Session>('/auth/me'),
     signup: (body: SignupRequest) => request<Session>('/auth/signup', { method: 'POST', body }),
     verifyEmail: (token: string) =>
