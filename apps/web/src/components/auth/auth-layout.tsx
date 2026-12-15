@@ -4,15 +4,15 @@ import { BrandMark } from '@/components/panel/brand';
 /** Moldura das telas de entrada: marca à esquerda (desktop) e cartão do formulário. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh">
+    <div data-theme="psy" className="flex min-h-dvh">
       <div className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-brand-900 p-10 text-white lg:flex">
         <BrandMark inverted />
         <div className="relative z-10 max-w-sm">
           <p className="text-3xl leading-tight font-semibold tracking-tight">
-            Atendimento que agenda sozinho, com você no controle.
+            Sua agenda de atendimentos, simples e sob o seu controle.
           </p>
           <p className="mt-4 text-brand-200">
-            Acompanhe as conversas, assuma quando precisar e veja o que o bot já resolveu.
+            Pacientes, sessões semanais e pagamentos num só lugar, com um link para o paciente pedir horário.
           </p>
         </div>
         <p className="relative z-10 text-sm text-brand-200">RHROSA Automation</p>

@@ -3,7 +3,7 @@ import { AuthLayout } from '@/components/auth/auth-layout';
 import { LoginForm } from '@/components/auth/login-form';
 
 export const metadata: Metadata = {
-  title: 'Entrar | RHROSA Automation',
+  title: 'Entrar | Agenda para psicólogos',
   robots: { index: false, follow: false },
 };
 
