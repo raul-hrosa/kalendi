@@ -129,6 +129,8 @@ A entrega 3 (Google Meet automático) está pronta (branch `feature/meet-automat
 
 ## 8. LGPD e segurança
 
+**Situação (entrega 5, branch `feature/lgpd-seguranca`):** pronto o exportar e o apagar (anonimizar) paciente, o e-mail ao remarcar e cancelar, o limite de tentativas de login, `TRUST_PROXY_HOPS`, os cabeçalhos de segurança, o fim das sessões ao sair e ao redefinir a senha, a documentação desligável, a recuperação de senha, a recusa de `Origin` estranho e a validação de segredos em produção. Dependem de você: contrato e política de privacidade (revisão jurídica), backup fora do servidor, e configurar `TRUST_PROXY_HOPS` e `DOCS_ENABLED` na produção. Detalhes no README, seção "Segurança e LGPD". Desenho: `docs/superpowers/specs/2026-12-15-lgpd-seguranca-design.md`.
+
 - Contrato e política de privacidade com papéis claros; revisão jurídica antes do primeiro cliente pago.
 - Minimização: nome, telefone, e-mail, horário. Nada de motivo ou queixa.
 - Exportar e apagar os dados de um paciente a pedido do psicólogo.

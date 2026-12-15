@@ -125,6 +125,49 @@ tela de consentimento mostra o aviso e vale só para até **100 contas de teste*
 consentimento). Isso não bloqueia o lançamento, porque o campo manual do link continua funcionando; peça a
 verificação cedo, porque o prazo é do Google.
 
+## Segurança e LGPD
+
+**Em produção, configure:**
+
+- `TRUST_PROXY_HOPS=1` (ou o número exato de proxies na frente da API). Com `0`, todos os limites por IP veem o
+  IP do proxy e valem para todo mundo junto.
+- `DOCS_ENABLED=false`. Vazio já desliga em produção, mas deixe explícito. A documentação (`/api/docs`) não deve
+  ficar pública.
+- A API **não sobe** em produção com `JWT_SECRET` igual ao `SIMULATOR_JWT_SECRET`, nem com Google configurado
+  sem `CHANNEL_SECRETS_KEY`.
+
+**O que já existe:**
+
+- **Login:** no máximo 10 tentativas por IP e 5 falhas por e-mail+IP a cada 15 minutos; depois, 429 com
+  `Retry-After`. Não há bloqueio permanente da conta (ninguém trava o acesso de outra pessoa). O limite fica em
+  memória: vale para uma instância só, como o droplet atual.
+- **Sessões:** sair e redefinir a senha encerram todas as sessões anteriores do usuário (o token tem precisão de 1
+  segundo, então um emitido no mesmo segundo do logout pode sobreviver).
+- **Recuperação de senha:** "Esqueci minha senha" na tela de entrada. A resposta é sempre a mesma, exista a conta ou
+  não; o link vale 1 hora e abre a tela de definir senha. 5 pedidos por IP e 3 por e-mail por hora; o excesso é
+  descartado em silêncio.
+- **Cabeçalhos:** a API responde com `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS (produção) e
+  `Cache-Control: no-store`; o site, com os equivalentes mais uma CSP que só limita embutir, base e formulários.
+  **Não há `script-src`**: a CSP do site não protege contra script injetado.
+- **Origem:** mutações (POST, PUT, PATCH, DELETE) com `Origin` diferente de `WEB_ORIGIN` são recusadas (403),
+  exceto os webhooks da Meta e do Asaas, que se autenticam por assinatura e token.
+- **Logs:** tokens de convite e de link de acesso são mascarados nas URLs; os logs de requisição guardam só id,
+  método e URL.
+- **Exportar os dados de um paciente:** botão "Exportar dados" na lista de pacientes (ADMIN e atendente). Baixa um
+  JSON com cadastro, sessões e atendimentos recorrentes. É auditado (`contact.exported`).
+- **Apagar um paciente:** botão "Apagar" (só ADMIN), com confirmação digitando APAGAR. **Anonimiza**: o cadastro vira
+  "Paciente removido" (sem telefone nem e-mail), as anotações das sessões somem, as conversas e links de acesso são
+  apagados, os atendimentos recorrentes são encerrados e as sessões futuras são canceladas (o evento do Google
+  também). Valor, status e pagamento das sessões já feitas ficam, para o Financeiro continuar correto. Irreversível.
+  É auditado (`contact.erased`), sem dado pessoal na auditoria.
+- **Aviso ao paciente:** remarcar ou cancelar uma sessão manda e-mail ao paciente (sem o motivo). Encerrar um
+  atendimento recorrente inteiro e apagar um paciente não mandam.
+
+**O que isto não cobre:** encerrar a conta do próprio psicólogo, autenticação em dois fatores, CSP com `script-src`
+por nonce, e o texto do contrato e da política de privacidade (revisão jurídica, antes do primeiro cliente pago). O
+psicólogo é o controlador dos dados de seus pacientes e a RHROSA é operadora; o pedido de um paciente passa pelo
+psicólogo.
+
 ## Comandos
 
 | Comando                      | O que faz                                                              |
