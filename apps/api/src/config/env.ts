@@ -61,6 +61,13 @@ export const envSchema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: optionalString,
   WHATSAPP_BUSINESS_ACCOUNT_ID: optionalString,
   WHATSAPP_TEST_NUMBER: optionalString,
+
+  /** E-mail transacional (Resend). Sem a chave, os e-mails só vão para o log. */
+  RESEND_API_KEY: optionalString,
+  MAIL_FROM: z.preprocess(
+    blankToUndefined,
+    z.string().trim().default('Agenda Psi <nao-responda@localhost>'),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
