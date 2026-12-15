@@ -16,6 +16,7 @@ import { DemoModule } from './demo/demo.controller.js';
 import { InvitesModule } from './invites/invites.module.js';
 import { PanelModule } from './panel/panel.module.js';
 import { PlatformModule } from './platform/platform.module.js';
+import { PublicModule } from './public/public.module.js';
 import { SimulatorModule } from './simulator/simulator.module.js';
 
 @Module({
@@ -51,6 +52,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     MessagingModule,
     WhatsAppModule,
     SimulatorModule,
+    PublicModule,
     PanelModule,
     DemoModule,
     InvitesModule,
