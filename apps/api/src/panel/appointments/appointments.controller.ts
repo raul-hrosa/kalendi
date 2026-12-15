@@ -105,8 +105,20 @@ export class AppointmentsController {
   update(
     @Param('id', IdPipe) id: string,
     @Body(new ZodValidationPipe(updateAppointmentRequestSchema)) body: UpdateAppointmentRequest,
+    @CurrentAuth() auth: AuthInfo,
   ) {
-    return this.appointments.update(id, body);
+    return this.appointments.update(auth.tenantId!, id, body);
+  }
+
+  @Post(':id/meet')
+  @ApiOperation({
+    summary: 'Gera o link do Google Meet de uma sessão online confirmada',
+    description:
+      'Presencial, não confirmada ou já com link: 409. Google não conectado ou indisponível: 503.',
+  })
+  @ApiZodOk(appointmentSchema)
+  generateMeet(@Param('id', IdPipe) id: string, @CurrentAuth() auth: AuthInfo) {
+    return this.appointments.generateMeet(auth.tenantId!, id);
   }
 
   @Post(':id/reschedule')

@@ -25,6 +25,8 @@ import {
 } from '@rhrosa/engine';
 import type { z } from 'zod';
 import { AuditService } from '../../audit/audit.service.js';
+import { GoogleConnectionService } from '../../google/google-connection.service.js';
+import { MeetService } from '../../google/meet.service.js';
 import { loadBusy } from '../../automation/ports.js';
 import { loadTenant } from '../../automation/tenant-loader.js';
 import type { AuthInfo } from '../../auth/auth.types.js';
@@ -68,6 +70,8 @@ export class AppointmentsService {
     @Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient,
     private readonly audit: AuditService,
     @Inject(MAILER) private readonly mailer: Mailer,
+    private readonly meet: MeetService,
+    private readonly google: GoogleConnectionService,
   ) {}
 
   async list(tenantId: string, query: ListQuery): Promise<AppointmentList> {
@@ -151,10 +155,15 @@ export class AppointmentsService {
         throw error;
       }
     });
+    await this.meet.ensureLink(tenantId, id);
     return this.detail(id);
   }
 
-  async update(id: string, body: UpdateAppointmentRequest): Promise<AppointmentView> {
+  async update(
+    tenantId: string,
+    id: string,
+    body: UpdateAppointmentRequest,
+  ): Promise<AppointmentView> {
     const current = await this.prisma.appointment.findUnique({ where: { id } });
     if (!current) throw notFound('Agendamento');
     if (current.status === 'CANCELLED' && body.status) {
@@ -174,7 +183,30 @@ export class AppointmentsService {
       now: new Date(),
     });
     await this.prisma.appointment.update({ where: { id }, data: { ...rest, ...(payment ?? {}) } });
+    await this.syncMeetAfterUpdate(tenantId, current, body, nextStatus);
     return this.detail(id);
+  }
+
+  /**
+   * Mantém o evento do Meet coerente com a edição. O link colado à mão sempre vence:
+   * apaga o evento e fica o link do psicólogo. Presencial apaga evento e link.
+   */
+  private async syncMeetAfterUpdate(
+    tenantId: string,
+    current: { id: string; status: string; modality: string; googleEventId: string | null },
+    body: UpdateAppointmentRequest,
+    nextStatus: string,
+  ): Promise<void> {
+    if (current.googleEventId) {
+      if (body.modality === 'IN_PERSON') {
+        await this.meet.release(tenantId, current.id, { clearLink: true });
+      } else if (body.meetUrl !== undefined) {
+        await this.meet.release(tenantId, current.id, { clearLink: false });
+      }
+    }
+    const becameConfirmed = nextStatus === 'CONFIRMED' && current.status !== 'CONFIRMED';
+    const becameOnline = body.modality === 'ONLINE' && current.modality !== 'ONLINE';
+    if (becameConfirmed || becameOnline) await this.meet.ensureLink(tenantId, current.id);
   }
 
   /** Regra de pagamento do paciente, ou o padrão da empresa. Só é consultada quando pode importar. */
@@ -246,6 +278,7 @@ export class AppointmentsService {
         throw error;
       }
     });
+    await this.meet.onMoved(tenantId, id);
     return this.detail(id);
   }
 
@@ -271,6 +304,7 @@ export class AppointmentsService {
           ...(reason ? { reason } : {}),
         },
       });
+      await this.meet.onCancelled(auth.tenantId!, id);
     }
     return this.detail(id);
   }
@@ -288,6 +322,14 @@ export class AppointmentsService {
       tenantId: auth.tenantId,
       metadata: { appointmentId: id, scheduledAt: decided.startsAt.toISOString() },
     });
+    // O evento nasce antes do e-mail, para o link do Meet já ir nele.
+    if (decided.modality === 'ONLINE' && !decided.meetUrl) {
+      await this.meet.ensureLink(auth.tenantId!, id);
+    }
+    const meetUrl =
+      decided.modality === 'ONLINE'
+        ? (await this.prisma.appointment.findUnique({ where: { id }, select: { meetUrl: true } }))?.meetUrl ?? null
+        : null;
     if (decided.email) {
       await this.mailer
         .send(
@@ -295,10 +337,35 @@ export class AppointmentsService {
             to: decided.email,
             whenText: formatWhen(decided.startsAt, decided.timezone),
             modality: decided.modality,
-            meetUrl: decided.meetUrl,
+            meetUrl,
           }),
         )
         .catch(() => undefined);
+    }
+    return this.detail(id);
+  }
+
+  /** Gera o link do Meet de uma sessão online confirmada que ainda não tem um. */
+  async generateMeet(tenantId: string, id: string): Promise<AppointmentView> {
+    const current = await this.prisma.appointment.findUnique({ where: { id } });
+    if (!current) throw notFound('Agendamento');
+    if (current.status !== 'CONFIRMED' || current.modality !== 'ONLINE') {
+      throw conflict('Só uma sessão online confirmada recebe link do Meet');
+    }
+    if (current.meetUrl) throw conflict('Esta sessão já tem um link');
+    if (!(await this.google.load(tenantId))) {
+      throw new AppError(
+        ERROR_CODES.INTERNAL,
+        'Conecte a conta Google em Configurações para gerar o link',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+    if ((await this.meet.ensureLink(tenantId, id)) === 'FAILED') {
+      throw new AppError(
+        ERROR_CODES.INTERNAL,
+        'Não foi possível gerar o link agora. Tente de novo em instantes',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
     }
     return this.detail(id);
   }

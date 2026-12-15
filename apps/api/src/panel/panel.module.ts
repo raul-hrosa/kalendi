@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GoogleModule } from '../google/google.module.js';
 import { AppointmentsController } from './appointments/appointments.controller.js';
 import { AppointmentsService } from './appointments/appointments.service.js';
 import { AutomationController, AutomationService } from './automation/automation.controller.js';
@@ -19,6 +20,7 @@ import { SettingsController, SettingsService } from './settings/settings.control
  * ativa (guard global) e usam o client com escopo de tenant.
  */
 @Module({
+  imports: [GoogleModule],
   controllers: [
     ConversationsController,
     ContactsController,
