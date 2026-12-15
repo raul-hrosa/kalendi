@@ -66,6 +66,18 @@ describe('expirePending', () => {
     expect(PENDING_TTL_MS).toBe(48 * 3_600_000);
   });
 
+  it('expira o pedido cujo horário já começou, mesmo com menos de 48 horas', async () => {
+    const { scoped, add } = await setup();
+    const started = await add('PENDING', hoursAgo(1), hoursAgo(5));
+    const ahead = await add('PENDING', future(30), hoursAgo(5));
+
+    const count = await scoped.$transaction((tx) => expirePending(tx, new Date()));
+
+    expect(count).toBe(1);
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: started.id } })).status).toBe('EXPIRED');
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: ahead.id } })).status).toBe('PENDING');
+  });
+
   it('depois de expirar, o horário aceita um novo agendamento', async () => {
     const { scoped, add } = await setup();
     const slot = future(100);
