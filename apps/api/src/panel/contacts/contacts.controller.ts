@@ -1,18 +1,35 @@
-import { Body, Controller, Get, Inject, Injectable, Param, Patch, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   contactDetailSchema,
   contactPageSchema,
   contactSchema,
+  createContactRequestSchema,
+  ERROR_CODES,
   listContactsQuerySchema,
   updateContactRequestSchema,
   type ContactDetail,
   type ContactPage,
   type ContactView,
+  type CreateContactRequest,
   type ListContactsQuery,
   type UpdateContactRequest,
 } from '@rhrosa/contracts';
 import type { Prisma, TenantScopedClient } from '@rhrosa/database';
+import { AppError } from '../../common/errors/app-error.js';
+import { CurrentAuth } from '../../auth/auth.decorators.js';
+import type { AuthInfo } from '../../auth/auth.types.js';
 import { ApiPanelAuth, ApiZodBody, ApiZodOk, ApiZodQuery } from '../../common/openapi.js';
 import { IdPipe, notFound } from '../../common/validation/id.pipe.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
@@ -32,7 +49,9 @@ function toContact(c: ContactRow): ContactView {
   };
 }
 
-/** Contatos (spec 7.4). Nascem pelo canal; o painel só edita nome e e-mail. */
+const WEEKDAYS = ['Segundas', 'Terças', 'Quartas', 'Quintas', 'Sextas', 'Sábados', 'Domingos'];
+
+/** Contatos (spec 7.4). Nascem pelo canal ou pelo cadastro de paciente; o painel edita nome e e-mail. */
 @Injectable()
 export class ContactsService {
   constructor(@Inject(TENANT_PRISMA) private readonly prisma: TenantScopedClient) {}
@@ -60,13 +79,88 @@ export class ContactsService {
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
     const { page, nextCursor } = paginate(rows, query.limit);
+    const summaries = await this.sessionSummaries(page.map((c) => c.id));
     return {
       items: page.map((c) => ({
         ...toContact(c),
         conversationCount: c._count.conversations,
         appointmentCount: c._count.appointments,
+        ...summaries(c.id),
       })),
       nextCursor,
+    };
+  }
+
+  /** Cadastro pelo painel; o telefone é único por empresa (409). */
+  async create(tenantId: string, body: CreateContactRequest): Promise<ContactView> {
+    if (await this.prisma.contact.count({ where: { phone: body.phone } })) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'Já existe um paciente com este telefone',
+        HttpStatus.CONFLICT,
+        [{ path: 'phone', message: 'Já existe um paciente com este telefone' }],
+      );
+    }
+    return toContact(
+      await this.prisma.contact.create({
+        data: { tenantId, phone: body.phone, name: body.name, email: body.email ?? null },
+      }),
+    );
+  }
+
+  /** Próxima sessão, realizadas, valor a receber e série ativa, em consultas agregadas. */
+  private async sessionSummaries(ids: string[]) {
+    const empty = {
+      nextSessionAt: null,
+      completedCount: 0,
+      receivable: { cents: 0, count: 0 },
+      seriesLabel: null,
+    };
+    if (ids.length === 0) return () => empty;
+    const [next, completed, unpaid, series] = await Promise.all([
+      this.prisma.appointment.groupBy({
+        by: ['contactId'],
+        where: { contactId: { in: ids }, status: 'CONFIRMED', scheduledAt: { gt: new Date() } },
+        _min: { scheduledAt: true },
+      }),
+      this.prisma.appointment.groupBy({
+        by: ['contactId'],
+        where: { contactId: { in: ids }, status: 'COMPLETED' },
+        _count: { _all: true },
+      }),
+      this.prisma.appointment.groupBy({
+        by: ['contactId', 'serviceId'],
+        where: { contactId: { in: ids }, status: 'COMPLETED', paid: false },
+        _count: { _all: true },
+      }),
+      this.prisma.appointmentSeries.findMany({
+        where: { contactId: { in: ids }, endedAt: null },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    const serviceIds = [...new Set(unpaid.map((u) => u.serviceId))];
+    const prices = new Map(
+      (
+        await this.prisma.service.findMany({
+          where: { id: { in: serviceIds } },
+          select: { id: true, price: true },
+        })
+      ).map((s) => [s.id, s.price ? Math.round(Number(s.price) * 100) : 0]),
+    );
+    return (id: string) => {
+      const mine = unpaid.filter((u) => u.contactId === id);
+      const latest = series.find((s) => s.contactId === id);
+      return {
+        nextSessionAt: next.find((n) => n.contactId === id)?._min.scheduledAt?.toISOString() ?? null,
+        completedCount: completed.find((c) => c.contactId === id)?._count._all ?? 0,
+        receivable: {
+          cents: mine.reduce((sum, u) => sum + (prices.get(u.serviceId) ?? 0) * u._count._all, 0),
+          count: mine.reduce((sum, u) => sum + u._count._all, 0),
+        },
+        seriesLabel: latest
+          ? `${WEEKDAYS[latest.weekday - 1]}, ${latest.startTime} · ${latest.modality === 'ONLINE' ? 'online' : 'presencial'}`
+          : null,
+      };
     };
   }
 
@@ -117,6 +211,20 @@ export class ContactsController {
   @ApiZodOk(contactPageSchema)
   list(@Query(new ZodValidationPipe(listContactsQuerySchema)) query: ListContactsQuery) {
     return this.contacts.list(query);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: 'Cadastra um paciente',
+    description: 'Telefone em formato internacional. Telefone já cadastrado na empresa: 409.',
+  })
+  @ApiZodBody(createContactRequestSchema)
+  @ApiZodOk(contactSchema)
+  create(
+    @Body(new ZodValidationPipe(createContactRequestSchema)) body: CreateContactRequest,
+    @CurrentAuth() auth: AuthInfo,
+  ) {
+    return this.contacts.create(auth.tenantId!, body);
   }
 
   @Get(':id')

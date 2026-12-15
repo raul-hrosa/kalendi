@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cursorQuerySchema, isoDateTimeSchema, pageSchema } from './common.js';
+import { cursorQuerySchema, isoDateTimeSchema, pageSchema, phoneSchema } from './common.js';
 import {
   contactAppointmentSchema,
   conversationModeSchema,
@@ -25,6 +25,13 @@ export type ContactView = z.infer<typeof contactSchema>;
 export const contactListItemSchema = contactSchema.extend({
   conversationCount: z.number().int(),
   appointmentCount: z.number().int(),
+  /** Próxima sessão confirmada (a partir de agora). */
+  nextSessionAt: isoDateTimeSchema.nullable(),
+  completedCount: z.number().int(),
+  /** Sessões realizadas ainda não pagas, em centavos (preço do serviço). */
+  receivable: z.object({ cents: z.number().int(), count: z.number().int() }),
+  /** Série semanal ativa mais recente, ex.: "Segundas, 09:00 · presencial". */
+  seriesLabel: z.string().nullable(),
 });
 export type ContactListItem = z.infer<typeof contactListItemSchema>;
 
@@ -45,6 +52,14 @@ export const contactDetailSchema = contactSchema.extend({
   appointments: z.array(contactAppointmentSchema),
 });
 export type ContactDetail = z.infer<typeof contactDetailSchema>;
+
+/** Cadastro de paciente pelo painel. O telefone identifica o paciente na empresa. */
+export const createContactRequestSchema = z.object({
+  name: z.string().trim().min(2, 'Informe o nome').max(80),
+  phone: phoneSchema,
+  email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).optional(),
+});
+export type CreateContactRequest = z.infer<typeof createContactRequestSchema>;
 
 /** Nome e e-mail; `null` apaga. O telefone vem do canal e não muda. */
 export const updateContactRequestSchema = z
