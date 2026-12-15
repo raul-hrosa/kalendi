@@ -166,6 +166,7 @@ export function toAppointment(a: AppointmentRow): AppointmentView {
     conversationId: a.conversationId,
     modality: a.modality,
     meetUrl: a.meetUrl,
+    meetAuto: a.googleEventId !== null,
     paid: a.paid,
     cancelReason: a.cancelReason,
     seriesId: a.seriesId,

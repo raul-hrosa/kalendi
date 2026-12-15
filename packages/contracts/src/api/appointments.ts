@@ -27,6 +27,8 @@ export const appointmentSchema = z.object({
   conversationId: z.uuid().nullable(),
   modality: appointmentModalitySchema,
   meetUrl: z.string().nullable(),
+  /** O link foi criado pelo Google Agenda (e não colado à mão). */
+  meetAuto: z.boolean(),
   paid: z.boolean(),
   cancelReason: z.string().nullable(),
   seriesId: z.uuid().nullable(),

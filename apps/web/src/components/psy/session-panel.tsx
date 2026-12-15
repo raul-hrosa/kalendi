@@ -2,6 +2,7 @@
 
 import type { AppointmentView } from '@rhrosa/contracts';
 import { useState } from 'react';
+import { useResource } from '@/hooks/use-resource';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -42,6 +43,13 @@ export function SessionPanel({
   const [meetUrl, setMeetUrl] = useState(appointment.meetUrl ?? '');
 
   const a = appointment;
+  const canGenerate = a.modality === 'ONLINE' && a.status === 'CONFIRMED' && !a.meetUrl;
+  // Só consulta o Google quando o botão pode aparecer.
+  const google = useResource(
+    () => (canGenerate ? panelApi.google.status() : Promise.resolve(null)),
+    [canGenerate, a.id],
+  );
+  const googleConnected = google.data?.status === 'CONNECTED';
   const confirmed = a.status === 'CONFIRMED';
   const completed = a.status === 'COMPLETED';
   const pending = a.status === 'PENDING';
@@ -138,6 +146,23 @@ export function SessionPanel({
                 Salvar
               </Button>
             </div>
+            {canGenerate && googleConnected && (
+              <div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={busy}
+                  onClick={() =>
+                    void run(() => panelApi.appointments.generateMeet(a.id), 'Link do Meet gerado.')
+                  }
+                >
+                  Gerar link do Meet
+                </Button>
+              </div>
+            )}
+            {a.meetAuto && a.meetUrl && (
+              <p className="text-xs text-stone-500">Criado automaticamente pelo Google Agenda.</p>
+            )}
             {a.meetUrl && (
               <a
                 href={a.meetUrl}
