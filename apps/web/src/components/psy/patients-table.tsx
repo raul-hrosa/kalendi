@@ -163,7 +163,7 @@ export function PatientsTable() {
                 <Th>Paciente</Th>
                 <Th className="hidden md:table-cell">Recorrência</Th>
                 <Th>Próxima sessão</Th>
-                <Th className="hidden text-right sm:table-cell">Realizadas</Th>
+                <Th className="hidden text-right 2xl:table-cell">Realizadas</Th>
                 <Th>Pagamento</Th>
                 <Th>
                   <span className="sr-only">Ações</span>
@@ -187,6 +187,25 @@ export function PatientsTable() {
                           {formatPhone(c.phone)}
                           {c.email ? ` · ${c.email}` : ''}
                         </p>
+                        <p className="mt-0.5 flex gap-3 text-xs">
+                          <button
+                            type="button"
+                            className="text-brand-700 underline-offset-2 hover:underline disabled:opacity-50"
+                            disabled={exportingId === c.id}
+                            onClick={() => void exportData(c)}
+                          >
+                            {exportingId === c.id ? 'Exportando…' : 'Exportar dados'}
+                          </button>
+                          {tenant.role === 'ADMIN' && (
+                            <button
+                              type="button"
+                              className="text-red-700 underline-offset-2 hover:underline"
+                              onClick={() => setErasing(c)}
+                            >
+                              Apagar
+                            </button>
+                          )}
+                        </p>
                       </div>
                     </div>
                   </Td>
@@ -194,7 +213,7 @@ export function PatientsTable() {
                   <Td className="whitespace-nowrap text-stone-700">
                     {c.nextSessionAt ? formatDateTime(c.nextSessionAt, timezone) : '—'}
                   </Td>
-                  <Td className="hidden text-right tabular-nums sm:table-cell">{c.completedCount}</Td>
+                  <Td className="hidden text-right tabular-nums 2xl:table-cell">{c.completedCount}</Td>
                   <Td>
                     {c.receivable.count > 0 ? (
                       <Badge tone="warning">
@@ -209,19 +228,6 @@ export function PatientsTable() {
                       <Button variant="secondary" size="sm" onClick={() => setEditing(c)}>
                         Editar
                       </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={exportingId === c.id}
-                        onClick={() => void exportData(c)}
-                      >
-                        Exportar dados
-                      </Button>
-                      {tenant.role === 'ADMIN' && (
-                        <Button variant="secondary" size="sm" onClick={() => setErasing(c)}>
-                          Apagar
-                        </Button>
-                      )}
                       <Button variant="secondary" size="sm" onClick={() => setSeriesFor(c.id)}>
                         Atendimento recorrente
                       </Button>
