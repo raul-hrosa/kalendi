@@ -61,4 +61,6 @@ public class Tenant extends AuditedEntity {
 	public BusinessType getBusinessType() { return businessType; }
 	public String getTimezone() { return timezone; }
 	public Status getStatus() { return status; }
+
+	public void rename(String name) { this.name = name; }
 }

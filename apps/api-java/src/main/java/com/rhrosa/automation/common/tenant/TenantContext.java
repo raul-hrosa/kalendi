@@ -22,6 +22,11 @@ public final class TenantContext {
 		return Optional.ofNullable(CURRENT.get());
 	}
 
+	/** O tenant da requisição; falha alto se não houver (rota de empresa sem tenant é um erro de programação). */
+	public static UUID required() {
+		return current().orElseThrow(() -> new IllegalStateException("Sem tenant no contexto"));
+	}
+
 	/** Define o tenant até o close(); restaura o anterior (ou limpa) ao fechar. */
 	public static Scope open(UUID tenantId) {
 		UUID previous = CURRENT.get();

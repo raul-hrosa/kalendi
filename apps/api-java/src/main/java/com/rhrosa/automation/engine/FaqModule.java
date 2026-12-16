@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /** Módulo Perguntas frequentes (spec 5.8). */
-final class FaqModule {
+public final class FaqModule {
 
 	static final String TOPIC_LIST = "faq.TOPIC_LIST";
 	static final String ANSWER = "faq.ANSWER";
@@ -23,7 +23,7 @@ final class FaqModule {
 	private FaqModule() {
 	}
 
-	static String servicesAnswer(List<ServiceInfo> services) {
+	public static String servicesAnswer(List<ServiceInfo> services) {
 		if (services.isEmpty()) {
 			return "No momento não há opções disponíveis.";
 		}
@@ -36,7 +36,7 @@ final class FaqModule {
 	}
 
 	/** "Seg a Sex: 08:00–12:00 e 13:00–18:00", agrupando dias seguidos iguais. */
-	static String hoursAnswer(BusinessHours hours) {
+	public static String hoursAnswer(BusinessHours hours) {
 		Weekday[] days = Weekday.values();
 		List<String> lines = new ArrayList<>();
 		int i = 0;

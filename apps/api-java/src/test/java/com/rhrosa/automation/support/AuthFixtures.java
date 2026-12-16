@@ -21,6 +21,14 @@ import com.rhrosa.automation.tenant.TenantRepository;
 public class AuthFixtures {
 
 	public static final String PASSWORD = "senha-correta-123";
+	static final String CLINIC_HOURS = "{\"mon\":[{\"start\":\"08:00\",\"end\":\"12:00\"},{\"start\":\"13:00\",\"end\":\"18:00\"}],"
+			+ "\"tue\":[{\"start\":\"08:00\",\"end\":\"12:00\"},{\"start\":\"13:00\",\"end\":\"18:00\"}],"
+			+ "\"wed\":[{\"start\":\"08:00\",\"end\":\"12:00\"},{\"start\":\"13:00\",\"end\":\"18:00\"}],"
+			+ "\"thu\":[{\"start\":\"08:00\",\"end\":\"12:00\"},{\"start\":\"13:00\",\"end\":\"18:00\"}],"
+			+ "\"fri\":[{\"start\":\"08:00\",\"end\":\"12:00\"},{\"start\":\"13:00\",\"end\":\"18:00\"}],"
+			+ "\"sat\":[],\"sun\":[]}";
+	static final String CLINIC_VOCABULARY = "{\"customer\":\"paciente\",\"service\":\"especialidade\","
+			+ "\"services\":\"especialidades\",\"appointment\":\"consulta\"}";
 
 	@Autowired
 	UserRepository users;
@@ -41,6 +49,21 @@ public class AuthFixtures {
 		Tenant tenant = tenant();
 		link(user, tenant, MembershipRole.ADMIN);
 		return new Session(user, tenant, tokens.sign(user.getId(), tenant.getId()).token());
+	}
+
+	/** Empresa com configurações (horário de clínica) e as duas perguntas automáticas, como no cadastro real. */
+	public Session sessionWithSettings() {
+		Session s = session();
+		jdbc.update("INSERT INTO tenant_settings (tenant_id, business_hours, messages, vocabulary, updated_at) "
+				+ "VALUES (?, ?::jsonb, '{}'::jsonb, ?::jsonb, now())", s.tenant().getId(), CLINIC_HOURS, CLINIC_VOCABULARY);
+		return s;
+	}
+
+	public void addAutoFaq(Tenant tenant) {
+		jdbc.update("INSERT INTO faq_entries (id, tenant_id, title, answer, keywords, source, sort_order, updated_at) "
+				+ "VALUES (gen_random_uuid(), ?, 'Horário de funcionamento', '(auto)', ARRAY['horario'], 'AUTO_HOURS', 0, now()),"
+				+ " (gen_random_uuid(), ?, 'Serviços e valores', '(auto)', ARRAY['valor'], 'AUTO_SERVICES', 1, now())",
+				tenant.getId(), tenant.getId());
 	}
 
 	public Session sessionIn(Tenant tenant, MembershipRole role) {

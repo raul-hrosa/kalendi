@@ -16,6 +16,10 @@ public final class FieldErrors {
 		return this;
 	}
 
+	public List<Map<String, String>> details() {
+		return List.copyOf(errors);
+	}
+
 	public boolean isEmpty() {
 		return errors.isEmpty();
 	}
