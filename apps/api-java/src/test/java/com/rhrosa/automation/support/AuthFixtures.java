@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.rhrosa.automation.auth.Membership;
 import com.rhrosa.automation.auth.MembershipRepository;
 import com.rhrosa.automation.auth.MembershipRole;
+import com.rhrosa.automation.auth.TokenService;
 import com.rhrosa.automation.auth.User;
 import com.rhrosa.automation.auth.UserRepository;
 import com.rhrosa.automation.tenant.Tenant;
@@ -31,6 +32,29 @@ public class AuthFixtures {
 	PasswordEncoder encoder;
 	@Autowired
 	JdbcTemplate jdbc;
+	@Autowired
+	TokenService tokens;
+
+	/** Um usuário ADMIN de uma empresa nova, já com o token da sessão. */
+	public Session session() {
+		User user = user();
+		Tenant tenant = tenant();
+		link(user, tenant, MembershipRole.ADMIN);
+		return new Session(user, tenant, tokens.sign(user.getId(), tenant.getId()).token());
+	}
+
+	public Session sessionIn(Tenant tenant, MembershipRole role) {
+		User user = user();
+		link(user, tenant, role);
+		return new Session(user, tenant, tokens.sign(user.getId(), tenant.getId()).token());
+	}
+
+	/** Quem está logado em qual empresa, e o {@code Authorization} que prova isso. */
+	public record Session(User user, Tenant tenant, String token) {
+		public String bearer() {
+			return "Bearer " + token;
+		}
+	}
 
 	public User user() {
 		String id = UUID.randomUUID().toString().substring(0, 8);

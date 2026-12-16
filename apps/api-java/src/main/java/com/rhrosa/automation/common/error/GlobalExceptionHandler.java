@@ -71,7 +71,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		List<Map<String, String>> fields = ex.getBindingResult().getFieldErrors().stream()
-				.map(f -> Map.of("field", f.getField(), "message", String.valueOf(f.getDefaultMessage()))).toList();
+				.map(f -> Map.of("path", f.getField(), "message", String.valueOf(f.getDefaultMessage()))).toList();
 		return error(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Dados inválidos", fields);
 	}
 

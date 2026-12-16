@@ -35,7 +35,7 @@ class ErrorFormatIT extends PostgresIT {
 	void validationFailureIs400WithFieldDetails() throws Exception {
 		mvc.perform(post("/api/v1/_test/validate").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
-				.andExpect(jsonPath("$.error.details[0].field").value("name"));
+				.andExpect(jsonPath("$.error.details[0].path").value("name"));
 	}
 
 	@Test
