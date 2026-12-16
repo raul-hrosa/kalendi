@@ -19,21 +19,33 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
+import com.rhrosa.automation.auth.AuthMode;
+import com.rhrosa.automation.auth.AuthenticationFilter;
+import com.rhrosa.automation.auth.MembershipRepository;
+import com.rhrosa.automation.auth.RouteModes;
+import com.rhrosa.automation.auth.TokenService;
+import com.rhrosa.automation.auth.UserRepository;
 import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.error.ErrorMessages;
 import com.rhrosa.automation.common.tenant.TenantContextFilter;
 import com.rhrosa.automation.config.AppProperties;
+import com.rhrosa.automation.tenant.TenantRepository;
 
 /**
  * Cadeia de segurança: sem sessão, sem form/basic, nega por padrão. O CSRF do Spring fica desligado
- * porque a defesa é SameSite=Lax + OriginCheckFilter. A autenticação por JWT entra na fatia 2.
+ * porque a defesa é SameSite=Lax + OriginCheckFilter. A autenticação por JWT fica no AuthenticationFilter.
  */
 @Configuration
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer, AppProperties props) {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer, AppProperties props,
+			TokenService tokens, UserRepository users, MembershipRepository memberships, TenantRepository tenants)
+			throws Exception {
+		boolean docsOn = props.docsOn();
+		var authentication = new AuthenticationFilter(tokens, users, memberships, tenants, writer,
+				uri -> docsOn && DocsPaths.matches(uri));
 		// Cabeçalhos de resposta são do SecurityHeadersFilter (Spring Security não escreve os seus).
 		http.headers(AbstractHttpConfigurer::disable)
 				.csrf(AbstractHttpConfigurer::disable)
@@ -44,8 +56,9 @@ public class SecurityConfig {
 				.authorizeHttpRequests(a -> {
 					// O corpo do erro é montado pelo ApiErrorController; a decisão de acesso já foi tomada.
 					a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
-					a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
-					if (props.docsOn()) {
+					a.requestMatchers(request -> RouteModes.of(request.getMethod(), request.getRequestURI()) == AuthMode.PUBLIC)
+							.permitAll();
+					if (docsOn) {
 						a.requestMatchers(HttpMethod.GET, DocsPaths.antPatterns()).permitAll();
 					}
 					a.anyRequest().authenticated();
@@ -55,6 +68,7 @@ public class SecurityConfig {
 								ErrorCode.UNAUTHORIZED, ErrorMessages.UNAUTHENTICATED))
 						.accessDeniedHandler((req, res, ex) -> writer.write(res, HttpStatus.FORBIDDEN,
 								ErrorCode.FORBIDDEN, ErrorMessages.ACCESS_DENIED)))
+				.addFilterBefore(authentication, AnonymousAuthenticationFilter.class)
 				.addFilterAfter(new TenantContextFilter(), AnonymousAuthenticationFilter.class)
 				.cors(Customizer.withDefaults());
 		return http.build();

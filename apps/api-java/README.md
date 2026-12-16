@@ -50,3 +50,9 @@ Spring: não use `@Container static` por classe, porque o contexto é reaproveit
 - **CSRF:** o CSRF do Spring está desligado; a defesa é `SameSite=Lax` + `OriginCheckFilter` + CORS restrito a `WEB_ORIGIN`.
 - **Corpo:** máximo de 100 KB (413); sem `Content-Length`, o filtro lê no máximo 100 KB + 1 byte.
 - **Actuator:** nenhum endpoint exposto; métricas entram numa fatia de desempenho, em porta de gestão separada.
+
+## Autenticação (fatia 2)
+
+- Login, logout, `/auth/me`, `/auth/switch-tenant` e `/auth/support-session/end`, com o mesmo JWT (HS256) e o mesmo cookie `rhrosa_session` do NestJS: tokens e hashes Argon2 já emitidos continuam válidos.
+- `AuthenticationFilter` revalida usuário, vínculo e status da empresa a cada requisição e define o tenant do Hibernate. O modo de cada rota (público, sessão, plataforma, empresa) fica em `RouteModes`; o que não está listado exige token e empresa ativa.
+- Rate limit de login no Postgres (`rate_limits`, migration V16): vale para todas as instâncias.

@@ -85,6 +85,13 @@ public class TestRoutes {
 		return "ok";
 	}
 
+	// --- autenticação ---
+
+	@GetMapping("/api/v1/platform/_t/ping")
+	String platformPing() {
+		return "pong";
+	}
+
 	// --- isolamento por tenant ---
 
 	@GetMapping("/api/v1/_t/visible-contacts")
