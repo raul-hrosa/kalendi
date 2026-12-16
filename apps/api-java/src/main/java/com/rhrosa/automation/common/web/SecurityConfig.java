@@ -13,11 +13,13 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
+import com.rhrosa.automation.common.tenant.TenantContextFilter;
 import com.rhrosa.automation.config.AppProperties;
 
 /**
@@ -43,6 +45,7 @@ public class SecurityConfig {
 								ErrorCode.UNAUTHORIZED, "Não autenticado"))
 						.accessDeniedHandler((req, res, ex) -> writer.write(res, HttpStatus.FORBIDDEN,
 								ErrorCode.FORBIDDEN, "Acesso negado")))
+				.addFilterAfter(new TenantContextFilter(), AnonymousAuthenticationFilter.class)
 				.cors(Customizer.withDefaults());
 		return http.build();
 	}

@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.TenantId;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
@@ -16,7 +17,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Contato/paciente de uma empresa. A coluna tenant_id recebe o isolamento na Task 7. */
+/** Contato/paciente de uma empresa. O @TenantId do Hibernate filtra leituras e preenche a escrita. */
 @Entity
 @Table(name = "contacts")
 public class Contact {
@@ -27,6 +28,7 @@ public class Contact {
 	@GeneratedValue
 	private UUID id;
 
+	@TenantId
 	@Column(name = "tenant_id", nullable = false, updatable = false)
 	private UUID tenantId;
 
@@ -56,8 +58,7 @@ public class Contact {
 	protected Contact() {
 	}
 
-	public Contact(UUID tenantId, String name, String phone) {
-		this.tenantId = tenantId;
+	public Contact(String name, String phone) {
 		this.name = name;
 		this.phone = phone;
 	}
