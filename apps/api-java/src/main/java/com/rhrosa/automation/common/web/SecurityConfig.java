@@ -30,7 +30,7 @@ import com.rhrosa.automation.config.AppProperties;
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer) {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer, AppProperties props) {
 		// Cabeçalhos de resposta são do SecurityHeadersFilter (Spring Security não escreve os seus).
 		http.headers(AbstractHttpConfigurer::disable)
 				.csrf(AbstractHttpConfigurer::disable)
@@ -38,8 +38,13 @@ public class SecurityConfig {
 				.formLogin(AbstractHttpConfigurer::disable)
 				.logout(AbstractHttpConfigurer::disable)
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
-						.anyRequest().authenticated())
+				.authorizeHttpRequests(a -> {
+					a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
+					if (props.docsOn()) {
+						a.requestMatchers(HttpMethod.GET, SecurityHeadersFilter.DOCS_PATTERNS).permitAll();
+					}
+					a.anyRequest().authenticated();
+				})
 				.exceptionHandling(e -> e
 						.authenticationEntryPoint((req, res, ex) -> writer.write(res, HttpStatus.UNAUTHORIZED,
 								ErrorCode.UNAUTHORIZED, "Não autenticado"))

@@ -1,5 +1,11 @@
-# Logs em JSON (inclui request_id do MDC). Documentação desligada por padrão: ver Task 8.
+# Logs em JSON (inclui request_id do MDC). Documentação desligada, a menos que DOCS_ENABLED=true.
 logging:
   structured:
     format:
       console: logstash
+
+springdoc:
+  api-docs:
+    enabled: ${DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${DOCS_ENABLED:false}
