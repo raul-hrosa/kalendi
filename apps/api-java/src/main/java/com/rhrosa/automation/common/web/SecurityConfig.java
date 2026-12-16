@@ -1,0 +1,50 @@
+package com.rhrosa.automation.common.web;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.SecurityFilterChain;
+
+import com.rhrosa.automation.common.error.ApiErrorWriter;
+import com.rhrosa.automation.common.error.ErrorCode;
+
+/**
+ * Cadeia de segurança: sem sessão, sem form/basic, nega por padrão. O CSRF do Spring fica desligado
+ * porque a defesa é SameSite=Lax + OriginCheckFilter. A autenticação por JWT entra na fatia 2.
+ */
+@Configuration
+public class SecurityConfig {
+
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer) {
+		http.csrf(AbstractHttpConfigurer::disable)
+				.httpBasic(AbstractHttpConfigurer::disable)
+				.formLogin(AbstractHttpConfigurer::disable)
+				.logout(AbstractHttpConfigurer::disable)
+				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
+						.anyRequest().authenticated())
+				.exceptionHandling(e -> e
+						.authenticationEntryPoint((req, res, ex) -> writer.write(res, HttpStatus.UNAUTHORIZED,
+								ErrorCode.UNAUTHORIZED, "Não autenticado"))
+						.accessDeniedHandler((req, res, ex) -> writer.write(res, HttpStatus.FORBIDDEN,
+								ErrorCode.FORBIDDEN, "Acesso negado")))
+				.cors(Customizer.withDefaults());
+		return http.build();
+	}
+
+	/** Sem usuários em memória: evita a senha gerada do Spring. Login real chega na fatia 2. */
+	@Bean
+	UserDetailsService noUsers() {
+		return username -> {
+			throw new UsernameNotFoundException(username);
+		};
+	}
+}
