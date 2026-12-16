@@ -1,1 +1,5 @@
-# Preenchido nas tarefas 5 e 8 (logs estruturados, documentação desligada por padrão).
+# Logs em JSON (inclui request_id do MDC). Documentação desligada por padrão: ver Task 8.
+logging:
+  structured:
+    format:
+      console: logstash

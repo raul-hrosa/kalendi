@@ -30,3 +30,7 @@ app:
   simulator-jwt-secret: ${SIMULATOR_JWT_SECRET:}
   docs-enabled: ${DOCS_ENABLED:}
   database-url: ${JAVA_DATABASE_URL:postgresql://rhrosa:rhrosa_dev@localhost:54329/rhrosa_java}
+
+logging:
+  pattern:
+    level: "%5p [%X{request_id:-}]"

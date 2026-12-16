@@ -1,5 +1,7 @@
 package com.rhrosa.automation.common.web;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,9 +13,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
+import com.rhrosa.automation.config.AppProperties;
 
 /**
  * Cadeia de segurança: sem sessão, sem form/basic, nega por padrão. O CSRF do Spring fica desligado
@@ -24,7 +29,9 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer) {
-		http.csrf(AbstractHttpConfigurer::disable)
+		// Cabeçalhos de resposta são do SecurityHeadersFilter (Spring Security não escreve os seus).
+		http.headers(AbstractHttpConfigurer::disable)
+				.csrf(AbstractHttpConfigurer::disable)
 				.httpBasic(AbstractHttpConfigurer::disable)
 				.formLogin(AbstractHttpConfigurer::disable)
 				.logout(AbstractHttpConfigurer::disable)
@@ -46,5 +53,16 @@ public class SecurityConfig {
 		return username -> {
 			throw new UsernameNotFoundException(username);
 		};
+	}
+
+	/** CORS só para o site (WEB_ORIGIN), com cookies. */
+	@Bean
+	CorsConfigurationSource corsConfigurationSource(AppProperties props) {
+		var config = new CorsConfiguration();
+		config.setAllowedOrigins(List.of(OriginCheckFilter.normalize(props.webOrigin().toString())));
+		config.setAllowCredentials(true);
+		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+		config.setAllowedHeaders(List.of("*"));
+		return request -> OriginCheckFilter.isExempt(request.getRequestURI()) ? null : config;
 	}
 }
