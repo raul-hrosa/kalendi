@@ -186,4 +186,16 @@ describe('cadastro de paciente', () => {
     await post(c, { name: 'Nome Ok', phone: '11988880004' }).expect(400);
     await post(c, { phone: '+5511988880004' }).expect(400);
   });
+
+  it('recusa nome com número ou símbolo e telefone com letras (400)', async () => {
+    const c = await psychologist();
+    for (const name of ['Maria123', 'asdasd 99', '@@@@', 'Maria <b>']) {
+      await post(c, { name, phone: '+5511988880005' }).expect(400);
+    }
+    for (const phone of ['+55asdasdasdasd', '+5511abc880005', '+55 11 98888 0005', '(11) 98888-0005', '+55']) {
+      await post(c, { name: 'Maria Silva', phone }).expect(400);
+    }
+    await post(c, { name: 'Maria Silva', phone: '+5511988880005', email: 'maria@semponto' }).expect(400);
+    await post(c, { name: "Joana D'Ávila-Souza Jr.", phone: '+5511988880005' }).expect(201);
+  });
 });

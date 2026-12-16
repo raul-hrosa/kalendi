@@ -90,7 +90,10 @@ describe('cadastro', () => {
       { password: '1234567' },
       { password: 'x'.repeat(73) },
       { name: 'A' },
+      { name: 'Helena123' },
+      { name: 'Helena@@' },
       { email: 'sem-arroba' },
+      { email: 'sem-ponto@dominio' },
     ]) {
       await http.post('/api/v1/auth/signup').send(signupBody(over)).expect(400);
     }
@@ -111,7 +114,7 @@ describe('cadastro', () => {
   });
 
   it('sem slug, dois cadastros com o mesmo nome geram endereços distintos', async () => {
-    const name = `Marcos Teste ${unique()}`;
+    const name = `Marcos Teste ${unique().replace(/\d/g, (d) => 'abcdefghij'[Number(d)]!)}`;
     const a = await signup({ name });
     const b = await signup({ name });
     expect(a.res.body.activeTenant.tenantSlug).not.toBe(b.res.body.activeTenant.tenantSlug);

@@ -11,7 +11,9 @@ import { IconClose } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/toast';
 import { contactLabel, formatLongDay, formatPhone, formatTime } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { UrlInput } from '@/components/ui/inputs';
 import { panelApi } from '@/lib/panel-api';
+import { check } from '@/lib/validate';
 import { CancelReasons } from './cancel-reasons';
 import { notifyRequestsChanged } from '@/hooks/use-pending-requests';
 import { formatCents } from './money';
@@ -43,6 +45,7 @@ export function SessionPanel({
   const [meetUrl, setMeetUrl] = useState(appointment.meetUrl ?? '');
 
   const a = appointment;
+  const meetError = check.meetUrl(meetUrl);
   const canGenerate = a.modality === 'ONLINE' && a.status === 'CONFIRMED' && !a.meetUrl;
   // Só consulta o Google quando o botão pode aparecer.
   const google = useResource(
@@ -124,18 +127,20 @@ export function SessionPanel({
               Link da sessão (Meet)
             </label>
             <div className="flex gap-2">
-              <input
+              <UrlInput
                 id="meet-url"
                 value={meetUrl}
-                onChange={(e) => setMeetUrl(e.target.value)}
+                onValueChange={setMeetUrl}
+                aria-invalid={meetError ? true : undefined}
+                aria-describedby={meetError ? 'meet-url-error' : undefined}
                 placeholder="https://meet.google.com/…"
-                className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30"
+                className="min-w-0 flex-1"
               />
               <Button
                 variant="secondary"
                 size="sm"
                 loading={busy}
-                disabled={meetUrl === (a.meetUrl ?? '')}
+                disabled={meetUrl === (a.meetUrl ?? '') || !!meetError}
                 onClick={() =>
                   void run(
                     () => panelApi.appointments.update(a.id, { meetUrl: meetUrl.trim() || null }),
@@ -146,6 +151,11 @@ export function SessionPanel({
                 Salvar
               </Button>
             </div>
+            {meetError && (
+              <p id="meet-url-error" className="text-xs font-medium text-red-700">
+                {meetError}
+              </p>
+            )}
             {canGenerate && googleConnected && (
               <div>
                 <Button

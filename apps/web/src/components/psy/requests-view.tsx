@@ -14,7 +14,9 @@ import { useResource } from '@/hooks/use-resource';
 import { notifyRequestsChanged } from '@/hooks/use-pending-requests';
 import { contactLabel, formatLongDay, formatPhone, formatTime } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { UrlInput } from '@/components/ui/inputs';
 import { panelApi } from '@/lib/panel-api';
+import { check } from '@/lib/validate';
 
 /** O pedido expira 48 horas depois de feito (spec 5.4). */
 const TTL_MS = 48 * 60 * 60 * 1000;
@@ -132,6 +134,7 @@ export function RequestsView() {
             </Button>
             <Button
               loading={busy}
+              disabled={!!check.meetUrl(meetUrl)}
               onClick={() => approving && void approve(approving, meetUrl.trim() || undefined)}
             >
               Aprovar
@@ -142,13 +145,19 @@ export function RequestsView() {
         <label htmlFor="approve-meet" className="mb-1.5 block text-sm font-medium text-stone-800">
           Link do Meet (opcional)
         </label>
-        <input
+        <UrlInput
           id="approve-meet"
           value={meetUrl}
-          onChange={(e) => setMeetUrl(e.target.value)}
+          onValueChange={setMeetUrl}
+          aria-invalid={check.meetUrl(meetUrl) ? true : undefined}
+          aria-describedby={check.meetUrl(meetUrl) ? 'approve-meet-error' : undefined}
           placeholder="https://meet.google.com/…"
-          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30"
         />
+        {check.meetUrl(meetUrl) && (
+          <p id="approve-meet-error" className="mt-1.5 text-xs font-medium text-red-700">
+            {check.meetUrl(meetUrl)}
+          </p>
+        )}
       </Dialog>
 
       <ConfirmDialog

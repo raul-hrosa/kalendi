@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from '../person.js';
 import { appointmentModalitySchema, meetUrlSchema } from './appointments.js';
 import { isoDateTimeSchema, phoneSchema } from './common.js';
 
@@ -22,7 +23,7 @@ export const publicBookingRequestSchema = z.object({
   serviceId: z.uuid(),
   startsAt: isoDateTimeSchema,
   modality: appointmentModalitySchema,
-  name: z.string().trim().min(2).max(120),
+  name: personNameSchema(120, 'Informe seu nome'),
   phone: phoneSchema,
   email: z.string().trim().toLowerCase().pipe(z.email()),
   website: z.string().max(200).optional(),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from '../person.js';
 import {
   appointmentStatusSchema,
   contactRefSchema,
@@ -76,7 +77,7 @@ export const createAppointmentRequestSchema = z
     serviceId: z.uuid(),
     startsAt: isoDateTimeSchema,
     contactId: z.uuid().optional(),
-    contact: z.object({ name: z.string().trim().min(2).max(80), phone: phoneSchema }).optional(),
+    contact: z.object({ name: personNameSchema(80, 'Informe o nome'), phone: phoneSchema }).optional(),
     notes: z.string().trim().max(1000).optional(),
     modality: appointmentModalitySchema.default('IN_PERSON'),
   })

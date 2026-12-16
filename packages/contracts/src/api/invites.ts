@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from '../person.js';
 import { businessTypeSchema, membershipRoleSchema } from './auth.js';
 import { isoDateTimeSchema } from './common.js';
 
@@ -37,7 +38,7 @@ export type PublicInvite = z.infer<typeof publicInviteSchema>;
  * redefinição, é a senha nova.
  */
 export const acceptInviteRequestSchema = z.object({
-  name: z.string().trim().min(2, 'Informe seu nome').max(80).optional(),
+  name: personNameSchema(80, 'Informe seu nome').optional(),
   password: newPasswordSchema,
 });
 export type AcceptInviteRequest = z.infer<typeof acceptInviteRequestSchema>;

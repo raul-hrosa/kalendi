@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
+import { EmailInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { publicApi } from '@/lib/public-api';
@@ -48,14 +49,7 @@ export function AccessLinkForm({ slug }: { slug: string }) {
       {error && <Alert tone="danger">{error}</Alert>}
       <Field label="Seu e-mail" hint="Enviaremos um link para ver as suas próximas sessões.">
         {(p) => (
-          <Input
-            {...p}
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+          <EmailInput {...p} value={email} onValueChange={setEmail} />
         )}
       </Field>
       <Button type="submit" variant="secondary" loading={busy}>

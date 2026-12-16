@@ -2,6 +2,8 @@
 
 import {
   createContactRequestSchema,
+  formatBrPhoneInput,
+  normalizeBrPhone,
   updateContactRequestSchema,
   type ContactView,
   type CreateContactRequest,
@@ -11,11 +13,13 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input, Select } from '@/components/ui/field';
+import { Field, Select } from '@/components/ui/field';
+import { EmailInput, NameInput, PhoneInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
+import { check, useTouched } from '@/lib/validate';
 
 /**
  * Cadastro rápido de paciente: nome, telefone (WhatsApp), e-mail opcional e regra de pagamento.
@@ -35,16 +39,27 @@ export function NewPatientDialog({
   const toast = useToast();
   const editing = patient !== undefined;
   const [name, setName] = useState(patient?.name ?? '');
-  const [phone, setPhone] = useState(patient?.phone ?? '+55');
+  const [phone, setPhone] = useState(patient ? formatBrPhoneInput(patient.phone) : '');
   const [email, setEmail] = useState(patient?.email ?? '');
   const [rule, setRule] = useState<PaymentRule | ''>(patient?.paymentRule ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { touched, touch, touchAll } = useTouched();
+  const live: Record<string, string | undefined> = {
+    name: check.name(name),
+    phone: editing ? undefined : check.phone(phone),
+    email: check.email(email, false),
+  };
+  const shown = (k: string) => (touched[k] ? (live[k] ?? errors[k]) : errors[k]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
+    if (Object.values(live).some(Boolean)) {
+      touchAll(['name', 'phone', 'email']);
+      return;
+    }
     const parsed = editing
       ? updateContactRequestSchema.safeParse({
           name,
@@ -53,7 +68,7 @@ export function NewPatientDialog({
         })
       : createContactRequestSchema.safeParse({
           name,
-          phone: phone.replace(/[\s()-]/g, ''),
+          phone: normalizeBrPhone(phone) ?? '',
           ...(email.trim() ? { email } : {}),
           ...(rule ? { paymentRule: rule } : {}),
         });
@@ -72,7 +87,7 @@ export function NewPatientDialog({
       toast.success(patient ? 'Paciente atualizado.' : 'Paciente cadastrado.');
       if (!patient) {
         setName('');
-        setPhone('+55');
+        setPhone('');
         setEmail('');
         setRule('');
       }
@@ -106,16 +121,16 @@ export function NewPatientDialog({
       }
     >
       <form id="novo-paciente" onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
-        <Field label="Nome" error={errors['name']}>
-          {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />}
+        <Field label="Nome" error={shown('name')}>
+          {(p) => <NameInput {...p} value={name} onValueChange={setName} onBlur={() => touch('name')} autoComplete="off" />}
         </Field>
-        <Field label="Telefone (WhatsApp)" hint="Com DDI e DDD, ex.: +5511999990001" error={errors['phone']}>
+        <Field label="Telefone (WhatsApp)" hint="DDD e número, ex.: (11) 99999-0001" error={shown('phone')}>
           {(p) => (
-            <Input {...p} type="tel" value={phone} disabled={editing} onChange={(e) => setPhone(e.target.value)} />
+            <PhoneInput {...p} value={phone} disabled={editing} onValueChange={setPhone} onBlur={() => touch('phone')} />
           )}
         </Field>
-        <Field label="E-mail (opcional)" hint="Usado para avisar o paciente das sessões." error={errors['email']}>
-          {(p) => <Input {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+        <Field label="E-mail (opcional)" hint="Usado para avisar o paciente das sessões." error={shown('email')}>
+          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
         </Field>
         <Field
           label="Pagamento"

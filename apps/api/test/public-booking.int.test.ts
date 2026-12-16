@@ -216,6 +216,24 @@ describe('pedido de sessão', () => {
     expect(await db.appointment.count({ where: { tenantId: s.tenantId } })).toBe(0);
   });
 
+  it('recusa nome com número ou símbolo, telefone com letras e e-mail sem domínio (400)', async () => {
+    const s = await psychologist();
+    const slot = await firstSlot(s);
+    for (const over of [
+      { name: 'Maria 2' },
+      { name: '@@@@' },
+      { name: 'Maria <b>' },
+      { phone: '+55asdasdasdasd' },
+      { phone: '+5511abc990001' },
+      { email: 'maria@semponto' },
+      { email: 'maria silva@exemplo.com' },
+    ]) {
+      const res = await http.post(`${base(s)}/requests`).send(body(s, slot, over));
+      expect(res.status, JSON.stringify(over)).toBe(400);
+    }
+    expect(await db.appointment.count({ where: { tenantId: s.tenantId } })).toBe(0);
+  });
+
   it('pedir um horário preso por pedido vencido libera o horário e funciona na primeira tentativa', async () => {
     const s = await psychologist();
     const first = await firstSlot(s);

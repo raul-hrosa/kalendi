@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from '../person.js';
 import { isoDateTimeSchema } from './common.js';
 
 /** Nome do cookie httpOnly com o JWT do painel (spec 7.1). */
@@ -21,7 +22,7 @@ export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
  * Slug reservado ou já usado é 409 (não 400): o formato está certo, o endereço é que não está livre.
  */
 export const signupRequestSchema = z.object({
-  name: z.string().trim().min(2, 'Informe seu nome').max(80),
+  name: personNameSchema(80, 'Informe seu nome'),
   email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')),
   password: z.string().min(8, 'Use pelo menos 8 caracteres').max(72, 'Use no máximo 72 caracteres'),
   slug: z

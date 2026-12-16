@@ -6,7 +6,12 @@ import {
   botMessagesSchema,
   businessHoursSchema,
   fillTemplate,
+  createContactRequestSchema,
+  formatBrPhoneInput,
   normalizeBrPhone,
+  personNameSchema,
+  sanitizeNameInput,
+  signupRequestSchema,
   publicBookingRequestSchema,
   inboundInputSchema,
   outboundContentSchema,
@@ -202,5 +207,93 @@ describe('publicBookingRequestSchema', () => {
   it('não tem campo de motivo', () => {
     expect(Object.keys(publicBookingRequestSchema.shape)).not.toContain('reason');
     expect(Object.keys(publicBookingRequestSchema.shape)).not.toContain('notes');
+  });
+});
+
+describe('formatBrPhoneInput (máscara enquanto digita)', () => {
+  it.each([
+    ['', ''],
+    ['1', '(1'],
+    ['11', '(11'],
+    ['119', '(11) 9'],
+    ['11999990001', '(11) 99999-0001'],
+    ['1133334444', '(11) 3333-4444'],
+    ['+5511999990001', '(11) 99999-0001'],
+    ['+', '+'],
+    ['+5', '+5'],
+    ['+55', '+55'],
+    ['+55asdasdasd', '+55'],
+    ['+551', '(1'],
+    ['+55119', '(11) 9'],
+    ['abc11x9', '(11) 9'],
+    ['119999900019999', '(11) 99999-0001'],
+    ['55999990001', '(55) 99999-0001'],
+  ])('%j vira %j', (raw, esperado) => expect(formatBrPhoneInput(raw)).toBe(esperado));
+
+  it('o resultado da máscara volta a ser um telefone válido', () => {
+    expect(normalizeBrPhone(formatBrPhoneInput('11999990001'))).toBe('+5511999990001');
+  });
+});
+
+describe('personNameSchema', () => {
+  it.each(['Maria Silva', "Joana D'Ávila", 'José-Carlos Jr.', 'Ana', 'Zoë Müller', 'Li Wei'])(
+    'aceita %j',
+    (nome) => expect(personNameSchema().safeParse(nome).success).toBe(true),
+  );
+
+  it.each(['asdasd123', '12345', 'A', '   ', 'Maria 2', '<script>', 'Maria@x', '--', "''", '. .', 'M@ria'])(
+    'recusa %j',
+    (nome) => expect(personNameSchema().safeParse(nome).success).toBe(false),
+  );
+
+  it('apara espaços e respeita o tamanho máximo', () => {
+    expect(personNameSchema().parse('  Maria Silva  ')).toBe('Maria Silva');
+    expect(personNameSchema().safeParse('a'.repeat(81)).success).toBe(false);
+    expect(personNameSchema(120).safeParse('a'.repeat(81)).success).toBe(true);
+  });
+
+  it('usa a mensagem informada quando está vazio', () => {
+    const r = personNameSchema(80, 'Informe seu nome').safeParse('');
+    expect(r.success ? '' : r.error.issues[0]?.message).toBe('Informe seu nome');
+  });
+});
+
+describe('sanitizeNameInput (enquanto digita)', () => {
+  it.each([
+    ['Maria123', 'Maria'],
+    ['Mar@ia #Silva', 'Maria Silva'],
+    ["D'Ávila", "D'Ávila"],
+    ['  Ana', 'Ana'],
+    ['Ana   Lima', 'Ana Lima'],
+    ['José-Carlos Jr.', 'José-Carlos Jr.'],
+    ['Ana ', 'Ana '],
+  ])('%j vira %j', (raw, esperado) => expect(sanitizeNameInput(raw)).toBe(esperado));
+});
+
+describe('contratos que recebem nome de pessoa', () => {
+  it('cadastro de paciente recusa nome com número e telefone com letras', () => {
+    const base = { name: 'Maria Silva', phone: '+5511999990001' };
+    expect(createContactRequestSchema.safeParse(base).success).toBe(true);
+    expect(createContactRequestSchema.safeParse({ ...base, name: 'Maria123' }).success).toBe(false);
+    expect(createContactRequestSchema.safeParse({ ...base, phone: '+55asdasdasd' }).success).toBe(false);
+  });
+
+  it('cadastro do psicólogo recusa nome com símbolos', () => {
+    const base = { name: 'Helena Souza', email: 'h@exemplo.com', password: 'senha-segura-1' };
+    expect(signupRequestSchema.safeParse(base).success).toBe(true);
+    expect(signupRequestSchema.safeParse({ ...base, name: 'Helena@@' }).success).toBe(false);
+  });
+
+  it('pedido pelo link público recusa nome com número', () => {
+    const base = {
+      serviceId: '11111111-1111-4111-8111-111111111111',
+      startsAt: '2030-03-04T13:00:00.000Z',
+      modality: 'ONLINE',
+      name: 'Maria Silva',
+      phone: '+5511999990001',
+      email: 'maria@exemplo.com',
+    };
+    expect(publicBookingRequestSchema.safeParse(base).success).toBe(true);
+    expect(publicBookingRequestSchema.safeParse({ ...base, name: 'Maria 2' }).success).toBe(false);
   });
 });

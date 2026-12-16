@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
+import { EmailInput, NameInput, SlugInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
+import { check, useTouched } from '@/lib/validate';
 
 /** Endereço sugerido a partir do nome: minúsculas, sem acento, hifens. */
 export function slugFromName(name: string): string {
@@ -33,12 +35,20 @@ export function SignupForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { touched, touch, touchAll } = useTouched();
 
   const effectiveSlug = slugTouched ? slug : slugFromName(name);
+  const live: Record<string, string | undefined> = {
+    name: check.name(name, 'Informe seu nome'),
+    email: check.email(email),
+    password: password.length === 0 ? 'Informe a senha' : password.length < 8 ? 'Use pelo menos 8 caracteres' : undefined,
+  };
+  const shown = (k: string) => (touched[k] ? live[k] : undefined) ?? errors[k];
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
+    touchAll(['name', 'email', 'password']);
     const parsed = signupRequestSchema.safeParse({
       name,
       email,
@@ -78,24 +88,13 @@ export function SignupForm() {
       </p>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="mt-6 flex flex-col gap-4">
         {formError && <Alert tone="danger">{formError}</Alert>}
-        <Field label="Seu nome" error={errors['name']}>
-          {(p) => (
-            <Input {...p} autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-          )}
+        <Field label="Seu nome" error={shown('name')}>
+          {(p) => <NameInput {...p} autoFocus value={name} onValueChange={setName} onBlur={() => touch('name')} />}
         </Field>
-        <Field label="E-mail" error={errors['email']}>
-          {(p) => (
-            <Input
-              {...p}
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          )}
+        <Field label="E-mail" error={shown('email')}>
+          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
         </Field>
-        <Field label="Senha" hint="Pelo menos 8 caracteres." error={errors['password']}>
+        <Field label="Senha" hint="Pelo menos 8 caracteres." error={shown('password')}>
           {(p) => (
             <Input
               {...p}
@@ -112,15 +111,13 @@ export function SignupForm() {
           error={errors['slug']}
         >
           {(p) => (
-            <Input
+            <SlugInput
               {...p}
               value={effectiveSlug}
-              onChange={(e) => {
+              onValueChange={(v) => {
                 setSlugTouched(true);
-                setSlug(e.target.value);
+                setSlug(v);
               }}
-              autoComplete="off"
-              spellCheck={false}
             />
           )}
         </Field>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
+import { EmailInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
@@ -92,16 +93,7 @@ export function LoginForm() {
         )}
         <Field label="E-mail" error={fieldErrors.email}>
           {(p) => (
-            <Input
-              {...p}
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="voce@empresa.com.br"
-            />
+            <EmailInput {...p} value={email} onValueChange={setEmail} />
           )}
         </Field>
         <Field label="Senha" error={fieldErrors.password}>

@@ -6,12 +6,14 @@ import { AccessLinkForm } from '@/components/public/access-link-form';
 import { PublicShell } from '@/components/public/public-shell';
 import { Button } from '@/components/ui/button';
 import { cn, focusRing } from '@/components/ui/cn';
-import { Field, Input, Select } from '@/components/ui/field';
+import { Field, Select } from '@/components/ui/field';
+import { EmailInput, NameInput, PhoneInput } from '@/components/ui/inputs';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert } from '@/components/ui/states';
 import { formatLocalDate } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { publicApi } from '@/lib/public-api';
+import { check, useTouched } from '@/lib/validate';
 
 type Phase = 'loading' | 'unavailable' | 'error' | 'ready' | 'done';
 
@@ -38,6 +40,7 @@ export function BookingFlow({ slug }: { slug: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { touched, touch, touchAll } = useTouched();
 
   useEffect(() => {
     let alive = true;
@@ -88,11 +91,15 @@ export function BookingFlow({ slug }: { slug: string }) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
+    touchAll(['name', 'phone', 'email']);
     const next: Record<string, string> = {};
-    if (name.trim().length < 2) next['name'] = 'Informe o seu nome.';
+    const nameError = check.name(name, 'Informe o seu nome');
+    if (nameError) next['name'] = nameError;
     const e164 = normalizeBrPhone(phone);
-    if (!e164) next['phone'] = 'Informe o telefone com DDD, por exemplo (11) 99999-0001.';
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) next['email'] = 'Informe um e-mail válido.';
+    const phoneError = check.phone(phone);
+    if (phoneError) next['phone'] = phoneError;
+    const emailError = check.email(email);
+    if (emailError) next['email'] = emailError;
     if (!startsAt) next['startsAt'] = 'Escolha um horário.';
     setErrors(next);
     if (Object.keys(next).length > 0 || !startsAt || !e164) return;
@@ -172,6 +179,12 @@ export function BookingFlow({ slug }: { slug: string }) {
 
   const timezone = profile.timezone;
   const service = profile.services.find((x) => x.id === serviceId);
+  const live: Record<string, string | undefined> = {
+    name: check.name(name, 'Informe o seu nome'),
+    phone: check.phone(phone),
+    email: check.email(email),
+  };
+  const shown = (k: string) => (touched[k] ? live[k] : undefined) ?? errors[k];
   const chosenDay = date ? formatLocalDate(date, { short: true }) : null;
   const chosenTime = startsAt ? day?.slots.find((x) => x.startsAt === startsAt)?.time : null;
   const card = 'rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgb(30_33_64/0.05)] sm:p-7';
@@ -288,34 +301,15 @@ export function BookingFlow({ slug }: { slug: string }) {
               <h2 className="text-lg font-semibold text-stone-900">3. Seus dados</h2>
               {formError && <Alert tone="danger">{formError}</Alert>}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nome" error={errors['name']}>
-                  {(p) => <Input {...p} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
+                <Field label="Nome" error={shown('name')}>
+                  {(p) => <NameInput {...p} value={name} onValueChange={setName} onBlur={() => touch('name')} />}
                 </Field>
-                <Field label="Telefone (WhatsApp)" hint="Com DDD." error={errors['phone']}>
-                  {(p) => (
-                    <Input
-                      {...p}
-                      type="tel"
-                      autoComplete="tel"
-                      inputMode="tel"
-                      placeholder="(11) 99999-0001"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
-                  )}
+                <Field label="Telefone (WhatsApp)" hint="Com DDD." error={shown('phone')}>
+                  {(p) => <PhoneInput {...p} value={phone} onValueChange={setPhone} onBlur={() => touch('phone')} />}
                 </Field>
               </div>
-              <Field label="E-mail" hint="Enviaremos a resposta ao pedido para este e-mail." error={errors['email']}>
-                {(p) => (
-                  <Input
-                    {...p}
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                )}
+              <Field label="E-mail" hint="Enviaremos a resposta ao pedido para este e-mail." error={shown('email')}>
+                {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
               </Field>
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-stone-800">Como prefere</legend>

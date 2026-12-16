@@ -4,7 +4,8 @@ import { forgotPasswordRequestSchema } from '@rhrosa/contracts';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
+import { EmailInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
@@ -54,16 +55,7 @@ export function ForgotPasswordForm() {
             {error && <Alert tone="danger">{error}</Alert>}
             <Field label="E-mail" error={fieldError}>
               {(p) => (
-                <Input
-                  {...p}
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  autoFocus
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@empresa.com.br"
-                />
+                <EmailInput {...p} value={email} onValueChange={setEmail} />
               )}
             </Field>
             <Button type="submit" loading={submitting} className="mt-2 w-full">

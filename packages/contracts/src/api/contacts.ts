@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from '../person.js';
 import {
   cursorQuerySchema,
   isoDateTimeSchema,
@@ -110,7 +111,7 @@ export type EraseContactResult = z.infer<typeof eraseContactResultSchema>;
 
 /** Cadastro de paciente pelo painel. O telefone identifica o paciente na empresa. */
 export const createContactRequestSchema = z.object({
-  name: z.string().trim().min(2, 'Informe o nome').max(80),
+  name: personNameSchema(80, 'Informe o nome'),
   phone: phoneSchema,
   email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).optional(),
   paymentRule: paymentRuleSchema.optional(),
@@ -120,7 +121,7 @@ export type CreateContactRequest = z.infer<typeof createContactRequestSchema>;
 /** Nome e e-mail; `null` apaga. O telefone vem do canal e não muda. */
 export const updateContactRequestSchema = z
   .object({
-    name: z.string().trim().min(2).max(80).nullable(),
+    name: personNameSchema(80, 'Informe o nome').nullable(),
     email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).nullable(),
     paymentRule: paymentRuleSchema.nullable(),
   })

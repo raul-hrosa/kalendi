@@ -2,7 +2,7 @@
 
 import {
   createAppointmentRequestSchema,
-  phoneSchema,
+  normalizeBrPhone,
   type AppointmentView,
   type Availability,
   type ContactListItem,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { cn, focusRing } from '@/components/ui/cn';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { NameInput, PhoneInput } from '@/components/ui/inputs';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert } from '@/components/ui/states';
 import { SegmentedControl } from '@/components/ui/tabs';
@@ -20,6 +21,7 @@ import { useToast } from '@/components/ui/toast';
 import { contactLabel, formatCurrency, formatLocalDate, formatPhone } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
+import { check } from '@/lib/validate';
 
 type ContactMode = 'existing' | 'new';
 
@@ -79,7 +81,7 @@ export function NewAppointmentDialog({
   const [results, setResults] = useState<ContactListItem[] | null>(null);
   const [contactId, setContactId] = useState<string | null>(null);
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('+55');
+  const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -169,9 +171,10 @@ export function NewAppointmentDialog({
     if (!startsAt) errs.slot = 'Escolha um horário';
     if (contactMode === 'existing' && !contactId) errs.contact = 'Escolha um contato';
     if (contactMode === 'new') {
-      if (name.trim().length < 2) errs.name = 'Informe o nome (mínimo 2 letras)';
-      const ph = phoneSchema.safeParse(phone.replace(/[\s()-]/g, ''));
-      if (!ph.success) errs.phone = ph.error.issues[0]?.message ?? 'Telefone inválido';
+      const nameError = check.name(name);
+      if (nameError) errs.name = nameError;
+      const phoneError = check.phone(phone);
+      if (phoneError) errs.phone = phoneError;
     }
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -181,7 +184,7 @@ export function NewAppointmentDialog({
       startsAt,
       ...(contactMode === 'existing'
         ? { contactId }
-        : { contact: { name: name.trim(), phone: phone.replace(/[\s()-]/g, '') } }),
+        : { contact: { name: name.trim(), phone: normalizeBrPhone(phone) ?? '' } }),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
     if (!body.success) {
@@ -399,27 +402,16 @@ export function NewAppointmentDialog({
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nome" error={errors.name}>
                 {(p) => (
-                  <Input
-                    {...p}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="off"
-                  />
+                  <NameInput {...p} value={name} onValueChange={setName} autoComplete="off" />
                 )}
               </Field>
               <Field
-                label="Telefone (com DDI e DDD)"
+                label="Telefone (WhatsApp)"
                 error={errors.phone}
-                hint="Ex.: +5511999990001. Se já existir, usamos o contato."
+                hint="DDD e número. Se já existir, usamos o contato."
               >
                 {(p) => (
-                  <Input
-                    {...p}
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
+                  <PhoneInput {...p} value={phone} onValueChange={setPhone} />
                 )}
               </Field>
             </div>
