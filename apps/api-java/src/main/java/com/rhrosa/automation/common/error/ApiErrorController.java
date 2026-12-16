@@ -19,8 +19,8 @@ class ApiErrorController implements ErrorController {
 
 	@RequestMapping(path = "/error", produces = MediaType.APPLICATION_JSON_VALUE)
 	ResponseEntity<ApiError> error(HttpServletRequest request) {
-		HttpStatus status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer code
-				&& HttpStatus.resolve(code) != null ? HttpStatus.valueOf(code) : HttpStatus.INTERNAL_SERVER_ERROR;
+		HttpStatus status = HttpStatusErrors.resolve(
+				request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer code ? code : 500);
 		return ResponseEntity.status(status)
 				.body(ApiError.of(HttpStatusErrors.codeFor(status), HttpStatusErrors.messageFor(status), null));
 	}

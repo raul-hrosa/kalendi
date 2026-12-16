@@ -26,6 +26,10 @@ public record AppProperties(
 		@NotBlank String databaseUrl) {
 
 	public boolean production() {
+		return isProduction(nodeEnv);
+	}
+
+	private static boolean isProduction(String nodeEnv) {
 		return "production".equals(nodeEnv);
 	}
 
@@ -36,7 +40,7 @@ public record AppProperties(
 
 	/** Regra única (também usada para ligar o springdoc): DOCS_ENABLED explícito vence; sem ele, só fora de produção. */
 	public static boolean docsOn(String nodeEnv, Boolean docsEnabled) {
-		return docsEnabled != null ? docsEnabled : !"production".equals(nodeEnv);
+		return docsEnabled != null ? docsEnabled : !isProduction(nodeEnv);
 	}
 
 	@AssertTrue(message = "SIMULATOR_JWT_SECRET precisa ser diferente de JWT_SECRET em produção")

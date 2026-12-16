@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -18,7 +17,6 @@ import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +32,6 @@ import jakarta.servlet.http.HttpServletResponse;
 public class BodySizeLimitFilter extends OncePerRequestFilter {
 
 	static final int LIMIT_BYTES = 100 * 1024;
-	private static final Set<String> WITH_BODY = Set.of("POST", "PUT", "PATCH", "DELETE");
 
 	private final ApiErrorWriter writer;
 
@@ -45,7 +42,7 @@ public class BodySizeLimitFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		if (!WITH_BODY.contains(request.getMethod())) {
+		if (!HttpMethods.WITH_BODY.contains(request.getMethod())) {
 			chain.doFilter(request, response);
 			return;
 		}
@@ -81,27 +78,7 @@ public class BodySizeLimitFilter extends OncePerRequestFilter {
 
 		@Override
 		public ServletInputStream getInputStream() {
-			var in = new ByteArrayInputStream(body);
-			return new ServletInputStream() {
-				@Override
-				public int read() {
-					return in.read();
-				}
-
-				@Override
-				public boolean isFinished() {
-					return in.available() == 0;
-				}
-
-				@Override
-				public boolean isReady() {
-					return true;
-				}
-
-				@Override
-				public void setReadListener(ReadListener listener) {
-				}
-			};
+			return new ByteArrayServletInputStream(body);
 		}
 
 		@Override

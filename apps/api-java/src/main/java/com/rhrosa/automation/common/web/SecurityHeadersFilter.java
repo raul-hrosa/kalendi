@@ -22,10 +22,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
 public class SecurityHeadersFilter extends OncePerRequestFilter {
 
-	/** A documentação (Swagger UI + OpenAPI) vive nestes caminhos. */
-	static final String[] DOCS_PATTERNS = { "/api/docs", "/api/docs/**", "/api/swagger-ui/**", "/swagger-ui/**", "/webjars/**" };
-	private static final String[] DOCS_PREFIXES = { "/api/docs", "/api/swagger-ui", "/swagger-ui", "/webjars" };
-
 	private final boolean hsts;
 
 	public SecurityHeadersFilter(AppProperties props) {
@@ -41,19 +37,10 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
 		if (hsts) {
 			response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 		}
-		if (!isDocs(request.getRequestURI())) {
+		if (!DocsPaths.matches(request.getRequestURI())) {
 			response.setHeader("Cache-Control", "no-store");
 			response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
 		}
 		chain.doFilter(request, response);
-	}
-
-	private static boolean isDocs(String uri) {
-		for (String prefix : DOCS_PREFIXES) {
-			if (uri.startsWith(prefix)) {
-				return true;
-			}
-		}
-		return false;
 	}
 }

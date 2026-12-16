@@ -1,12 +1,11 @@
 package com.rhrosa.automation.tenant;
 
-import java.time.Instant;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+
+import com.rhrosa.automation.common.persistence.AuditedEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +18,7 @@ import jakarta.persistence.Table;
 /** Empresa (tabela global: não pertence a nenhum tenant). */
 @Entity
 @Table(name = "tenants")
-public class Tenant {
+public class Tenant extends AuditedEntity {
 
 	public enum Status { ACTIVE, SUSPENDED, ARCHIVED }
 
@@ -48,14 +47,6 @@ public class Tenant {
 	@Column(nullable = false, columnDefinition = "\"TenantStatus\"")
 	private Status status = Status.ACTIVE;
 
-	@CreationTimestamp
-	@Column(name = "created_at", nullable = false, updatable = false)
-	private Instant createdAt;
-
-	@UpdateTimestamp
-	@Column(name = "updated_at", nullable = false)
-	private Instant updatedAt;
-
 	protected Tenant() {
 	}
 
@@ -70,6 +61,4 @@ public class Tenant {
 	public BusinessType getBusinessType() { return businessType; }
 	public String getTimezone() { return timezone; }
 	public Status getStatus() { return status; }
-	public Instant getCreatedAt() { return createdAt; }
-	public Instant getUpdatedAt() { return updatedAt; }
 }

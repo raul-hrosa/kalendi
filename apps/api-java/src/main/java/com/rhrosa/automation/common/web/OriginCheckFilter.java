@@ -1,9 +1,7 @@
 package com.rhrosa.automation.common.web;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -29,9 +27,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Order(Ordered.HIGHEST_PRECEDENCE + 3)
 public class OriginCheckFilter extends OncePerRequestFilter {
 
-	private static final Set<String> MUTATING = Set.of("POST", "PUT", "PATCH", "DELETE");
-	private static final List<String> EXEMPT_PREFIXES = List.of("/api/v1/channels/whatsapp/webhook",
-			"/api/v1/billing/webhook");
+	private static final String[] EXEMPT_PREFIXES = { "/api/v1/channels/whatsapp/webhook", "/api/v1/billing/webhook" };
 
 	private final String allowed;
 	private final ApiErrorWriter writer;
@@ -45,7 +41,7 @@ public class OriginCheckFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		String origin = request.getHeader("Origin");
-		if (origin == null || !MUTATING.contains(request.getMethod()) || normalize(origin).equals(allowed)
+		if (origin == null || !HttpMethods.WITH_BODY.contains(request.getMethod()) || isAllowedOrigin(origin)
 				|| isExempt(request.getRequestURI())) {
 			chain.doFilter(request, response);
 			return;
@@ -55,7 +51,17 @@ public class OriginCheckFilter extends OncePerRequestFilter {
 
 	/** Webhooks são chamados por servidores: ficam fora da verificação de origem e do CORS. */
 	static boolean isExempt(String uri) {
-		return EXEMPT_PREFIXES.stream().anyMatch(uri::startsWith);
+		for (String prefix : EXEMPT_PREFIXES) {
+			if (uri.startsWith(prefix)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Navegadores mandam o Origin já canônico: só normaliza quando a comparação direta falha. */
+	private boolean isAllowedOrigin(String origin) {
+		return origin.equals(allowed) || normalize(origin).equals(allowed);
 	}
 
 	static String normalize(String origin) {

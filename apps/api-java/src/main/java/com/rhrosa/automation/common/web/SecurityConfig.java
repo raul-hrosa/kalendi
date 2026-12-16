@@ -21,6 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
+import com.rhrosa.automation.common.error.ErrorMessages;
 import com.rhrosa.automation.common.tenant.TenantContextFilter;
 import com.rhrosa.automation.config.AppProperties;
 
@@ -45,15 +46,15 @@ public class SecurityConfig {
 					a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 					a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
 					if (props.docsOn()) {
-						a.requestMatchers(HttpMethod.GET, SecurityHeadersFilter.DOCS_PATTERNS).permitAll();
+						a.requestMatchers(HttpMethod.GET, DocsPaths.antPatterns()).permitAll();
 					}
 					a.anyRequest().authenticated();
 				})
 				.exceptionHandling(e -> e
 						.authenticationEntryPoint((req, res, ex) -> writer.write(res, HttpStatus.UNAUTHORIZED,
-								ErrorCode.UNAUTHORIZED, "Não autenticado"))
+								ErrorCode.UNAUTHORIZED, ErrorMessages.UNAUTHENTICATED))
 						.accessDeniedHandler((req, res, ex) -> writer.write(res, HttpStatus.FORBIDDEN,
-								ErrorCode.FORBIDDEN, "Acesso negado")))
+								ErrorCode.FORBIDDEN, ErrorMessages.ACCESS_DENIED)))
 				.addFilterAfter(new TenantContextFilter(), AnonymousAuthenticationFilter.class)
 				.cors(Customizer.withDefaults());
 		return http.build();

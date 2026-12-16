@@ -3,11 +3,11 @@ package com.rhrosa.automation.contacts;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.TenantId;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+
+import com.rhrosa.automation.common.persistence.AuditedEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,7 +20,7 @@ import jakarta.persistence.Table;
 /** Contato/paciente de uma empresa. O @TenantId do Hibernate filtra leituras e preenche a escrita. */
 @Entity
 @Table(name = "contacts")
-public class Contact {
+public class Contact extends AuditedEntity {
 
 	public enum PaymentRule { PAY_AT_SESSION, PAY_LATER }
 
@@ -46,14 +46,6 @@ public class Contact {
 
 	@Column(name = "erased_at")
 	private Instant erasedAt;
-
-	@CreationTimestamp
-	@Column(name = "created_at", nullable = false, updatable = false)
-	private Instant createdAt;
-
-	@UpdateTimestamp
-	@Column(name = "updated_at", nullable = false)
-	private Instant updatedAt;
 
 	protected Contact() {
 	}

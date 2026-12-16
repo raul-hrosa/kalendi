@@ -8,6 +8,12 @@ final class HttpStatusErrors {
 	private HttpStatusErrors() {
 	}
 
+	/** Status HTTP conhecido; códigos fora do padrão contam como erro interno. */
+	static HttpStatus resolve(int code) {
+		HttpStatus status = HttpStatus.resolve(code);
+		return status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+	}
+
 	static ErrorCode codeFor(HttpStatus status) {
 		return switch (status) {
 			case BAD_REQUEST -> ErrorCode.VALIDATION_FAILED;

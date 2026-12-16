@@ -42,29 +42,29 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	@ExceptionHandler(DuplicateKeyException.class)
-	ResponseEntity<ApiError> duplicate() {
-		return error(HttpStatus.CONFLICT, ErrorCode.CONFLICT, "Registro duplicado", null);
+	ResponseEntity<Object> duplicate() {
+		return error(HttpStatus.CONFLICT, ErrorCode.CONFLICT, "Registro duplicado");
 	}
 
 	@ExceptionHandler({ EntityNotFoundException.class, EmptyResultDataAccessException.class })
-	ResponseEntity<ApiError> notFound() {
-		return error(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Registro não encontrado", null);
+	ResponseEntity<Object> notFound() {
+		return error(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Registro não encontrado");
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)
-	ResponseEntity<ApiError> denied() {
-		return error(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "Acesso negado", null);
+	ResponseEntity<Object> denied() {
+		return error(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, ErrorMessages.ACCESS_DENIED);
 	}
 
 	@ExceptionHandler(AuthenticationException.class)
-	ResponseEntity<ApiError> unauthenticated() {
-		return error(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Não autenticado", null);
+	ResponseEntity<Object> unauthenticated() {
+		return error(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHORIZED, ErrorMessages.UNAUTHENTICATED);
 	}
 
 	@ExceptionHandler(Exception.class)
-	ResponseEntity<ApiError> unexpected(Exception ex) {
+	ResponseEntity<Object> unexpected(Exception ex) {
 		log.error("Erro inesperado", ex);
-		return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL, "Erro interno", null);
+		return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL, "Erro interno");
 	}
 
 	@Override
@@ -72,33 +72,31 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		List<Map<String, String>> fields = ex.getBindingResult().getFieldErrors().stream()
 				.map(f -> Map.of("field", f.getField(), "message", String.valueOf(f.getDefaultMessage()))).toList();
-		return body(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Dados inválidos", fields);
+		return error(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Dados inválidos", fields);
 	}
 
 	@Override
 	protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-		return body(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Dados inválidos", null);
+		return error(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Dados inválidos");
 	}
 
 	/** Demais exceções do Spring MVC (404, 405, JSON ilegível...): mapeadas pelo status, como no NestJS. */
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
 			HttpStatusCode statusCode, WebRequest request) {
-		HttpStatus status = HttpStatus.valueOf(statusCode.value());
-		ErrorCode code = HttpStatusErrors.codeFor(status);
-		String message = HttpStatusErrors.messageFor(status);
+		HttpStatus status = HttpStatusErrors.resolve(statusCode.value());
 		if (status.is5xxServerError()) {
 			log.error("Erro do framework", ex);
 		}
-		return body(status, code, message, null);
+		return error(status, HttpStatusErrors.codeFor(status), HttpStatusErrors.messageFor(status));
 	}
 
-	private static ResponseEntity<ApiError> error(HttpStatus status, ErrorCode code, String message, Object details) {
-		return ResponseEntity.status(status).body(ApiError.of(code, message, details));
+	private static ResponseEntity<Object> error(HttpStatus status, ErrorCode code, String message) {
+		return error(status, code, message, null);
 	}
 
-	private static ResponseEntity<Object> body(HttpStatus status, ErrorCode code, String message, Object details) {
+	private static ResponseEntity<Object> error(HttpStatus status, ErrorCode code, String message, Object details) {
 		return ResponseEntity.status(status).body(ApiError.of(code, message, details));
 	}
 }
