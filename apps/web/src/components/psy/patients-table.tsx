@@ -17,6 +17,8 @@ import { useResource } from '@/hooks/use-resource';
 import { contactLabel, formatDateTime, formatPhone, initials } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { API_URL } from '@/lib/api';
+import { cn } from '@/components/ui/cn';
+import { avatarTone } from './session-row';
 import { panelApi } from '@/lib/panel-api';
 import { formatCents } from './money';
 import { NewPatientDialog } from './new-patient-dialog';
@@ -177,7 +179,7 @@ export function PatientsTable() {
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden
-                        className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-semibold text-brand-800"
+                        className={cn('grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold', avatarTone(c.name ?? c.phone))}
                       >
                         {initials(c.name ?? c.phone)}
                       </span>

@@ -25,7 +25,7 @@ export function THead({ className, ...rest }: HTMLAttributes<HTMLTableSectionEle
   return (
     <thead
       className={cn(
-        'border-b border-stone-200 bg-stone-50 text-xs font-medium tracking-wide text-stone-500 uppercase',
+        'border-b border-stone-200 bg-stone-50 text-[13px] font-medium text-stone-500',
         className,
       )}
       {...rest}

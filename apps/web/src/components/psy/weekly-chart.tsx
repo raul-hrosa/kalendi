@@ -6,9 +6,9 @@ import { cn } from '@/components/ui/cn';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
 import { formatLocalDate } from '@/lib/format';
 
-/** Dois passos do mesmo azul (validados no protótipo): realizadas mais escura que agendadas. */
-const COMPLETED = '#257de0';
-const SCHEDULED = '#84b9f3';
+/** Dois passos do mesmo periwinkle (validados com o dataviz): realizadas mais escura que agendadas. */
+const COMPLETED = '#4c50b8';
+const SCHEDULED = '#aeb3ea';
 
 const dayMonth = (weekStart: string) => formatLocalDate(weekStart, { short: true });
 
@@ -24,6 +24,10 @@ export function WeeklyChart({
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...weeks.map((w) => w.completed + w.scheduled));
   const empty = weeks.every((w) => w.completed + w.scheduled === 0);
+  // Média das semanas já encerradas (a atual ainda está em andamento).
+  const past = weeks.filter((w) => w.weekStart < currentWeekStart);
+  const average = past.length ? past.reduce((n, w) => n + w.completed + w.scheduled, 0) / past.length : 0;
+  const showAverage = !empty && average > 0;
 
   return (
     <div>
@@ -37,6 +41,12 @@ export function WeeklyChart({
             <span aria-hidden className="size-2.5 rounded-sm" style={{ background: SCHEDULED }} />
             Agendadas
           </li>
+          {showAverage && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="w-4 border-t-2 border-dashed border-red-700" />
+              Média de {Math.round(average)} por semana
+            </li>
+          )}
         </ul>
         <button
           type="button"
@@ -72,8 +82,16 @@ export function WeeklyChart({
           <div
             role="img"
             aria-label={`Sessões por semana, de ${dayMonth(weeks[0]!.weekStart)} a ${dayMonth(weeks.at(-1)!.weekStart)}`}
-            className="flex h-44 items-end gap-2 border-b border-stone-200"
+            className="relative flex h-48 items-end gap-3 border-b border-stone-200"
           >
+            {showAverage && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 z-0 border-t-2 border-dashed border-red-700/70"
+                style={{ bottom: `${(average / max) * 100}%` }}
+              >
+              </div>
+            )}
             {weeks.map((w, i) => {
               const total = w.completed + w.scheduled;
               return (
@@ -85,26 +103,20 @@ export function WeeklyChart({
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   aria-label={`Semana de ${dayMonth(w.weekStart)}: ${w.completed} realizadas e ${w.scheduled} agendadas`}
-                  className="group relative flex h-full flex-1 items-end justify-center rounded-t outline-none focus-visible:bg-brand-50 hover:bg-stone-50"
+                  className="group relative z-10 flex h-full flex-1 items-end justify-center rounded-t-2xl outline-none focus-visible:bg-brand-50 hover:bg-stone-50/70"
                 >
-                  <div className="flex w-full max-w-10 flex-col justify-end gap-0.5" style={{ height: `${(total / max) * 100}%` }}>
+                  <div className="flex w-full max-w-12 flex-col justify-end overflow-hidden rounded-t-2xl" style={{ height: `${(total / max) * 100}%` }}>
                     {w.scheduled > 0 && (
-                      <div
-                        className="w-full rounded-t-[4px]"
-                        style={{ background: SCHEDULED, height: `${(w.scheduled / total) * 100}%` }}
-                      />
+                      <div className="w-full" style={{ background: SCHEDULED, height: `${(w.scheduled / total) * 100}%` }} />
                     )}
                     {w.completed > 0 && (
-                      <div
-                        className={cn('w-full', w.scheduled === 0 && 'rounded-t-[4px]')}
-                        style={{ background: COMPLETED, height: `${(w.completed / total) * 100}%` }}
-                      />
+                      <div className="w-full" style={{ background: COMPLETED, height: `${(w.completed / total) * 100}%` }} />
                     )}
                   </div>
                   {active === i && (
                     <div
                       role="tooltip"
-                      className="pointer-events-none absolute -top-1 left-1/2 z-10 w-36 -translate-x-1/2 -translate-y-full rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
+                      className="pointer-events-none absolute -top-1 left-1/2 z-30 w-36 -translate-x-1/2 -translate-y-full rounded-xl bg-stone-900 px-3 py-2 text-xs text-white shadow-lg"
                     >
                       <p className="font-semibold">Semana de {dayMonth(w.weekStart)}</p>
                       <p>{w.completed} realizadas</p>
@@ -115,13 +127,13 @@ export function WeeklyChart({
               );
             })}
           </div>
-          <div className="mt-1.5 flex gap-2" aria-hidden>
+          <div className="mt-2 flex gap-3" aria-hidden>
             {weeks.map((w) => (
               <span
                 key={w.weekStart}
                 className={cn(
-                  'flex-1 text-center text-[11px] tabular-nums',
-                  w.weekStart === currentWeekStart ? 'font-semibold text-brand-700' : 'text-stone-500',
+                  'flex-1 text-center text-xs tabular-nums',
+                  w.weekStart === currentWeekStart ? 'font-semibold text-brand-800' : 'text-stone-500',
                 )}
               >
                 {w.weekStart.slice(8)}/{w.weekStart.slice(5, 7)}

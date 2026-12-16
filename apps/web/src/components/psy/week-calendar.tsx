@@ -15,15 +15,30 @@ const toMinutes = (hhmm: string) => {
   return h * 60 + m;
 };
 
-const BLOCK_STYLE: Record<AppointmentView['status'], string> = {
-  CONFIRMED: 'border-brand-300 bg-brand-50 text-brand-900',
-  COMPLETED: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  NO_SHOW: 'border-red-300 bg-red-50 text-red-900',
-  CANCELLED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
-  PENDING: 'border-amber-400 border-dashed bg-amber-50 text-amber-900',
-  DECLINED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
-  EXPIRED: 'border-stone-300 border-dashed bg-stone-50 text-stone-500 line-through',
-};
+/** Online e presencial têm cor própria (azul e lavanda); a situação só muda o que foge do normal. */
+function blockStyle(a: AppointmentView): string {
+  switch (a.status) {
+    case 'PENDING':
+      return 'border border-dashed border-amber-600 bg-amber-100 text-amber-950';
+    case 'NO_SHOW':
+      return 'border-l-[3px] border-red-700 bg-red-100 text-red-950';
+    case 'CANCELLED':
+    case 'DECLINED':
+    case 'EXPIRED':
+      return 'border border-dashed border-stone-300 bg-stone-50 text-stone-500 line-through';
+    default:
+      return a.modality === 'ONLINE'
+        ? 'border-l-[3px] border-sky-600 bg-sky-100 text-sky-950'
+        : 'border-l-[3px] border-brand-600 bg-brand-100 text-brand-900';
+  }
+}
+
+const LEGEND: { label: string; dot: string }[] = [
+  { label: 'Online', dot: 'bg-sky-600' },
+  { label: 'Presencial', dot: 'bg-brand-600' },
+  { label: 'Pedido a aprovar', dot: 'bg-amber-600' },
+  { label: 'Faltou', dot: 'bg-red-700' },
+];
 
 /** Grade da semana (segunda a sexta; sábado e domingo só se houver sessão), com a linha de agora. */
 export function WeekCalendar({
@@ -66,16 +81,29 @@ export function WeekCalendar({
   const top = (minutes: number) => ((minutes - startHour * 60) / 60) * HOUR_PX;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-xs">
+    <div className="overflow-x-auto rounded-xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgb(30_33_64/0.05)]">
       <div className="min-w-[680px]">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 px-5 pt-4 pb-1 text-[13px] text-stone-600">
+          {LEGEND.map((l) => (
+            <li key={l.label} className="flex items-center gap-2">
+              <span aria-hidden className={cn('size-2.5 rounded-full', l.dot)} />
+              {l.label}
+            </li>
+          ))}
+        </ul>
         <div className="grid border-b border-stone-200" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` }}>
           <div />
           {days.map((d) => (
-            <div key={d} className={cn('px-2 py-2.5 text-center', d === today && 'bg-brand-50')}>
-              <p className="text-xs font-medium tracking-wide text-stone-500 uppercase">
+            <div key={d} className="flex items-center justify-center gap-2 px-2 py-3 text-center">
+              <p className={cn('text-sm font-medium capitalize', d === today ? 'text-brand-800' : 'text-stone-600')}>
                 {formatLocalDate(d, { short: true }).split(',')[0]?.replace('.', '')}
               </p>
-              <p className={cn('text-lg font-semibold tabular-nums', d === today ? 'text-brand-700' : 'text-stone-900')}>
+              <p
+                className={cn(
+                  'min-w-8 rounded-full px-1.5 py-0.5 text-lg font-semibold tabular-nums',
+                  d === today ? 'bg-brand-600 text-white' : 'text-stone-900',
+                )}
+              >
                 {d.slice(8)}
               </p>
             </div>
@@ -94,7 +122,7 @@ export function WeekCalendar({
             ))}
           </div>
           {days.map((d) => (
-            <div key={d} className={cn('relative border-l border-stone-100', d === today && 'bg-brand-50/30')}>
+            <div key={d} className={cn('relative border-l border-stone-100', d === today && 'bg-brand-50/50')}>
               {hours.map((h) => (
                 <div key={h} className="absolute inset-x-0 border-t border-stone-100" style={{ top: (h - startHour) * HOUR_PX }} />
               ))}
@@ -107,8 +135,8 @@ export function WeekCalendar({
               )}
               {d === today && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60 && (
                 <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: top(nowMinutes) }}>
-                  <span className="-ml-1 size-2 rounded-full bg-red-500" />
-                  <span className="h-px flex-1 bg-red-500" />
+                  <span className="-ml-1 size-2.5 rounded-full bg-red-600" />
+                  <span className="h-0.5 flex-1 bg-red-600" />
                 </div>
               )}
               {placed
@@ -121,9 +149,9 @@ export function WeekCalendar({
                     aria-pressed={selectedId === a.id}
                     aria-label={`${contactLabel(a.contact)}, ${formatTime(a.scheduledAt, timezone)}, ${a.status === 'CANCELLED' ? 'não acontecerá' : a.status === 'COMPLETED' ? 'realizada' : a.status === 'NO_SHOW' ? 'faltou' : 'confirmada'}`}
                     className={cn(
-                      'absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
+                      'absolute inset-x-1 overflow-hidden rounded-[10px] px-2 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
                       a.status === 'CANCELLED' ? 'z-0' : 'z-10',
-                      BLOCK_STYLE[a.status],
+                      blockStyle(a),
                       selectedId === a.id && 'ring-2 ring-brand-600',
                     )}
                     style={{ top: top(start) + 1, height: Math.max(26, ((end - start) / 60) * HOUR_PX - 2) }}
@@ -131,8 +159,8 @@ export function WeekCalendar({
                     <span className="block truncate font-semibold">{contactLabel(a.contact)}</span>
                     <span className="block truncate tabular-nums opacity-80">
                       {formatTime(a.scheduledAt, timezone)}
-                      {a.modality === 'ONLINE' ? ' · online' : ''}
-                      {a.status === 'COMPLETED' && !a.paid ? ' · a receber' : ''}
+                      {a.modality === 'ONLINE' ? ', online' : ''}
+                      {a.status === 'COMPLETED' ? (a.paid ? ', realizada' : ', a receber') : ''}
                     </span>
                   </button>
                 ))}

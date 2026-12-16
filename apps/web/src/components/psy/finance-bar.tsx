@@ -3,9 +3,9 @@ import { formatCents } from './money';
 
 /** Passos do mesmo azul, do mais escuro (recebido) ao mais claro (previsto). */
 const SEGMENTS = [
-  { key: 'receivedCents', label: 'Recebido', color: '#1757ac' },
-  { key: 'receivableCents', label: 'A receber', color: '#338ced' },
-  { key: 'forecastCents', label: 'Previsto', color: '#84b9f3' },
+  { key: 'receivedCents', label: 'Recebido', color: '#4c50b8' },
+  { key: 'receivableCents', label: 'A receber', color: '#8087da' },
+  { key: 'forecastCents', label: 'Previsto', color: '#aeb3ea' },
 ] as const;
 
 /** Financeiro do mês: barra segmentada com legenda e valores. */
