@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +53,8 @@ class TenantIsolationIT extends PostgresIT {
 	ContactRepository contacts;
 	@Autowired
 	MockMvc mvc;
+	@Autowired
+	PlatformTransactionManager txManager;
 
 	Tenant a;
 	Tenant b;
@@ -149,5 +153,34 @@ class TenantIsolationIT extends PostgresIT {
 		// Mesma thread, requisição seguinte sem tenant: não pode enxergar nada do anterior.
 		assertThat(TenantContext.current()).isEmpty();
 		mvc.perform(get("/api/v1/_t/visible-contacts")).andExpect(status().isOk()).andExpect(content().string("0"));
+	}
+
+	@Test
+	void switchingTenantInsideATransactionIsRejected() {
+		var tx = new TransactionTemplate(txManager);
+
+		// A sessão do Hibernate já está presa ao tenant A: trocar para B no meio leria/gravaria em A.
+		assertThatThrownBy(() -> TenantContext.runAs(a.getId(), () -> tx.execute(status -> {
+			contacts.count();
+			return TenantContext.runAs(b.getId(), () -> contacts.count());
+		}))).isInstanceOf(IllegalStateException.class).hasMessageContaining("transação");
+	}
+
+	@Test
+	void openingATenantInsideATransactionWithoutOneIsRejected() {
+		var tx = new TransactionTemplate(txManager);
+
+		assertThatThrownBy(() -> tx.execute(status -> TenantContext.runAs(a.getId(), () -> contacts.count())))
+				.isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	void sameTenantInsideATransactionIsAllowed() {
+		var tx = new TransactionTemplate(txManager);
+
+		Long count = TenantContext.runAs(a.getId(),
+				() -> tx.execute(status -> TenantContext.runAs(a.getId(), () -> contacts.count())));
+
+		assertThat(count).isEqualTo(2);
 	}
 }

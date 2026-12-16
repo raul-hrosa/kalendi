@@ -1,1 +1,2 @@
-org.springframework.boot.EnvironmentPostProcessor=com.rhrosa.automation.config.DatabaseUrlEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=com.rhrosa.automation.config.DatabaseUrlEnvironmentPostProcessor,\
+  com.rhrosa.automation.config.DocsEnvironmentPostProcessor

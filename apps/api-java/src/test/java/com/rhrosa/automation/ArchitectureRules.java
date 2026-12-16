@@ -4,9 +4,16 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.StatelessSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -15,6 +22,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 
 /** Regras de arquitetura do backend (segurança e isolamento por tenant). */
 final class ArchitectureRules {
@@ -22,20 +30,35 @@ final class ArchitectureRules {
 	private ArchitectureRules() {
 	}
 
-	/** Consultas só por repositórios: o filtro de tenant do Hibernate é a garantia de isolamento. */
-	static final ArchRule ONLY_COMMON_USES_ENTITY_MANAGER = noClasses().that()
-			.resideOutsideOfPackage("..common..").should().dependOnClassesThat()
-			.areAssignableTo(EntityManager.class)
-			.as("Só o pacote common pode usar EntityManager (consultas passam por repositórios)");
+	/**
+	 * Todo acesso a dados passa por repositórios Spring Data: só eles herdam o filtro @TenantId. JdbcTemplate,
+	 * sessões do Hibernate e EntityManager ignoram o isolamento por empresa. A sonda do health (SELECT 1,
+	 * sem dados de empresa) é a única exceção fora de common.
+	 */
+	static final ArchRule LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON = noClasses().that()
+			.resideOutsideOfPackage("..common..").and().doNotHaveSimpleName("JdbcDatabaseProbe").should()
+			.dependOnClassesThat()
+			.areAssignableTo(EntityManager.class).orShould().dependOnClassesThat()
+			.areAssignableTo(EntityManagerFactory.class).orShould().dependOnClassesThat()
+			.areAssignableTo(Session.class).orShould().dependOnClassesThat()
+			.areAssignableTo(SessionFactory.class).orShould().dependOnClassesThat()
+			.areAssignableTo(StatelessSession.class).orShould().dependOnClassesThat()
+			.areAssignableTo(JdbcOperations.class).orShould().dependOnClassesThat()
+			.areAssignableTo(NamedParameterJdbcOperations.class).orShould().dependOnClassesThat()
+			.areAssignableTo(JdbcClient.class)
+			.as("Só o pacote common pode usar EntityManager/Session/JdbcTemplate (consultas passam por repositórios)");
 
 	/** SQL nativo ignora o @TenantId do Hibernate: proibido até haver uma consulta nativa revisada. */
 	static final ArchRule NO_NATIVE_QUERIES = methods().that().areAnnotatedWith(Query.class)
+			.or().areAnnotatedWith(NativeQuery.class)
 			.should(new ArchCondition<JavaMethod>("não ser consulta nativa") {
 				@Override
 				public void check(JavaMethod method, ConditionEvents events) {
-					if (method.getAnnotationOfType(Query.class).nativeQuery()) {
-						events.add(SimpleConditionEvent.violated(method,
-								method.getFullName() + " usa nativeQuery = true"));
+					boolean nativeAnnotation = method.isAnnotatedWith(NativeQuery.class);
+					boolean nativeFlag = method.isAnnotatedWith(Query.class)
+							&& method.getAnnotationOfType(Query.class).nativeQuery();
+					if (nativeAnnotation || nativeFlag) {
+						events.add(SimpleConditionEvent.violated(method, method.getFullName() + " é consulta nativa"));
 					}
 				}
 			});

@@ -53,6 +53,16 @@ class AppPropertiesTest {
 	}
 
 	@Test
+	void unknownNodeEnvFails() {
+		for (String typo : new String[] { "prod", "Production", "staging", "" }) {
+			assertThat(messages(props(typo, SECRET_A, SECRET_B, null))).as(typo).contains("NODE_ENV");
+		}
+		for (String ok : new String[] { "development", "test", "production" }) {
+			assertThat(messages(props(ok, SECRET_A, SECRET_B, null))).as(ok).isEmpty();
+		}
+	}
+
+	@Test
 	void reportsAllProblemsAtOnce() {
 		var text = messages(props("development", "x", "y", null));
 

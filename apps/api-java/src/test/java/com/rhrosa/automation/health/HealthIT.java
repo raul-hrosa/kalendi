@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.rhrosa.automation.support.PostgresIT;
@@ -24,7 +25,9 @@ class HealthIT extends PostgresIT {
 	}
 
 	@Test
-	void actuatorIsNotExposed() throws Exception {
-		mvc.perform(get("/actuator/health")).andExpect(status().isUnauthorized());
+	@WithMockUser
+	void actuatorIsNotExposedEvenToAuthenticatedUsers() throws Exception {
+		mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
+		mvc.perform(get("/actuator")).andExpect(status().isNotFound());
 	}
 }

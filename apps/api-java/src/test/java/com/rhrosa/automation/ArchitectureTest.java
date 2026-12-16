@@ -19,17 +19,19 @@ class ArchitectureTest {
 			.importPackages(BASE + ".archfixtures");
 
 	@Test
-	void onlyCommonMayUseEntityManager() {
-		ArchitectureRules.ONLY_COMMON_USES_ENTITY_MANAGER.check(production);
-		assertThatThrownBy(() -> ArchitectureRules.ONLY_COMMON_USES_ENTITY_MANAGER.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadEntityManagerUser");
+	void onlyCommonMayUseLowLevelDataAccess() {
+		ArchitectureRules.LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON.check(production);
+		assertThatThrownBy(() -> ArchitectureRules.LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON.check(fixtures))
+				.isInstanceOf(AssertionError.class).hasMessageContaining("BadEntityManagerUser")
+				.hasMessageContaining("BadJdbcUser").hasMessageContaining("BadHibernateSessionUser");
 	}
 
 	@Test
 	void nativeQueriesAreForbidden() {
 		ArchitectureRules.NO_NATIVE_QUERIES.check(production);
 		assertThatThrownBy(() -> ArchitectureRules.NO_NATIVE_QUERIES.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadNativeRepository");
+				.isInstanceOf(AssertionError.class).hasMessageContaining("BadNativeRepository")
+				.hasMessageContaining("BadNativeAnnotationRepository");
 	}
 
 	@Test

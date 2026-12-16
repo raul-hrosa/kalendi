@@ -6,6 +6,11 @@ spring:
     import: optional:file:../../.env[.properties]
   profiles:
     active: ${NODE_ENV:development}
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+      max-lifetime: 1800000
   jpa:
     open-in-view: false
     hibernate:
@@ -16,11 +21,6 @@ server:
   shutdown: graceful
   error:
     include-message: never
-  datasource:
-    hikari:
-      maximum-pool-size: 10
-      connection-timeout: 5000
-      max-lifetime: 1800000
 
 app:
   node-env: ${NODE_ENV:development}
@@ -37,14 +37,17 @@ logging:
 
 management:
   endpoints:
+    # Nenhum endpoint do Actuator fica exposto (include vazio vale como o padrão, que expõe /health).
+    access:
+      default: none
     web:
+      discovery:
+        enabled: false
       exposure:
-        include: ""
+        exclude: "*"
 
 springdoc:
   api-docs:
     path: /api/docs/json
-    enabled: ${DOCS_ENABLED:true}
   swagger-ui:
     path: /api/docs
-    enabled: ${DOCS_ENABLED:true}

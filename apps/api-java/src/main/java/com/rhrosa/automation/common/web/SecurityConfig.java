@@ -2,6 +2,8 @@ package com.rhrosa.automation.common.web;
 
 import java.util.List;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -39,6 +41,8 @@ public class SecurityConfig {
 				.logout(AbstractHttpConfigurer::disable)
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(a -> {
+					// O corpo do erro é montado pelo ApiErrorController; a decisão de acesso já foi tomada.
+					a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 					a.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
 					if (props.docsOn()) {
 						a.requestMatchers(HttpMethod.GET, SecurityHeadersFilter.DOCS_PATTERNS).permitAll();

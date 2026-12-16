@@ -1,8 +1,11 @@
 package com.rhrosa.automation.common.tenant;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Tenant da execução atual. Em requisições autenticadas quem define é o TenantContextFilter; em
@@ -22,6 +25,12 @@ public final class TenantContext {
 	/** Define o tenant até o close(); restaura o anterior (ou limpa) ao fechar. */
 	public static Scope open(UUID tenantId) {
 		UUID previous = CURRENT.get();
+		// O Hibernate fixa o tenant ao abrir a sessão (início da transação): trocar no meio leria e gravaria
+		// no tenant antigo. Falhar alto é mais seguro do que vazar dados entre empresas.
+		if (TransactionSynchronizationManager.isActualTransactionActive() && !Objects.equals(previous, tenantId)) {
+			throw new IllegalStateException(
+					"Não é possível mudar de tenant dentro de uma transação já aberta: abra o tenant antes da transação");
+		}
 		CURRENT.set(tenantId);
 		return () -> {
 			if (previous == null) {

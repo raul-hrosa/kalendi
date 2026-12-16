@@ -86,25 +86,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
 			HttpStatusCode statusCode, WebRequest request) {
 		HttpStatus status = HttpStatus.valueOf(statusCode.value());
-		ErrorCode code = switch (status) {
-			case BAD_REQUEST -> ErrorCode.VALIDATION_FAILED;
-			case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
-			case FORBIDDEN -> ErrorCode.FORBIDDEN;
-			case NOT_FOUND -> ErrorCode.NOT_FOUND;
-			case CONFLICT -> ErrorCode.CONFLICT;
-			case TOO_MANY_REQUESTS -> ErrorCode.RATE_LIMITED;
-			default -> ErrorCode.INTERNAL;
-		};
-		String message = switch (status) {
-			case BAD_REQUEST -> "Requisição inválida";
-			case NOT_FOUND -> "Recurso não encontrado";
-			case METHOD_NOT_ALLOWED -> "Método não permitido";
-			case UNSUPPORTED_MEDIA_TYPE -> "Tipo de conteúdo não suportado";
-			default -> status.getReasonPhrase();
-		};
+		ErrorCode code = HttpStatusErrors.codeFor(status);
+		String message = HttpStatusErrors.messageFor(status);
 		if (status.is5xxServerError()) {
 			log.error("Erro do framework", ex);
-			message = "Erro interno";
 		}
 		return body(status, code, message, null);
 	}
