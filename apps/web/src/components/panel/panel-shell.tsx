@@ -102,7 +102,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               className={cn(
                 'group flex items-center gap-3 text-sm font-medium transition-colors',
                 psy
-                  ? 'min-h-11 rounded-full px-4 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
+                  ? 'min-h-11 rounded-(--radius-pill) px-4 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
                   : 'rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
                 psy
                   ? active
@@ -129,7 +129,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               {!!item.badge && (
                 <span
                   className={cn(
-                    'min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold tabular-nums',
+                    'min-w-6 rounded-(--radius-pill) px-1.5 py-0.5 text-center text-xs font-bold tabular-nums',
                     psy ? 'bg-red-700 text-white' : 'bg-amber-400 text-amber-950',
                   )}
                   aria-label={item.badgeLabel}
@@ -448,7 +448,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         )}
       >
         {psy ? (
-          <div className="h-full overflow-y-auto rounded-[28px] bg-white shadow-[0_1px_3px_rgb(30_33_64/0.06)]">
+          <div className="h-full overflow-y-auto rounded-xl bg-white shadow-[0_1px_3px_rgb(31_45_40/0.06)]">
             <SidebarContent />
           </div>
         ) : (

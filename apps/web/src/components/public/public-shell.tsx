@@ -25,7 +25,7 @@ export function PublicShell({
   return (
     <div data-theme="psy" className="min-h-dvh bg-stone-50">
       <main className={wide ? 'mx-auto w-full max-w-5xl px-4 py-8 sm:py-12' : 'mx-auto w-full max-w-xl px-4 py-8 sm:py-12'}>
-        <header className="mb-5 flex flex-wrap items-center gap-4 rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgb(30_33_64/0.05)] sm:p-7">
+        <header className="mb-5 flex flex-wrap items-center gap-4 rounded-xl bg-white p-5 shadow-[0_1px_3px_rgb(31_45_40/0.05)] sm:p-7">
           {name && (
             <span
               aria-hidden="true"

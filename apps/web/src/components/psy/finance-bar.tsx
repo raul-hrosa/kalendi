@@ -3,9 +3,9 @@ import { formatCents } from './money';
 
 /** Passos do mesmo azul, do mais escuro (recebido) ao mais claro (previsto). */
 const SEGMENTS = [
-  { key: 'receivedCents', label: 'Recebido', color: '#4c50b8' },
-  { key: 'receivableCents', label: 'A receber', color: '#8087da' },
-  { key: 'forecastCents', label: 'Previsto', color: '#aeb3ea' },
+  { key: 'receivedCents', label: 'Recebido', color: '#2f7360' },
+  { key: 'receivableCents', label: 'A receber', color: '#6fa996' },
+  { key: 'forecastCents', label: 'Previsto', color: '#9cc7b8' },
 ] as const;
 
 /** Financeiro do mês: barra segmentada com legenda e valores. */
@@ -14,7 +14,7 @@ export function FinanceBar({ finance }: { finance: Overview['finance'] }) {
   return (
     <div>
       <div
-        className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-stone-100"
+        className="flex h-3 w-full gap-0.5 overflow-hidden rounded-(--radius-pill) bg-stone-100"
         role="img"
         aria-label={SEGMENTS.map((s) => `${s.label} ${formatCents(finance[s.key])}`).join(', ')}
       >

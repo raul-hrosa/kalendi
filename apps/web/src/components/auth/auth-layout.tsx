@@ -38,7 +38,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="mb-8 lg:hidden">
           <PsyBrand />
         </div>
-        <div className="w-full max-w-sm rounded-[28px] bg-white p-7 shadow-[0_1px_3px_rgb(30_33_64/0.05)] sm:p-8">
+        <div className="w-full max-w-sm rounded-xl bg-white p-7 shadow-[0_1px_3px_rgb(31_45_40/0.05)] sm:p-8">
           {children}
         </div>
       </div>

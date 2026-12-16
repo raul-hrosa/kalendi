@@ -3,6 +3,7 @@
 @theme {
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --radius-control: 0.5rem;
+  --radius-pill: 9999px;
   --color-brand-50: #f0fdfa;
   --color-brand-100: #d5f5ee;
   --color-brand-200: #a7e6d9;
@@ -46,32 +47,34 @@
   --page-max: 120rem;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   font-family: var(--font-sans);
-  --color-brand-50: #f1f2fd;
-  --color-brand-100: #e6e8fa;
-  --color-brand-200: #d5d8f5;
-  --color-brand-300: #aeb3ea;
-  --color-brand-400: #8087da;
-  --color-brand-500: #6c71d4;
-  --color-brand-600: #5b5fc7;
-  --color-brand-700: #4c50b8;
-  --color-brand-800: #3b3f9a;
-  --color-brand-900: #1e2140;
-  --color-stone-50: #eef0fb;
-  --color-stone-100: #e8eaf8;
-  --color-stone-200: #dfe2f3;
-  --color-stone-300: #9097c6;
-  --color-stone-400: #8a90b8;
-  --color-stone-500: #5e6283;
-  --color-stone-600: #4a4f73;
-  --color-stone-700: #343862;
-  --color-stone-800: #262a4d;
-  --color-stone-900: #1e2140;
-  --color-stone-950: #14162e;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.75rem;
-  --radius-control: 999px;
+  --color-brand-50: #f1f6f3;
+  --color-brand-100: #e3f0ea;
+  --color-brand-200: #cfe4da;
+  --color-brand-300: #9cc7b8;
+  --color-brand-400: #6fa996;
+  --color-brand-500: #4a8c77;
+  --color-brand-600: #3a806b;
+  --color-brand-700: #2f7360;
+  --color-brand-800: #255c4d;
+  --color-brand-900: #1f2d28;
+  --color-stone-50: #f1f6f3;
+  --color-stone-100: #e8efeb;
+  --color-stone-200: #d5e3dc;
+  --color-stone-300: #94aba1;
+  --color-stone-400: #7b9086;
+  --color-stone-500: #4f615a;
+  --color-stone-600: #3f4f49;
+  --color-stone-700: #2f3d38;
+  --color-stone-800: #26322e;
+  --color-stone-900: #1f2d28;
+  --color-stone-950: #141d1a;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
+  --radius-control: 0.375rem;
+  --radius-pill: 0.375rem;
 }
 
 body {

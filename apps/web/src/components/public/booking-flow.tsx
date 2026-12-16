@@ -187,10 +187,10 @@ export function BookingFlow({ slug }: { slug: string }) {
   const shown = (k: string) => (touched[k] ? live[k] : undefined) ?? errors[k];
   const chosenDay = date ? formatLocalDate(date, { short: true }) : null;
   const chosenTime = startsAt ? day?.slots.find((x) => x.startsAt === startsAt)?.time : null;
-  const card = 'rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgb(30_33_64/0.05)] sm:p-7';
+  const card = 'rounded-xl bg-white p-5 shadow-[0_1px_3px_rgb(31_45_40/0.05)] sm:p-7';
   const pill = (on: boolean) =>
     cn(
-      'rounded-full px-5 py-2.5 text-sm font-medium transition-colors',
+      'rounded-(--radius-pill) px-5 py-2.5 text-sm font-medium transition-colors',
       focusRing,
       on ? 'bg-brand-600 text-white' : 'bg-stone-50 text-stone-800 ring-1 ring-stone-300 ring-inset hover:bg-stone-100',
     );

@@ -81,7 +81,7 @@ export function WeekCalendar({
   const top = (minutes: number) => ((minutes - startHour * 60) / 60) * HOUR_PX;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgb(30_33_64/0.05)]">
+    <div className="overflow-x-auto rounded-xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgb(31_45_40/0.05)]">
       <div className="min-w-[680px]">
         <ul className="flex flex-wrap gap-x-5 gap-y-1 px-5 pt-4 pb-1 text-[13px] text-stone-600">
           {LEGEND.map((l) => (
@@ -100,7 +100,7 @@ export function WeekCalendar({
               </p>
               <p
                 className={cn(
-                  'min-w-8 rounded-full px-1.5 py-0.5 text-lg font-semibold tabular-nums',
+                  'min-w-8 rounded-(--radius-pill) px-1.5 py-0.5 text-lg font-semibold tabular-nums',
                   d === today ? 'bg-brand-600 text-white' : 'text-stone-900',
                 )}
               >
@@ -149,7 +149,7 @@ export function WeekCalendar({
                     aria-pressed={selectedId === a.id}
                     aria-label={`${contactLabel(a.contact)}, ${formatTime(a.scheduledAt, timezone)}, ${a.status === 'CANCELLED' ? 'não acontecerá' : a.status === 'COMPLETED' ? 'realizada' : a.status === 'NO_SHOW' ? 'faltou' : 'confirmada'}`}
                     className={cn(
-                      'absolute inset-x-1 overflow-hidden rounded-[10px] px-2 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
+                      'absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1 text-left text-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
                       a.status === 'CANCELLED' ? 'z-0' : 'z-10',
                       blockStyle(a),
                       selectedId === a.id && 'ring-2 ring-brand-600',

@@ -27,7 +27,7 @@ export function CancelReasons({ onChange }: { onChange: (reason: string) => void
             aria-checked={chip === reason}
             onClick={() => pick(reason, reason)}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+              'rounded-(--radius-pill) border px-3 py-1.5 text-sm font-medium transition-colors',
               focusRing,
               chip === reason
                 ? 'border-brand-600 bg-brand-50 text-brand-800'
@@ -43,7 +43,7 @@ export function CancelReasons({ onChange }: { onChange: (reason: string) => void
           aria-checked={chip === null}
           onClick={() => pick(null, other)}
           className={cn(
-            'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+            'rounded-(--radius-pill) border px-3 py-1.5 text-sm font-medium transition-colors',
             focusRing,
             chip === null
               ? 'border-brand-600 bg-brand-50 text-brand-800'

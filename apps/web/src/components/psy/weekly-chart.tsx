@@ -7,8 +7,8 @@ import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
 import { formatLocalDate } from '@/lib/format';
 
 /** Dois passos do mesmo periwinkle (validados com o dataviz): realizadas mais escura que agendadas. */
-const COMPLETED = '#4c50b8';
-const SCHEDULED = '#aeb3ea';
+const COMPLETED = '#2f7360';
+const SCHEDULED = '#9cc7b8';
 
 const dayMonth = (weekStart: string) => formatLocalDate(weekStart, { short: true });
 
