@@ -9,6 +9,7 @@ painel da empresa e console de operação. A especificação completa está em
 | Pasta                | O que é                                                      |
 | -------------------- | ------------------------------------------------------------ |
 | `apps/api`           | API NestJS (`/api/v1`, documentação em `/api/docs`)          |
+| `apps/api-java`      | Reescrita da API em Java/Spring Boot (em andamento, estudo)  |
 | `apps/web`           | Frontend Next.js: simulador, painel e console                |
 | `packages/contracts` | Schemas Zod e tipos compartilhados entre API e frontend      |
 | `packages/database`  | Schema Prisma, migrações, seed e client com escopo de tenant |

@@ -3,3 +3,4 @@ docs/
 **/generated/
 **/migrations/
 .claude
+apps/api-java/
