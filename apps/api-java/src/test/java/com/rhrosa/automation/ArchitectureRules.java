@@ -69,4 +69,13 @@ final class ArchitectureRules {
 
 	static final ArchRule NO_FIELD_INJECTION = noFields().should().beAnnotatedWith(Autowired.class)
 			.as("Injeção por construtor, nunca por campo");
+
+	/**
+	 * O motor de automação é Java puro (spec 5.1): sem Spring, sem JPA, sem acesso a dados e sem os pacotes de
+	 * negócio. Tudo o que ele precisa vem pelas portas ({@code Ports}), o que o torna testável sem banco.
+	 */
+	static final ArchRule ENGINE_IS_PURE = noClasses().that().resideInAPackage("..engine..").should()
+			.dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..",
+					"org.hibernate..", "jakarta.servlet..", "..auth..", "..tenant..", "..contacts..")
+			.as("O motor (engine) é Java puro: sem Spring, JPA ou servlet");
 }

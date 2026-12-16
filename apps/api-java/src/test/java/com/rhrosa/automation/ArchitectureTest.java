@@ -48,4 +48,9 @@ class ArchitectureTest {
 	void noFieldInjection() {
 		enforced(ArchitectureRules.NO_FIELD_INJECTION, "BadController");
 	}
+
+	@Test
+	void theEngineIsPureJava() {
+		enforced(ArchitectureRules.ENGINE_IS_PURE, "BadEngineSpringUser");
+	}
 }
