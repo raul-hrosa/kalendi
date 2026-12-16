@@ -16,3 +16,17 @@ server:
   shutdown: graceful
   error:
     include-message: never
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+      max-lifetime: 1800000
+
+app:
+  node-env: ${NODE_ENV:development}
+  web-origin: ${WEB_ORIGIN:http://localhost:3000}
+  trust-proxy-hops: ${TRUST_PROXY_HOPS:0}
+  jwt-secret: ${JWT_SECRET:}
+  simulator-jwt-secret: ${SIMULATOR_JWT_SECRET:}
+  docs-enabled: ${DOCS_ENABLED:}
+  database-url: ${JAVA_DATABASE_URL:postgresql://rhrosa:rhrosa_dev@localhost:54329/rhrosa_java}
