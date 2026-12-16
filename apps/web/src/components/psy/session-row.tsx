@@ -50,7 +50,7 @@ export function SessionRow({
   const name = contactLabel(appointment.contact);
   return (
     <li className="flex items-center gap-3 py-3">
-      <div className="w-14 shrink-0 text-sm tabular-nums">
+      <div className={showDay ? 'w-24 shrink-0 text-sm tabular-nums' : 'w-14 shrink-0 text-sm tabular-nums'}>
         <p className="font-semibold text-stone-900">{formatTime(appointment.scheduledAt, timezone)}</p>
         {showDay && (
           <p className="text-xs text-stone-500">{formatShortDay(appointment.scheduledAt, timezone)}</p>

@@ -43,7 +43,7 @@
 }
 
 [data-theme='psy'] {
-  --page-max: 100rem;
+  --page-max: 120rem;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   font-family: var(--font-sans);
   --color-brand-50: #f1f2fd;
