@@ -28,3 +28,21 @@ export function BrandMark({ className, inverted }: { className?: string; inverte
     </span>
   );
 }
+
+/** Nome provisório do produto do psicólogo: troque aqui e vale em todo o painel. */
+export const PSY_PRODUCT_NAME = 'Agenda Psi';
+
+/** Marca do painel do psicólogo: quadrado índigo com o Ψ e o nome do produto. */
+export function PsyBrand({ className }: { className?: string }) {
+  return (
+    <span className={cn('flex items-center gap-2.5', className)}>
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-xl font-semibold text-white"
+      >
+        Ψ
+      </span>
+      <span className="text-lg font-semibold tracking-tight text-stone-900">{PSY_PRODUCT_NAME}</span>
+    </span>
+  );
+}

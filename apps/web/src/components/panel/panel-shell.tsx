@@ -25,7 +25,7 @@ import { PSY_NAV } from './psy/nav';
 import { usePendingRequestsCount } from '@/hooks/use-pending-requests';
 import { panelApi } from '@/lib/panel-api';
 import { errorMessage } from '@/lib/http';
-import { BrandMark } from './brand';
+import { BrandMark, PsyBrand } from './brand';
 import { usePanel } from './panel-context';
 
 export const PANEL_BASE = '/painel';
@@ -87,6 +87,7 @@ function isActive(pathname: string, href: string) {
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const items = useNavItems();
+  const psy = usePanel().tenant.businessType === 'PSYCHOLOGIST';
   return (
     <ul className="flex flex-col gap-0.5">
       {items.map((item) => {
@@ -99,18 +100,38 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-                active
-                  ? 'bg-white/12 text-white shadow-[inset_3px_0_0_0_var(--color-brand-300)]'
-                  : 'text-brand-100 hover:bg-white/6 hover:text-white',
+                'group flex items-center gap-3 text-sm font-medium transition-colors',
+                psy
+                  ? 'min-h-11 rounded-full px-4 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
+                  : 'rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
+                psy
+                  ? active
+                    ? 'bg-brand-100 font-semibold text-brand-800'
+                    : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
+                  : active
+                    ? 'bg-white/12 text-white shadow-[inset_3px_0_0_0_var(--color-brand-300)]'
+                    : 'text-brand-100 hover:bg-white/6 hover:text-white',
               )}
             >
-              <Icon className={cn('size-5', active ? 'text-brand-300' : 'text-brand-200/80')} />
+              <Icon
+                className={cn(
+                  'size-5',
+                  psy
+                    ? active
+                      ? 'text-brand-700'
+                      : 'text-stone-500'
+                    : active
+                      ? 'text-brand-300'
+                      : 'text-brand-200/80',
+                )}
+              />
               <span className="flex-1">{item.label}</span>
               {!!item.badge && (
                 <span
-                  className="min-w-6 rounded-full bg-amber-400 px-1.5 py-0.5 text-center text-xs font-bold text-amber-950 tabular-nums"
+                  className={cn(
+                    'min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold tabular-nums',
+                    psy ? 'bg-red-700 text-white' : 'bg-amber-400 text-amber-950',
+                  )}
                   aria-label={item.badgeLabel}
                   title={item.badgeLabel}
                 >
@@ -126,16 +147,32 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { tenant } = usePanel();
+  const { tenant, session } = usePanel();
   const psychologist = tenant.businessType === 'PSYCHOLOGIST';
   return (
-    <div className="flex h-full flex-col gap-6 px-3 py-5">
-      <div className="px-2 text-white">
-        <BrandMark inverted />
+    <div className={cn('flex h-full flex-col gap-6 px-3 py-5', psychologist && 'gap-5 px-4')}>
+      <div className={cn('px-2', !psychologist && 'text-white')}>
+        {psychologist ? <PsyBrand /> : <BrandMark inverted />}
       </div>
       <nav aria-label="Painel" className="flex-1">
         <NavList onNavigate={onNavigate} />
       </nav>
+      {psychologist && (
+        <div className="flex items-center gap-3 rounded-2xl bg-stone-50 p-3">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
+          >
+            {initials(session.user.name)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-stone-900">
+              {session.user.name}
+            </span>
+            <span className="block truncate text-xs text-stone-500">{tenant.tenantName}</span>
+          </span>
+        </div>
+      )}
       {!psychologist && (
       <div className="rounded-lg bg-white/6 px-3 py-3 text-xs text-brand-100">
         <p className="font-medium text-white">Testar o atendimento</p>
@@ -171,12 +208,12 @@ function TenantSwitcher() {
 
   const name = (
     <span className="flex min-w-0 items-center gap-2.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-800 ring-1 ring-brand-200 ring-inset">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
         {initials(tenant.tenantName)}
       </span>
       <span className="min-w-0 text-left">
-        <span className="block text-[11px] leading-tight font-medium tracking-wide text-stone-500 uppercase">
-          Empresa
+        <span className="block text-xs leading-tight font-medium text-stone-500">
+          {tenant.businessType === 'PSYCHOLOGIST' ? 'Consultório' : 'Empresa'}
         </span>
         <span className="block truncate leading-tight font-semibold text-stone-900">
           {tenant.tenantName}
@@ -270,6 +307,7 @@ function UserMenu() {
 
 /** Gaveta da navegação em telas estreitas (<dialog> nativo: foco preso e Esc). */
 function MobileNav() {
+  const psy = usePanel().tenant.businessType === 'PSYCHOLOGIST';
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
@@ -305,14 +343,22 @@ function MobileNav() {
         onClick={(e) => {
           if (e.target === ref.current) setOpen(false);
         }}
-        className="ui-dialog m-0 h-dvh max-h-dvh w-72 max-w-[85vw] bg-brand-900 p-0"
+        className={cn(
+          'ui-dialog m-0 h-dvh max-h-dvh w-72 max-w-[85vw] p-0',
+          psy ? 'bg-white' : 'bg-brand-900',
+        )}
       >
         <div className="relative h-full">
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Fechar menu"
-            className="absolute top-5 right-3 z-10 rounded-lg p-1.5 text-brand-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            className={cn(
+              'absolute top-5 right-3 z-10 rounded-lg p-1.5 focus-visible:outline-2',
+              psy
+                ? 'text-stone-600 hover:bg-stone-100 focus-visible:outline-brand-600'
+                : 'text-brand-100 hover:bg-white/10 focus-visible:outline-white',
+            )}
           >
             <IconClose />
           </button>
@@ -383,10 +429,11 @@ function SupportBanner() {
 /** Layout do painel da empresa (spec 8.1): barra lateral, topo e conteúdo. */
 export function PanelShell({ children }: { children: ReactNode }) {
   const { tenant } = usePanel();
+  const psy = tenant.businessType === 'PSYCHOLOGIST';
   return (
     <div
-      data-theme={tenant.businessType === 'PSYCHOLOGIST' ? 'psy' : undefined}
-      className="flex h-dvh overflow-hidden bg-stone-50"
+      data-theme={psy ? 'psy' : undefined}
+      className={cn('flex h-dvh overflow-hidden bg-stone-50', psy && 'lg:gap-0')}
     >
       <a
         href="#conteudo"
@@ -394,11 +441,27 @@ export function PanelShell({ children }: { children: ReactNode }) {
       >
         Pular para o conteúdo
       </a>
-      <aside className="hidden w-64 shrink-0 bg-brand-900 lg:block">
-        <SidebarContent />
+      <aside
+        className={cn(
+          'hidden shrink-0 lg:block',
+          psy ? 'w-72 p-4 pr-0' : 'w-64 bg-brand-900',
+        )}
+      >
+        {psy ? (
+          <div className="h-full overflow-y-auto rounded-[28px] bg-white shadow-[0_1px_3px_rgb(30_33_64/0.06)]">
+            <SidebarContent />
+          </div>
+        ) : (
+          <SidebarContent />
+        )}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-stone-200 bg-white px-3 sm:px-5">
+        <header
+          className={cn(
+            'flex h-16 shrink-0 items-center gap-2 px-3 sm:px-5',
+            psy ? 'bg-transparent' : 'border-b border-stone-200 bg-white',
+          )}
+        >
           <MobileNav />
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <TenantSwitcher />

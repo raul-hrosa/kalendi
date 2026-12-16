@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --radius-control: 0.5rem;
   --color-brand-50: #f0fdfa;
   --color-brand-100: #d5f5ee;
   --color-brand-200: #a7e6d9;
@@ -31,18 +32,40 @@
   }
 }
 
-/* Painel do psicólogo: mesma escala "brand", em azul e azul-marinho. */
+/*
+ * Painel do psicólogo ("Claro"): lavanda suave, cartões brancos bem arredondados.
+ * A mesma escala "brand" vira periwinkle e a escala "stone" ganha um tom índigo, então
+ * toda tela existente herda o visual sem trocar classe por classe.
+ */
 [data-theme='psy'] {
-  --color-brand-50: #eef5fd;
-  --color-brand-100: #dbe9fb;
-  --color-brand-200: #b9d4f6;
-  --color-brand-300: #84b9f3;
-  --color-brand-400: #4b95e8;
-  --color-brand-500: #257de0;
-  --color-brand-600: #1b64be;
-  --color-brand-700: #1b64be;
-  --color-brand-800: #164f97;
-  --color-brand-900: #0f1b2d;
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  --color-brand-50: #f1f2fd;
+  --color-brand-100: #e6e8fa;
+  --color-brand-200: #d5d8f5;
+  --color-brand-300: #aeb3ea;
+  --color-brand-400: #8087da;
+  --color-brand-500: #6c71d4;
+  --color-brand-600: #5b5fc7;
+  --color-brand-700: #4c50b8;
+  --color-brand-800: #3b3f9a;
+  --color-brand-900: #1e2140;
+  --color-stone-50: #eef0fb;
+  --color-stone-100: #e8eaf8;
+  --color-stone-200: #dfe2f3;
+  --color-stone-300: #9097c6;
+  --color-stone-400: #8a90b8;
+  --color-stone-500: #5e6283;
+  --color-stone-600: #4a4f73;
+  --color-stone-700: #343862;
+  --color-stone-800: #262a4d;
+  --color-stone-900: #1e2140;
+  --color-stone-950: #14162e;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 1.75rem;
+  --radius-control: 999px;
 }
 
 body {
