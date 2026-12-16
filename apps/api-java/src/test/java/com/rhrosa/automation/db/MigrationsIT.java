@@ -1,0 +1,52 @@
+package com.rhrosa.automation.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.rhrosa.automation.contacts.ContactRepository;
+import com.rhrosa.automation.support.PostgresIT;
+import com.rhrosa.automation.tenant.TenantRepository;
+
+class MigrationsIT extends PostgresIT {
+
+	@Autowired
+	JdbcTemplate jdbc;
+	@Autowired
+	TenantRepository tenants;
+	@Autowired
+	ContactRepository contacts;
+
+	@Test
+	void appliesAllFifteenMigrations() {
+		Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
+		assertThat(applied).isEqualTo(15);
+	}
+
+	@Test
+	void createsExpectedTables() {
+		List<String> tables = jdbc.queryForList(
+				"select table_name from information_schema.tables where table_schema = 'public' "
+						+ "and table_name <> 'flyway_schema_history'",
+				String.class);
+		assertThat(tables).contains("tenants", "contacts", "appointments", "messages", "audit_logs", "faq_entries");
+		assertThat(tables).hasSize(25);
+	}
+
+	@Test
+	void keepsBtreeGistExtension() {
+		Integer found = jdbc.queryForObject("select count(*) from pg_extension where extname = 'btree_gist'",
+				Integer.class);
+		assertThat(found).isEqualTo(1);
+	}
+
+	@Test
+	void hibernateValidatesMappings() {
+		assertThat(tenants.count()).isZero();
+		assertThat(contacts.count()).isZero();
+	}
+}
