@@ -13,22 +13,24 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 
 import com.rhrosa.automation.TestcontainersConfiguration;
+import com.rhrosa.automation.support.PostgresIT;
 
 /**
  * Erros que escapam do MVC (ex.: o firewall rejeita o caminho) viram um "error dispatch" do container.
  * MockMvc não faz esse redirecionamento, então este teste usa um servidor de verdade.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-		"app.jwt-secret=test-jwt-secret-0123456789abcdef-aaaa",
-		"app.simulator-jwt-secret=test-simulator-secret-0123456789-bbb" })
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { PostgresIT.JWT_SECRET,
+		PostgresIT.SIMULATOR_SECRET })
 @Import(TestcontainersConfiguration.class)
 class ErrorDispatchIT {
+
+	private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
 	@LocalServerPort
 	int port;
 
 	private HttpResponse<String> get(String path) throws Exception {
-		return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+		return CLIENT.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
 				.GET().build(), HttpResponse.BodyHandlers.ofString());
 	}
 

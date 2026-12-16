@@ -9,73 +9,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.EmptyResultDataAccessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import com.rhrosa.automation.support.PostgresIT;
 
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 
-@Import(ErrorFormatIT.TestRoutes.class)
 @WithMockUser
 class ErrorFormatIT extends PostgresIT {
-
-	record Payload(@NotBlank String name) {
-	}
-
-	@RestController
-	@RequestMapping("/api/v1/_test")
-	static class TestRoutes {
-		@GetMapping("/app")
-		String app() {
-			throw new AppException(ErrorCode.SLOT_UNAVAILABLE, "Horário indisponível", HttpStatus.CONFLICT,
-					java.util.Map.of("slot", "10:00"));
-		}
-
-		@PostMapping("/validate")
-		String validate(@Valid @RequestBody Payload body) {
-			return body.name();
-		}
-
-		@GetMapping("/boom")
-		String boom() {
-			throw new IllegalStateException("segredo interno do servidor");
-		}
-
-		@GetMapping("/rate")
-		String rate() {
-			throw new AppException(ErrorCode.RATE_LIMITED, "Muitas tentativas", HttpStatus.TOO_MANY_REQUESTS,
-					java.util.Map.of("retryAfterSeconds", 30));
-		}
-
-		@GetMapping("/dup")
-		String dup() {
-			throw new DuplicateKeyException("duplicate key value violates unique constraint");
-		}
-
-		@GetMapping("/missing")
-		String missing() {
-			throw new EntityNotFoundException("x");
-		}
-
-		@GetMapping("/empty")
-		String empty() {
-			throw new EmptyResultDataAccessException(1);
-		}
-	}
 
 	@Autowired
 	MockMvc mvc;

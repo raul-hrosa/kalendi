@@ -4,47 +4,48 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchRule;
 
 /** Regras de arquitetura (spec, segurança): valem para o código de produção e provam que pegam violações. */
 class ArchitectureTest {
 
 	private static final String BASE = "com.rhrosa.automation";
 
-	private final com.tngtech.archunit.core.domain.JavaClasses production = new ClassFileImporter()
-			.withImportOption(new ImportOption.DoNotIncludeTests()).importPackages(BASE);
+	private final JavaClasses production = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())
+			.importPackages(BASE);
 
-	private final com.tngtech.archunit.core.domain.JavaClasses fixtures = new ClassFileImporter()
-			.importPackages(BASE + ".archfixtures");
+	private final JavaClasses fixtures = new ClassFileImporter().importPackages(BASE + ".archfixtures");
+
+	/** A regra vale para o código de produção e acusa cada classe de exemplo que a viola. */
+	private void enforced(ArchRule rule, String... violatingFixtures) {
+		rule.check(production);
+		var failure = assertThatThrownBy(() -> rule.check(fixtures)).isInstanceOf(AssertionError.class);
+		for (String fixture : violatingFixtures) {
+			failure.hasMessageContaining(fixture);
+		}
+	}
 
 	@Test
 	void onlyCommonMayUseLowLevelDataAccess() {
-		ArchitectureRules.LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON.check(production);
-		assertThatThrownBy(() -> ArchitectureRules.LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadEntityManagerUser")
-				.hasMessageContaining("BadJdbcUser").hasMessageContaining("BadHibernateSessionUser");
+		enforced(ArchitectureRules.LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON, "BadEntityManagerUser", "BadJdbcUser",
+				"BadHibernateSessionUser");
 	}
 
 	@Test
 	void nativeQueriesAreForbidden() {
-		ArchitectureRules.NO_NATIVE_QUERIES.check(production);
-		assertThatThrownBy(() -> ArchitectureRules.NO_NATIVE_QUERIES.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadNativeRepository")
-				.hasMessageContaining("BadNativeAnnotationRepository");
+		enforced(ArchitectureRules.NO_NATIVE_QUERIES, "BadNativeRepository", "BadNativeAnnotationRepository");
 	}
 
 	@Test
 	void controllersDoNotAccessRepositories() {
-		ArchitectureRules.CONTROLLERS_NOT_USING_REPOSITORIES.check(production);
-		assertThatThrownBy(() -> ArchitectureRules.CONTROLLERS_NOT_USING_REPOSITORIES.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadController");
+		enforced(ArchitectureRules.CONTROLLERS_NOT_USING_REPOSITORIES, "BadController");
 	}
 
 	@Test
 	void noFieldInjection() {
-		ArchitectureRules.NO_FIELD_INJECTION.check(production);
-		assertThatThrownBy(() -> ArchitectureRules.NO_FIELD_INJECTION.check(fixtures))
-				.isInstanceOf(AssertionError.class).hasMessageContaining("BadController");
+		enforced(ArchitectureRules.NO_FIELD_INJECTION, "BadController");
 	}
 }

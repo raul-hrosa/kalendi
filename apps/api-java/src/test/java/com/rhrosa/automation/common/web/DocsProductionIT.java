@@ -1,6 +1,7 @@
 package com.rhrosa.automation.common.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.rhrosa.automation.support.PostgresIT;
 
-/** DOCS_ENABLED vem em branco do .env.example: em produção isso significa "desligada", mesmo para quem está logado. */
+/** Contexto de produção: docs desligadas (DOCS_ENABLED em branco, como no .env.example) e HSTS ligado. */
 @ActiveProfiles("production")
 @TestPropertySource(properties = { "app.node-env=production", "DOCS_ENABLED=" })
 @WithMockUser
@@ -20,6 +21,12 @@ class DocsProductionIT extends PostgresIT {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Test
+	void hstsIsSentInProduction() throws Exception {
+		mvc.perform(get("/api/v1/nao-existe"))
+				.andExpect(header().string("Strict-Transport-Security", "max-age=31536000; includeSubDomains"));
+	}
 
 	@Test
 	void docsDisabledInProductionEvenForAuthenticatedUsers() throws Exception {

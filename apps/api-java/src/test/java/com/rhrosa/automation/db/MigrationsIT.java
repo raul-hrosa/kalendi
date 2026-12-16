@@ -1,6 +1,7 @@
 package com.rhrosa.automation.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.List;
 
@@ -45,8 +46,11 @@ class MigrationsIT extends PostgresIT {
 	}
 
 	@Test
-	void hibernateValidatesMappings() {
-		assertThat(tenants.count()).isZero();
-		assertThat(contacts.count()).isZero();
+	void hibernateMappingsMatchTheSchema() {
+		// ddl-auto=validate já barra a subida se alguma coluna divergir; aqui as consultas de fato executam.
+		assertThatCode(() -> {
+			tenants.count();
+			contacts.count();
+		}).doesNotThrowAnyException();
 	}
 }

@@ -12,9 +12,10 @@ import com.rhrosa.automation.TestcontainersConfiguration;
  * entre classes de teste, então o container não pode morrer ao fim de cada classe.
  */
 @AutoConfigureMockMvc
-@SpringBootTest(properties = {
-		"app.jwt-secret=test-jwt-secret-0123456789abcdef-aaaa",
-		"app.simulator-jwt-secret=test-simulator-secret-0123456789-bbb" })
+@SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET })
 @Import(TestcontainersConfiguration.class)
 public abstract class PostgresIT {
+
+	public static final String JWT_SECRET = "app.jwt-secret=test-jwt-secret-0123456789abcdef-aaaa";
+	public static final String SIMULATOR_SECRET = "app.simulator-jwt-secret=test-simulator-secret-0123456789-bbb";
 }
