@@ -65,7 +65,7 @@ export function PlansView() {
   const b = billing.data;
 
   return (
-    <PageContainer className="max-w-4xl">
+    <PageContainer>
       <PageHeader title="Assinatura" description="Escolha o plano e acompanhe o teste grátis." />
 
       {billing.status === 'loading' && <LoadingState />}

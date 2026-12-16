@@ -81,7 +81,7 @@ export function RequestsView() {
         </Card>
       )}
       {items.length > 0 && (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid items-start gap-3 xl:grid-cols-2">
           {items.map((a) => (
             <li key={a.id}>
               <Card>

@@ -56,7 +56,7 @@ export function AgendaView() {
   const weekEnd = addDays(weekStart, 4);
 
   return (
-    <PageContainer className="max-w-[88rem]">
+    <PageContainer>
       <PageHeader
         title="Agenda"
         description={`${formatLocalDate(weekStart, { short: true })} a ${formatLocalDate(weekEnd, { short: true, year: true })}`}

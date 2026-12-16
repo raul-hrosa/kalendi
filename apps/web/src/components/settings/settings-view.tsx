@@ -641,16 +641,22 @@ export function SettingsView() {
   const s = res.data;
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer className={psychologist ? undefined : 'max-w-5xl'}>
       <PageHeader
         title="Configurações"
         description={`Última alteração em ${formatDateTime(s.updatedAt, timezone)} · fuso ${s.tenant.timezone}`}
       />
-      <NameSection key={`n${version}`} settings={s} save={save} psychologist={psychologist} />
-      <HoursSection settings={s} save={save} psychologist={psychologist} />
-      {psychologist && <PublicLinkSection settings={s} save={save} />}
-      {psychologist && <PaymentSection settings={s} save={save} />}
-      {psychologist && <GoogleMeetCard />}
+      {/* Psicólogo: duas colunas em telas largas (ajustes rápidos à esquerda, horários à direita). */}
+      <div className={psychologist ? 'grid items-start gap-6 xl:grid-cols-2' : 'contents'}>
+        <div className={psychologist ? 'flex flex-col gap-6' : 'contents'}>
+          <NameSection key={`n${version}`} settings={s} save={save} psychologist={psychologist} />
+          {!psychologist && <HoursSection settings={s} save={save} psychologist={psychologist} />}
+          {psychologist && <PublicLinkSection settings={s} save={save} />}
+          {psychologist && <PaymentSection settings={s} save={save} />}
+          {psychologist && <GoogleMeetCard />}
+        </div>
+        {psychologist && <HoursSection settings={s} save={save} psychologist={psychologist} />}
+      </div>
       <ScheduleSection settings={s} save={save} psychologist={psychologist} />
       {!psychologist && <MessagesSection settings={s} save={save} />}
       {!psychologist && (

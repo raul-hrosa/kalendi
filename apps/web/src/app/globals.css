@@ -37,7 +37,13 @@
  * A mesma escala "brand" vira periwinkle e a escala "stone" ganha um tom índigo, então
  * toda tela existente herda o visual sem trocar classe por classe.
  */
+/* Largura máxima das telas do painel. O tema do psicólogo usa mais a tela em monitores largos. */
+:root {
+  --page-max: 72rem;
+}
+
 [data-theme='psy'] {
+  --page-max: 100rem;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   font-family: var(--font-sans);
   --color-brand-50: #f1f2fd;
