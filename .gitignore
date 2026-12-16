@@ -15,3 +15,4 @@ next-env.d.ts
 
 # Worktrees e estado local do Claude Code
 .claude/
+.superpowers/

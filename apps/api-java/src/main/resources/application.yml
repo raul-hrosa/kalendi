@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: automation
+  config:
+    # Em desenvolvimento lê o .env da raiz do monorepo (mesmas variáveis do NestJS).
+    import: optional:file:../../.env[.properties]
+  profiles:
+    active: ${NODE_ENV:development}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: ${JAVA_API_PORT:3002}
+  shutdown: graceful
+  error:
+    include-message: never
