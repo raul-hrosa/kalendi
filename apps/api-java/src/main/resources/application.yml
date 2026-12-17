@@ -31,6 +31,11 @@ app:
   docs-enabled: ${DOCS_ENABLED:}
   database-url: ${JAVA_DATABASE_URL:postgresql://rhrosa:rhrosa_dev@localhost:54329/rhrosa_java}
 
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}
+  client-secret: ${GOOGLE_CLIENT_SECRET:}
+  redirect-uri: ${GOOGLE_REDIRECT_URI:}
+
 whatsapp:
   api-version: ${WHATSAPP_API_VERSION:v23.0}
   graph-url: ${WHATSAPP_GRAPH_URL:https://graph.facebook.com}

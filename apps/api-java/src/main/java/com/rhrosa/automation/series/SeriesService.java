@@ -24,6 +24,7 @@ import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.contacts.Contact;
 import com.rhrosa.automation.contacts.ContactRepository;
 import com.rhrosa.automation.engine.Availability;
+import com.rhrosa.automation.google.MeetService;
 import com.rhrosa.automation.engine.Zones;
 import com.rhrosa.automation.services.ServiceOffering;
 import com.rhrosa.automation.services.ServiceRepository;
@@ -41,15 +42,17 @@ public class SeriesService {
 	private final ServiceRepository services;
 	private final TenantRepository tenants;
 	private final AgendaRules agenda;
+	private final MeetService meet;
 
 	SeriesService(AppointmentSeriesRepository series, AppointmentRepository appointments, ContactRepository contacts,
-			ServiceRepository services, TenantRepository tenants, AgendaRules agenda) {
+			ServiceRepository services, TenantRepository tenants, AgendaRules agenda, MeetService meet) {
 		this.series = series;
 		this.appointments = appointments;
 		this.contacts = contacts;
 		this.services = services;
 		this.tenants = tenants;
 		this.agenda = agenda;
+		this.meet = meet;
 	}
 
 	/**
@@ -123,11 +126,14 @@ public class SeriesService {
 		AppointmentSeries found = series.findById(id)
 				.orElseThrow(() -> IdPath.notFound("Atendimento recorrente"));
 		Instant now = Instant.now();
+		// os eventos do Google são apagados depois do commit; os ids vêm antes do cancelamento
+		List<UUID> withEvent = appointments.idsWithEventOfSeries(id, now, AppointmentStatus.CONFIRMED);
 		int cancelled = appointments.cancelFutureOfSeries(id, now, AppointmentStatus.CANCELLED,
 				AppointmentStatus.CONFIRMED, ENDED_REASON);
 		if (found.getEndedAt() == null) {
 			found.end(now);
 		}
+		meet.releaseManyAfterCommit(TenantContext.required(), withEvent);
 		return new SeriesResult.Ended(cancelled);
 	}
 }

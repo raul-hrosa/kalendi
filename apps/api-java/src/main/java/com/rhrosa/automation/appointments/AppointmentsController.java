@@ -34,9 +34,11 @@ class AppointmentsController {
 	private static final int MAX_REASON = 500;
 
 	private final AppointmentsService appointments;
+	private final PanelAppointments panel;
 
-	AppointmentsController(AppointmentsService appointments) {
+	AppointmentsController(AppointmentsService appointments, PanelAppointments panel) {
 		this.appointments = appointments;
+		this.panel = panel;
 	}
 
 	// Rotas fixas antes de "/{id}".
@@ -80,20 +82,20 @@ class AppointmentsController {
 			description = "Horário precisa estar na grade e no futuro (400). Conflito: 409 SLOT_UNAVAILABLE.")
 	@PostMapping
 	AppointmentView create(@Valid @RequestBody CreateAppointmentRequest body) {
-		return appointments.create(body);
+		return panel.create(body);
 	}
 
 	@Operation(summary = "Marca como realizado, não compareceu ou volta a confirmado; edita observações")
 	@PatchMapping("/{id}")
 	AppointmentView update(@PathVariable String id, @RequestBody JsonNode body) {
-		return appointments.update(IdPath.parse(id), body);
+		return panel.update(IdPath.parse(id), body);
 	}
 
 	@Operation(summary = "Remarca só esta sessão (as outras do atendimento recorrente não mudam)",
 			description = "Horário indisponível: 409 SLOT_UNAVAILABLE. Cancelada ou realizada: 409 CONFLICT.")
 	@PostMapping("/{id}/reschedule")
 	AppointmentView reschedule(@PathVariable String id, @Valid @RequestBody RescheduleAppointmentRequest body) {
-		return appointments.reschedule(IdPath.parse(id), body);
+		return panel.reschedule(IdPath.parse(id), body);
 	}
 
 	@Operation(summary = "Aprova um pedido do link público",
@@ -101,7 +103,14 @@ class AppointmentsController {
 	@PostMapping("/{id}/approve")
 	AppointmentView approve(@PathVariable String id,
 			@Valid @RequestBody(required = false) ApproveAppointmentRequest body, @AuthenticationPrincipal AuthInfo auth) {
-		return appointments.approve(IdPath.parse(id), body == null ? null : body.meetUrl(), auth);
+		return panel.approve(IdPath.parse(id), body == null ? null : body.meetUrl(), auth);
+	}
+
+	@Operation(summary = "Gera o link do Google Meet de uma sessão online confirmada",
+			description = "Precisa da conta Google conectada (503 sem ela). Sessão que já tem link: 409.")
+	@PostMapping("/{id}/meet")
+	AppointmentView generateMeet(@PathVariable String id) {
+		return panel.generateMeet(IdPath.parse(id));
 	}
 
 	@Operation(summary = "Recusa um pedido do link público (libera o horário)",
@@ -115,7 +124,7 @@ class AppointmentsController {
 	@PatchMapping("/{id}/cancel")
 	AppointmentView cancel(@PathVariable String id, @RequestBody(required = false) JsonNode body,
 			@AuthenticationPrincipal AuthInfo auth) {
-		return appointments.cancel(IdPath.parse(id), reason(body), auth);
+		return panel.cancel(IdPath.parse(id), reason(body), auth);
 	}
 
 	/** Motivo opcional, até 500 caracteres; vazio vira nulo. */
