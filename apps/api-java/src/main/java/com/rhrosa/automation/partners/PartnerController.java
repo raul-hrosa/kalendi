@@ -27,7 +27,7 @@ class PartnerController {
 	}
 
 	@Operation(summary = "Recebe um pedido de parceria",
-			description = "Responde 201 também para pedido repetido (mesmo e-mail) e de robô (campo isca), sem revelar nada. Limitado por origem, por e-mail e no total (429).")
+			description = "Responde 201 também para pedido repetido (mesmo e-mail) e de robô (campo isca), sem revelar nada. Exige o cabeçalho X-Partner-Key (só o servidor da landing o conhece; 401 sem ele). Limitado por origem, por e-mail e no total (429).")
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	Map<String, Boolean> submit(@Valid @RequestBody PartnerApplicationRequest body, HttpServletRequest http) {

@@ -34,8 +34,11 @@ import tools.jackson.databind.json.JsonMapper;
  * Pedidos de parceria vindos da landing page: a rota é pública (chamada pelo servidor da landing), valida
  * tudo, não repete pedido do mesmo e-mail, avisa o operador por e-mail e só o console lê a lista.
  */
-@TestPropertySource(properties = "partners.notify-email=parcerias@visaopsi.test")
+@TestPropertySource(properties = { "partners.notify-email=parcerias@visaopsi.test",
+		"partners.api-key=" + PartnerApplicationsIT.KEY })
 class PartnerApplicationsIT extends PostgresIT {
+
+	static final String KEY = "chave-da-landing-com-bastante-entropia-0123456789";
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final String PUBLIC = "/api/v1/public/partner-applications";
@@ -74,8 +77,10 @@ class PartnerApplicationsIT extends PostgresIT {
 				"format":"online","challenge":"Controlar os pagamentos","source":"landing"}""".formatted(email);
 	}
 
+	/** O servidor da landing manda a chave combinada no cabeçalho. */
 	private MvcResult submit(String json) throws Exception {
-		return mvc.perform(post(PUBLIC).contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
+		return mvc.perform(post(PUBLIC).header("X-Partner-Key", KEY).contentType(MediaType.APPLICATION_JSON)
+				.content(json)).andReturn();
 	}
 
 	private int rows(String email) {
@@ -107,6 +112,31 @@ class PartnerApplicationsIT extends PostgresIT {
 				.contains("De 2 a 5 anos").contains("Online").contains("Controlar os pagamentos")
 				.contains("/platform/parceiros");
 		assertThat(mailer.sentTo(email)).as("a candidata não recebe e-mail desta rota").isEmpty();
+	}
+
+	@Test
+	void aRequestWithoutTheLandingKeyIsRefusedAndNothingIsStored() throws Exception {
+		String email = email();
+		var result = mvc.perform(post(PUBLIC).contentType(MediaType.APPLICATION_JSON).content(body(email)))
+				.andReturn();
+		assertThat(result.getResponse().getStatus()).isEqualTo(401);
+		assertThat(rows(email)).isZero();
+		assertThat(mailer.sentTo(NOTIFY)).isEmpty();
+	}
+
+	@Test
+	void aWrongKeyIsRefusedAndNothingIsStored() throws Exception {
+		String email = email();
+		var result = mvc.perform(post(PUBLIC).header("X-Partner-Key", KEY + "x")
+				.contentType(MediaType.APPLICATION_JSON).content(body(email))).andReturn();
+		assertThat(result.getResponse().getStatus()).isEqualTo(401);
+		assertThat(rows(email)).isZero();
+	}
+
+	@Test
+	void theKeyIsCheckedBeforeTheDataSoAnInvalidBodyWithoutKeyIsStill401() throws Exception {
+		var result = mvc.perform(post(PUBLIC).contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn();
+		assertThat(result.getResponse().getStatus()).isEqualTo(401);
 	}
 
 	@Test

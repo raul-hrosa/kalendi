@@ -72,3 +72,4 @@ seed:
 
 partners:
   notify-email: ${PARTNER_NOTIFY_EMAIL:}
+  api-key: ${PARTNER_API_KEY:}

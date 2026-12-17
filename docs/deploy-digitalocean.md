@@ -57,6 +57,7 @@ Preencha, gerando cada segredo no próprio servidor:
 | `PLATFORM_ADMIN_*` | e-mail, nome e senha do primeiro administrador da plataforma |
 | `RESEND_API_KEY`, `MAIL_FROM` | chave do Resend e remetente (o domínio precisa estar verificado lá) |
 | `PARTNER_NOTIFY_EMAIL` | quem recebe o aviso de novo pedido de parceria da landing (opcional; sem ela vai para `PLATFORM_ADMIN_EMAIL`) |
+| `PARTNER_API_KEY` | segredo da landing page (`openssl rand -hex 32`); a landing o envia no cabeçalho `X-Partner-Key`. Sem ele o endpoint de pedidos de parceria recusa todo mundo |
 | `ASAAS_*` | só quando for ligar a cobrança |
 
 A API **não sobe** com segredo fraco ou igual entre si, e isso é proposital.
