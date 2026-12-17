@@ -14,7 +14,12 @@ import { initials } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
 
-const BUSINESS_LABEL = { CLINIC: 'Clínica', SALON: 'Salão', PSYCHOLOGIST: 'Psicólogo', OTHER: 'Negócio' } as const;
+const BUSINESS_LABEL = {
+  CLINIC: 'Clínica',
+  SALON: 'Salão',
+  PSYCHOLOGIST: 'Psicólogo',
+  OTHER: 'Negócio',
+} as const;
 
 /** Escolha da empresa quando o usuário tem vários vínculos (spec 7.1). */
 export function TenantChooser() {
@@ -78,8 +83,10 @@ export function TenantChooser() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Escolha a empresa</h1>
-      <p className="mt-1 text-sm text-stone-600">
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900">
+        Escolha a empresa
+      </h1>
+      <p className="mt-1 text-center text-sm text-stone-600">
         Olá, {session.user.name.split(' ')[0]}. Você tem acesso a mais de uma empresa. Dá para
         trocar depois pelo topo do painel.
       </p>

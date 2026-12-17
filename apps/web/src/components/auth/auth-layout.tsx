@@ -1,58 +1,93 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { VisaOpsiLogo } from '@/components/brand/visaopsi-logo';
 import { LegalLinks } from '@/components/legal/legal-page';
-import { PsyBrand } from '@/components/panel/brand';
-import { IconCalendar, IconCheck, IconUsers } from '@/components/ui/icons';
+import { IconCalendar, IconUsers, IconWallet } from '@/components/ui/icons';
 
 const POINTS = [
-  { icon: IconCalendar, text: 'Agenda semanal com atendimentos recorrentes' },
-  { icon: IconUsers, text: 'Link para o paciente pedir horário' },
-  { icon: IconCheck, text: 'Pagamento de cada sessão sob controle' },
+  {
+    icon: IconCalendar,
+    title: 'Agenda inteligente',
+    text: 'Agendamentos recorrentes e controle de sessões.',
+  },
+  {
+    icon: IconUsers,
+    title: 'Gestão de pacientes',
+    text: 'Cadastro, histórico e link de agendamento.',
+  },
+  {
+    icon: IconWallet,
+    title: 'Financeiro',
+    text: 'Controle do recebimento de cada sessão.',
+  },
 ];
 
-/** Moldura das telas de entrada: fundo lavanda, apresentação à esquerda (desktop) e cartão do formulário. */
+/** Painel de apresentação (só no desktop): foto do consultório com a marca, a promessa e os três pilares. */
+function Showcase() {
+  return (
+    <aside className="relative hidden overflow-hidden bg-brand-950 text-white lg:block">
+      <Image
+        src="/brand/auth-background.jpg"
+        alt=""
+        fill
+        priority
+        sizes="50vw"
+        className="object-cover object-bottom"
+      />
+      {/* Escurece o alto da foto, onde fica o texto, e deixa a poltrona e a planta à vista embaixo. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-b from-brand-950/80 via-brand-950/55 via-55% to-transparent to-85%"
+      />
+      <div className="relative flex flex-col px-10 pt-10 xl:px-16 xl:pt-14">
+        <VisaOpsiLogo onDark className="h-11 w-fit" />
+        <span aria-hidden="true" className="mt-8 block h-1 w-12 rounded-full bg-brand-400" />
+        <h1 className="mt-6 max-w-lg text-4xl leading-[1.1] font-bold tracking-tight xl:text-5xl">
+          Gestão completa para o seu consultório psicológico
+        </h1>
+        <p className="mt-5 max-w-md text-lg leading-snug text-white/85">
+          Organize sua agenda, atenda seus pacientes e gerencie seu consultório em um só lugar.
+        </p>
+        <ul className="mt-8 flex max-w-md flex-col gap-3">
+          {POINTS.map(({ icon: Icon, title, text }) => (
+            <li
+              key={title}
+              className="flex items-center gap-4 rounded-2xl bg-brand-950/60 p-2.5 pr-4 ring-1 ring-white/10 backdrop-blur-sm"
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/12 text-brand-200 ring-1 ring-white/15"
+              >
+                <Icon className="size-6" />
+              </span>
+              <span>
+                <span className="block font-semibold">{title}</span>
+                <span className="block text-sm text-white/80">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * Moldura das telas de entrada: no desktop, a foto com a apresentação à esquerda e o cartão do
+ * formulário à direita; no celular, só o cartão, com a marca no topo.
+ */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-theme="psy" className="flex min-h-dvh bg-stone-50">
-      <div className="hidden w-[44%] max-w-xl flex-col justify-between p-10 lg:flex">
-        <PsyBrand />
-        <div className="max-w-sm">
-          <p className="text-4xl leading-tight font-semibold tracking-tight text-stone-900">
-            Sua agenda de atendimentos, simples e sob o seu controle.
-          </p>
-          <ul className="mt-8 flex flex-col gap-3">
-            {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-stone-700">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-brand-700"
-                >
-                  <Icon className="size-5" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Image
-          src="/brand/illustrations/consultorio-hero.svg"
-          alt=""
-          width={720}
-          height={460}
-          unoptimized
-          className="w-full max-w-sm rounded-2xl"
-        />
-        <p className="text-sm text-stone-600">Feito para psicólogos que atendem sozinhos.</p>
-      </div>
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
-        <div className="mb-8 lg:hidden">
-          <PsyBrand />
-        </div>
-        <div className="w-full max-w-sm rounded-xl bg-white p-7 shadow-[0_1px_3px_rgb(31_45_40/0.05)] sm:p-8">
+    <div data-theme="psy" className="grid min-h-dvh bg-brand-50 lg:grid-cols-2">
+      <Showcase />
+      <main className="flex flex-col items-center justify-center px-4 py-10">
+        <VisaOpsiLogo className="mb-8 h-10 lg:hidden" />
+        <div className="w-full max-w-md rounded-2xl bg-white p-7 shadow-[0_8px_30px_rgb(20_92_67/0.08)] ring-1 ring-brand-900/5 sm:p-9">
+          <VisaOpsiLogo variant="symbol" className="mx-auto mb-5 hidden h-14 lg:block" />
           {children}
         </div>
         <LegalLinks className="mt-6 justify-center" />
-      </div>
+      </main>
     </div>
   );
 }

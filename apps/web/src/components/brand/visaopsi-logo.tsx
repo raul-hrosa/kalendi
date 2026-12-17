@@ -2,39 +2,39 @@ import { cn } from '@/components/ui/cn';
 
 /** Cores da marca, do kit (visaopsi_brand_kit): `ink` para fundo claro, `onDark` para fundo escuro. */
 const INK = {
-  left: '#145C43',
-  right: '#2E7D5B',
-  cut: '#F6FBF8',
+  body: '#145C43',
+  leaf: '#66C58F',
+  leafOpacity: 0.78,
+  cut: '#FFFFFF',
   visa: '#145C43',
   opsi: '#2E7D5B',
 };
 const ON_DARK = {
-  left: '#F6FBF8',
-  right: '#9BE0B8',
+  body: '#FFFFFF',
+  leaf: '#FFFFFF',
+  leafOpacity: 0.55,
   cut: '#145C43',
-  visa: '#F6FBF8',
-  opsi: '#9BE0B8',
+  visa: '#FFFFFF',
+  opsi: '#C9F0DA',
 };
 
-/** Escudo simétrico (a "folha" da marca), de 0 a 100 em largura e altura, e a sua metade esquerda. */
-const SHIELD =
-  'M14 24C14 15 20 10 29 10H71C80 10 86 15 86 24V44C86 69 70 86 50 95C30 86 14 69 14 44Z';
-const LEFT_HALF = 'M50 10H29C20 10 14 15 14 24V44C14 69 30 86 50 95Z';
+/** O "V" de Visão (corpo), a folha clara que o atravessa e o Ψ, de 0 a 100 em largura e altura. */
+const BODY =
+  'M14 12H33C39 12 43 14 45 18L55 34 65 18C67 14 71 12 77 12H88C96 12 100 18 97 24L63 85C58 93 46 93 41 85L3 24C0 18 4 12 14 12Z';
+const LEAF = 'M48 80L76 30C80 20 92 12 98 18C102 22 100 28 97 32L66 86Z';
+const PSI = 'M38 41V48C38 56 42 61 49 61C56 61 60 56 60 48V41M49 33V72';
 
-/**
- * O símbolo: um escudo simétrico, metade em cada verde, com o Ψ vazado no centro.
- * Redesenhado a partir do kit, cujo símbolo original tinha duas formas sobrepostas e desalinhadas.
- */
+/** O símbolo da marca: V com a folha e o Ψ, como nos logos do kit, desenhado em vetor para valer em qualquer tamanho e fundo. */
 function Symbol({ c }: { c: typeof INK }) {
   return (
     <g>
-      <path d={SHIELD} fill={c.right} />
-      <path d={LEFT_HALF} fill={c.left} />
+      <path d={BODY} fill={c.body} />
+      <path d={LEAF} fill={c.leaf} opacity={c.leafOpacity} />
       <path
-        d="M35 29V46C35 56 41 62 50 62C59 62 65 56 65 46V29M50 24V77"
+        d={PSI}
         fill="none"
         stroke={c.cut}
-        strokeWidth={7}
+        strokeWidth={6}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -70,15 +70,15 @@ export function VisaOpsiLogo({
   }
   return (
     <svg
-      viewBox="0 0 372 100"
+      viewBox="0 0 388 100"
       role="img"
       aria-label="Visão Psi"
       className={cn('h-9 w-auto', className)}
     >
       <Symbol c={c} />
       <text
-        x="112"
-        y="70"
+        x="118"
+        y="74"
         fontSize="62"
         fontWeight="750"
         letterSpacing="-2"

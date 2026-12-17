@@ -41,7 +41,12 @@ export function SignupForm() {
   const live: Record<string, string | undefined> = {
     name: check.name(name, 'Informe seu nome'),
     email: check.email(email),
-    password: password.length === 0 ? 'Informe a senha' : password.length < 8 ? 'Use pelo menos 8 caracteres' : undefined,
+    password:
+      password.length === 0
+        ? 'Informe a senha'
+        : password.length < 8
+          ? 'Use pelo menos 8 caracteres'
+          : undefined,
   };
   const shown = (k: string) => (touched[k] ? live[k] : undefined) ?? errors[k];
 
@@ -82,17 +87,34 @@ export function SignupForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Criar conta</h1>
-      <p className="mt-1 text-sm text-stone-600">
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900">
+        Criar conta
+      </h1>
+      <p className="mt-1 text-center text-sm text-stone-600">
         {TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.
       </p>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="mt-6 flex flex-col gap-4">
         {formError && <Alert tone="danger">{formError}</Alert>}
         <Field label="Seu nome" error={shown('name')}>
-          {(p) => <NameInput {...p} autoFocus value={name} onValueChange={setName} onBlur={() => touch('name')} />}
+          {(p) => (
+            <NameInput
+              {...p}
+              autoFocus
+              value={name}
+              onValueChange={setName}
+              onBlur={() => touch('name')}
+            />
+          )}
         </Field>
         <Field label="E-mail" error={shown('email')}>
-          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
+          {(p) => (
+            <EmailInput
+              {...p}
+              value={email}
+              onValueChange={setEmail}
+              onBlur={() => touch('email')}
+            />
+          )}
         </Field>
         <Field label="Senha" hint="Pelo menos 8 caracteres." error={shown('password')}>
           {(p) => (
@@ -127,7 +149,10 @@ export function SignupForm() {
       </form>
       <p className="mt-6 text-center text-sm text-stone-600">
         Já tem conta?{' '}
-        <Link href="/login" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+        <Link
+          href="/login"
+          className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+        >
           Entrar
         </Link>
       </p>

@@ -21,7 +21,9 @@ export function SignupEntry() {
   if (open) return <SignupForm />;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Cadastro por convite</h1>
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900">
+        Cadastro por convite
+      </h1>
       <Alert tone="info">
         Por enquanto, as contas são criadas pela nossa equipe. Se você é uma psicóloga parceira, o
         convite chega por e-mail; use o link dele para escolher a sua senha.

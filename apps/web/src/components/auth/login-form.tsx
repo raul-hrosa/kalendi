@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { PasswordInput, WithLeadingIcon } from '@/components/auth/auth-fields';
+import { Field } from '@/components/ui/field';
+import { IconMail } from '@/components/ui/icons';
 import { EmailInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { ApiRequestError, errorMessage } from '@/lib/http';
@@ -94,8 +96,12 @@ export function LoginForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Entrar no painel</h1>
-      <p className="mt-1 text-sm text-stone-600">Use o e-mail e a senha da sua conta.</p>
+      <h1 className="text-center text-2xl font-bold tracking-tight text-brand-900">
+        Acesse sua conta
+      </h1>
+      <p className="mt-1 text-center text-sm text-stone-600">
+        Entre no VisaOpsi para gerenciar seu consultório.
+      </p>
       <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4">
         {error && (
           <div ref={errorRef} tabIndex={-1} className="outline-none">
@@ -103,28 +109,41 @@ export function LoginForm() {
           </div>
         )}
         <Field label="E-mail" error={fieldErrors.email}>
-          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} />}
-        </Field>
-        <Field label="Senha" error={fieldErrors.password}>
           {(p) => (
-            <Input
+            <WithLeadingIcon icon={<IconMail className="size-5" />}>
+              <EmailInput
+                {...p}
+                className="pl-10"
+                placeholder="seu@email.com"
+                value={email}
+                onValueChange={setEmail}
+              />
+            </WithLeadingIcon>
+          )}
+        </Field>
+        <Field
+          label="Senha"
+          error={fieldErrors.password}
+          labelAction={
+            <Link
+              href="/esqueci-senha"
+              className="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline"
+            >
+              Esqueceu sua senha?
+            </Link>
+          }
+        >
+          {(p) => (
+            <PasswordInput
               {...p}
-              type="password"
               autoComplete="current-password"
+              placeholder="Sua senha"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
         </Field>
-        <div className="-mt-2 text-right">
-          <Link
-            href="/esqueci-senha"
-            className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline"
-          >
-            Esqueci minha senha
-          </Link>
-        </div>
-        <Button type="submit" loading={submitting} className="mt-2 w-full">
+        <Button type="submit" loading={submitting} className="mt-2 h-11 w-full">
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>

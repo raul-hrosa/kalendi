@@ -26,24 +26,37 @@ interface FieldProps {
   error?: string | null;
   /** Rótulo só para leitores de tela. */
   hideLabel?: boolean;
+  /** Algo à direita do rótulo, como o link "Esqueceu sua senha?". */
+  labelAction?: ReactNode;
   className?: string;
   children: (props: ControlProps) => ReactNode;
 }
 
 /** Rótulo, ajuda e erro ligados ao controle (aria-describedby). */
-export function Field({ label, hint, error, hideLabel, className, children }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  hideLabel,
+  labelAction,
+  className,
+  children,
+}: FieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label
-        htmlFor={id}
-        className={cn('text-sm font-medium text-stone-800', hideLabel && 'sr-only')}
-      >
-        {label}
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label
+          htmlFor={id}
+          className={cn('text-sm font-medium text-stone-800', hideLabel && 'sr-only')}
+        >
+          {label}
+        </label>
+        {labelAction}
+      </div>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {hint && !error && (
         <p id={hintId} className="text-xs text-stone-500">

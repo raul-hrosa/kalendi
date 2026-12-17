@@ -12,7 +12,9 @@ type State = { kind: 'loading' } | { kind: 'done' } | { kind: 'error'; message: 
 /** Confirma o e-mail com o token do link recebido. */
 export function VerifyEmail({ token }: { token: string | null }) {
   const [state, setState] = useState<State>(
-    token ? { kind: 'loading' } : { kind: 'error', message: 'Link incompleto. Abra o link do e-mail de novo.' },
+    token
+      ? { kind: 'loading' }
+      : { kind: 'error', message: 'Link incompleto. Abra o link do e-mail de novo.' },
   );
 
   useEffect(() => {
@@ -38,7 +40,9 @@ export function VerifyEmail({ token }: { token: string | null }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Confirmar e-mail</h1>
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900">
+        Confirmar e-mail
+      </h1>
       <div className="mt-6 flex flex-col gap-4">
         {state.kind === 'loading' && <LoadingState label="Confirmando…" />}
         {state.kind === 'done' && <Alert tone="success">E-mail confirmado. Obrigado!</Alert>}

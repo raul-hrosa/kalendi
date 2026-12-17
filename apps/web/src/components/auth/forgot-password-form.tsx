@@ -40,23 +40,28 @@ export function ForgotPasswordForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Esqueci minha senha</h1>
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-stone-900">
+        Esqueci minha senha
+      </h1>
       {done ? (
         <div className="mt-6 flex flex-col gap-4">
           <Alert tone="success">
-            Se houver uma conta com este e-mail, enviamos um link para criar uma senha nova. Ele vale por 1 hora.
+            Se houver uma conta com este e-mail, enviamos um link para criar uma senha nova. Ele
+            vale por 1 hora.
           </Alert>
-          <p className="text-sm text-stone-600">Não chegou? Veja a caixa de spam ou peça de novo em alguns minutos.</p>
+          <p className="text-sm text-stone-600">
+            Não chegou? Veja a caixa de spam ou peça de novo em alguns minutos.
+          </p>
         </div>
       ) : (
         <>
-          <p className="mt-1 text-sm text-stone-600">Informe o e-mail da sua conta e enviaremos um link.</p>
+          <p className="mt-1 text-center text-sm text-stone-600">
+            Informe o e-mail da sua conta e enviaremos um link.
+          </p>
           <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4">
             {error && <Alert tone="danger">{error}</Alert>}
             <Field label="E-mail" error={fieldError}>
-              {(p) => (
-                <EmailInput {...p} value={email} onValueChange={setEmail} />
-              )}
+              {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} />}
             </Field>
             <Button type="submit" loading={submitting} className="mt-2 w-full">
               {submitting ? 'Enviando…' : 'Enviar o link'}
@@ -65,7 +70,10 @@ export function ForgotPasswordForm() {
         </>
       )}
       <p className="mt-6 text-center text-sm text-stone-600">
-        <Link href="/login" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+        <Link
+          href="/login"
+          className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+        >
           Voltar para entrar
         </Link>
       </p>
