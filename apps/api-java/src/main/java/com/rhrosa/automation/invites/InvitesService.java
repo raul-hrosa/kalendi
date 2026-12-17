@@ -84,6 +84,13 @@ public class InvitesService {
 				webOrigin + "/convite/" + token);
 	}
 
+	/** Envia o convite por e-mail (fora da requisição); o link na tela do console continua valendo como reserva. */
+	public void sendInvitation(UUID tenantId, InviteLink link) {
+		String tenantName = tenants.findById(tenantId).map(t -> t.getName()).orElse("sua empresa");
+		String name = users.findByEmail(link.email()).map(u -> u.getName()).orElse(null);
+		mail.send(MailTemplates.invitation(link.email(), name, tenantName, link.url()));
+	}
+
 	/** Endereço completo no site (origem do front + caminho). */
 	public String webUrl(String path) {
 		return webOrigin + path;

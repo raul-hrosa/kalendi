@@ -47,6 +47,8 @@ class PlatformConsoleIT extends PostgresIT {
 	TokenService tokens;
 	@Autowired
 	JdbcTemplate jdbc;
+	@Autowired
+	com.rhrosa.automation.support.RecordingMailer mailer;
 
 	String operator;
 	Psychologist company;
@@ -226,6 +228,35 @@ class PlatformConsoleIT extends PostgresIT {
 		UUID tenantId = UUID.fromString(body.get("tenant").get("id").asString());
 		assertThat(jdbc.queryForObject("SELECT name FROM services WHERE tenant_id = ?", String.class, tenantId)).isEqualTo("Sessão");
 		assertThat(jdbc.queryForList("SELECT action FROM audit_logs WHERE tenant_id = ?", String.class, tenantId)).contains("tenant.created", "user.invited");
+	}
+
+	@Test
+	void creatingACompanyEmailsTheInviteToTheFirstAdminAndStartsTheThirtyDayTrial() throws Exception {
+		String slug = "convite-" + UUID.randomUUID().toString().substring(0, 8);
+		String email = "dona-" + slug + "@teste.com";
+		MvcResult r = create("{\"name\":\"Psi Convidada\",\"slug\":\"" + slug + "\",\"firstAdmin\":{\"name\":\"Dona Bia\",\"email\":\"" + email + "\"}}");
+		assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(201);
+		JsonNode body = json(r);
+
+		org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5)).until(() -> !mailer.sentTo(email).isEmpty());
+		com.rhrosa.automation.mail.MailMessage mail = mailer.sentTo(email).get(0);
+		assertThat(mail.subject()).contains("convid");
+		assertThat(mail.text()).contains("Dona Bia").contains("/convite/" + body.get("invite").get("token").asString());
+		assertThat(mail.html()).contains("/convite/" + body.get("invite").get("token").asString());
+
+		UUID tenantId = UUID.fromString(body.get("tenant").get("id").asString());
+		java.time.Instant ends = jdbc.queryForObject("SELECT trial_ends_at FROM subscriptions WHERE tenant_id = ?", java.sql.Timestamp.class,
+				tenantId).toInstant();
+		java.time.Instant in30 = java.time.Instant.now().plus(30, java.time.temporal.ChronoUnit.DAYS);
+		assertThat(ends).isBetween(in30.minusSeconds(120), in30.plusSeconds(120));
+	}
+
+	@Test
+	void creatingACompanyWithoutAFirstAdminSendsNoEmail() throws Exception {
+		mailer.reset();
+		String slug = "sem-dono-" + UUID.randomUUID().toString().substring(0, 8);
+		assertThat(create("{\"name\":\"Psi Sem Dono\",\"slug\":\"" + slug + "\"}").getResponse().getStatus()).isEqualTo(201);
+		org.junit.jupiter.api.Assertions.assertTrue(mailer.sent().isEmpty());
 	}
 
 	@Test

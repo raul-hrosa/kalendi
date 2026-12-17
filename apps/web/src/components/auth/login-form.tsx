@@ -21,6 +21,15 @@ export function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Fechado até a API dizer o contrário: não mostra "Criar conta" onde o cadastro não existe.
+  const [signupOpen, setSignupOpen] = useState(false);
+
+  useEffect(() => {
+    panelApi.auth
+      .signupStatus()
+      .then((s) => setSignupOpen(s.enabled))
+      .catch(() => setSignupOpen(false));
+  }, []);
   const errorRef = useRef<HTMLDivElement>(null);
 
   // Quem já tem sessão vai direto para o painel.
@@ -74,7 +83,9 @@ export function LoginForm() {
       } else if (err instanceof ApiRequestError && err.code === 'TENANT_SUSPENDED') {
         setError(`${err.message}. Fale com a equipe RHROSA.`);
       } else if (err instanceof ApiRequestError && err.code === 'RATE_LIMITED') {
-        setError('Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo, ou use "Esqueci minha senha".');
+        setError(
+          'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo, ou use "Esqueci minha senha".',
+        );
       } else {
         setError(errorMessage(err));
       }
@@ -92,9 +103,7 @@ export function LoginForm() {
           </div>
         )}
         <Field label="E-mail" error={fieldErrors.email}>
-          {(p) => (
-            <EmailInput {...p} value={email} onValueChange={setEmail} />
-          )}
+          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} />}
         </Field>
         <Field label="Senha" error={fieldErrors.password}>
           {(p) => (
@@ -119,12 +128,21 @@ export function LoginForm() {
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-stone-600">
-        Psicólogo(a) e ainda não tem conta?{' '}
-        <Link href="/cadastro" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-          Criar conta
-        </Link>
-      </p>
+      {signupOpen ? (
+        <p className="mt-6 text-center text-sm text-stone-600">
+          Psicólogo(a) e ainda não tem conta?{' '}
+          <Link
+            href="/cadastro"
+            className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+          >
+            Criar conta
+          </Link>
+        </p>
+      ) : (
+        <p className="mt-6 text-center text-sm text-stone-600">
+          O acesso é por convite. Se você recebeu um e-mail de convite, use o link dele.
+        </p>
+      )}
     </div>
   );
 }

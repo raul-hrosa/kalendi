@@ -105,6 +105,7 @@ class PlatformMembersService {
 					List.of(Map.of("path", "email", "message", "Já tem acesso")));
 		}
 		InviteLink link = invites.create(tenantId, email, role, InvitePurpose.INVITE, actor.userId());
+		invites.sendInvitation(tenantId, link);
 		audit.record(AuditEntry.of("user.invited", actor.userId(), tenantId, actor.ip())
 				.withMetadata(Map.of("email", email, "role", role.name(), "inviteId", link.id().toString())));
 		return link;

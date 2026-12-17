@@ -46,6 +46,8 @@ export const panelApi = {
       request<{ ok: true }>('/auth/forgot-password', { method: 'POST', body }),
     me: () => request<Session>('/auth/me'),
     signup: (body: SignupRequest) => request<Session>('/auth/signup', { method: 'POST', body }),
+    /** O piloto é por convite: o cadastro aberto pode estar fechado. */
+    signupStatus: () => request<{ enabled: boolean }>('/auth/signup-status'),
     verifyEmail: (token: string) =>
       request<{ ok: true }>('/auth/verify-email', { method: 'POST', body: { token } }),
     switchTenant: (tenantId: string) =>

@@ -1,5 +1,7 @@
 package com.rhrosa.automation.platform;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +18,7 @@ import com.rhrosa.automation.auth.UserRepository;
 import com.rhrosa.automation.invites.InviteLink;
 import com.rhrosa.automation.invites.InvitePurpose;
 import com.rhrosa.automation.invites.InvitesService;
+import com.rhrosa.automation.signup.SignupService;
 import com.rhrosa.automation.tenant.TenantProvisioner;
 
 /** Nova empresa da psicóloga a partir do modelo (sessão padrão e horários), com a primeira administradora convidada. */
@@ -43,7 +46,12 @@ class PlatformCreateService {
 		tenants.assertSlugFree(in.slug(), null);
 		UUID tenantId;
 		try {
-			tenantId = transactions.execute(t -> provisioner.provision(in.name(), in.slug(), in.timezone()));
+			// O mesmo teste grátis de quem se cadastrava sozinho; a cortesia do console estende depois.
+			tenantId = transactions.execute(t -> {
+				UUID id = provisioner.provision(in.name(), in.slug(), in.timezone());
+				provisioner.startTrial(id, Instant.now().plus(SignupService.TRIAL_DAYS, ChronoUnit.DAYS));
+				return id;
+			});
 		}
 		catch (DataIntegrityViolationException e) {
 			throw PlatformTenantsService.slugTaken();
@@ -62,6 +70,7 @@ class PlatformCreateService {
 				users.save(new User(in.firstAdmin().name(), email, null));
 			}
 			invite = invites.create(tenantId, email, MembershipRole.ADMIN, InvitePurpose.INVITE, actor.userId());
+			invites.sendInvitation(tenantId, invite);
 			Map<String, Object> inviteMeta = new LinkedHashMap<>();
 			inviteMeta.put("email", email);
 			inviteMeta.put("role", "ADMIN");

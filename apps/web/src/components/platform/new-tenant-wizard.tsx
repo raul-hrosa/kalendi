@@ -132,7 +132,7 @@ export function NewTenantWizard() {
         </Card>
         <Card
           title="Primeira administradora"
-          description="Ao concluir, o console mostra o link de convite para copiar e enviar."
+          description="Ao concluir, o convite segue por e-mail para a administradora. O link também aparece aqui, como reserva."
         >
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Nome">
@@ -185,11 +185,12 @@ function Done({ result }: { result: CreateTenantResponse }) {
         {result.invite ? (
           <Card
             title="Link de convite da primeira administradora"
-            description={`Para ${result.invite.email}. Vale até ${new Date(result.invite.expiresAt).toLocaleString('pt-BR')} e só pode ser usado uma vez.`}
+            description={`Enviado por e-mail para ${result.invite.email}. Vale até ${new Date(result.invite.expiresAt).toLocaleString('pt-BR')} e só pode ser usado uma vez.`}
           >
             <CopyField label="Link de convite" value={result.invite.url} />
             <p className="mt-2 text-xs text-slate-500">
-              Este link não aparece de novo. Se perder, gere outro na aba Usuários.
+              Se o e-mail não chegar, copie este link e envie por outro canal. Ele não aparece de
+              novo: para gerar outro, use a aba Usuários.
             </p>
           </Card>
         ) : (

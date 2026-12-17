@@ -47,6 +47,8 @@ class PlatformMembersIT extends PostgresIT {
 	TokenService tokens;
 	@Autowired
 	JdbcTemplate jdbc;
+	@Autowired
+	com.rhrosa.automation.support.RecordingMailer mailer;
 
 	String operator;
 	Psychologist company;
@@ -137,6 +139,14 @@ class PlatformMembersIT extends PostgresIT {
 		assertThat(auditActions()).contains("user.invited");
 		assertThat(jdbc.queryForObject("SELECT metadata->>'email' FROM audit_logs WHERE tenant_id = ? AND action = 'user.invited'", String.class,
 				company.tenantId())).isEqualTo("novo@teste.com");
+	}
+
+	@Test
+	void anInviteIsEmailedToTheInvitedPerson() throws Exception {
+		JsonNode link = invite("convidada@teste.com", null);
+		org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5)).until(() -> !mailer.sentTo("convidada@teste.com").isEmpty());
+		com.rhrosa.automation.mail.MailMessage mail = mailer.sentTo("convidada@teste.com").get(0);
+		assertThat(mail.text()).contains("/convite/" + link.get("token").asString());
 	}
 
 	@Test

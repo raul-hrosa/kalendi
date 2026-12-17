@@ -21,6 +21,7 @@ public final class RouteModes {
 			// o Asaas se identifica pelo cabeçalho asaas-access-token (BillingService.isValidWebhookToken)
 			new Rule(HttpMethod.POST, API + "/billing/webhook", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/signup", AuthMode.PUBLIC),
+			new Rule(HttpMethod.GET, API + "/auth/signup-status", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/verify-email", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/forgot-password", AuthMode.PUBLIC),
 			new Rule(HttpMethod.GET, API + "/auth/invites/*", AuthMode.PUBLIC),

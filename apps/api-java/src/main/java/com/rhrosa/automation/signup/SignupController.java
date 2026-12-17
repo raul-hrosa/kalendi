@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,10 +29,18 @@ class SignupController {
 
 	private final SignupService signup;
 	private final SessionCookie cookie;
+	private final SignupGate gate;
 
-	SignupController(SignupService signup, SessionCookie cookie) {
+	SignupController(SignupService signup, SessionCookie cookie, SignupGate gate) {
 		this.signup = signup;
 		this.cookie = cookie;
+		this.gate = gate;
+	}
+
+	@Operation(summary = "Diz se o cadastro está aberto (o piloto é só por convite)")
+	@GetMapping("/signup-status")
+	Map<String, Boolean> signupStatus() {
+		return Map.of("enabled", gate.isOpen());
 	}
 
 	@Operation(summary = "Cadastro self-service do psicólogo",
@@ -41,6 +50,10 @@ class SignupController {
 	@ResponseStatus(HttpStatus.CREATED)
 	SessionResponse signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request,
 			HttpServletResponse response) {
+		if (!gate.isOpen()) {
+			throw new com.rhrosa.automation.common.error.AppException(com.rhrosa.automation.common.error.ErrorCode.FORBIDDEN,
+					"O cadastro é feito por convite.", HttpStatus.FORBIDDEN, null);
+		}
 		IssuedSession issued = signup.signup(body, request.getRemoteAddr());
 		cookie.write(response, issued.token(), Duration.between(Instant.now(), issued.expiresAt()));
 		return issued.session();

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AuthLayout } from '@/components/auth/auth-layout';
-import { SignupForm } from '@/components/psy/signup-form';
+import { SignupEntry } from '@/components/psy/signup-entry';
 
 export const metadata: Metadata = {
   title: 'Criar conta | Agenda para psicólogos',
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function CadastroPage() {
   return (
     <AuthLayout>
-      <SignupForm />
+      <SignupEntry />
     </AuthLayout>
   );
 }

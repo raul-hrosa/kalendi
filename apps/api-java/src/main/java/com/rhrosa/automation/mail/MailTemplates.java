@@ -17,6 +17,16 @@ public final class MailTemplates {
 				.withNote("O link vale por 24 horas. Se não foi você, ignore esta mensagem."));
 	}
 
+	/** Convite criado pelo console: a pessoa define a senha pelo link. `name` pode ser nulo (convite só com o e-mail). */
+	public static MailMessage invitation(String to, String name, String tenantName, String link) {
+		String greeting = name == null || name.isBlank() ? "Olá!" : "Olá, " + name + "!";
+		return mail(to, "Você foi convidado(a) para a Visão Psi", EmailContent.of("Você foi convidado(a)", greeting,
+				"A conta de " + tenantName + " na Visão Psi está pronta. Escolha a sua senha para começar.")
+				.withCta("Aceitar o convite", link)
+				.withNote("O link vale por 7 dias e só pode ser usado uma vez. Se você não esperava este convite, ignore "
+						+ "esta mensagem."));
+	}
+
 	/** Depois de confirmar o e-mail. Sem senha, sem link de acesso: só o endereço do painel. */
 	public static MailMessage welcome(String to, String name, String panelLink) {
 		return mail(to, "Bem-vindo(a) à Visão Psi", EmailContent.of("Sua conta está ativa", "Olá, " + name + "!",

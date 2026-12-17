@@ -110,6 +110,12 @@ class SignupIT extends PostgresIT {
 	}
 
 	@Test
+	void theStatusTellsTheScreensThatSignupIsOpenOutsideProduction() throws Exception {
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/auth/signup-status"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true));
+	}
+
+	@Test
 	void theFreeTrialLastsThirtyDays() throws Exception {
 		String email = "trial." + unique() + "@exemplo.com";
 		mvc.perform(signup(body("Helena Souza", email, PASSWORD, null))).andExpect(status().isCreated());
