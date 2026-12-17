@@ -54,16 +54,13 @@ class QueryCountIT extends PostgresIT {
 		stats.setStatisticsEnabled(false);
 	}
 
-	/** Uma empresa com {@code patients} pacientes, cada um com duas sessões, uma série e uma conversa. */
+	/** Uma empresa com {@code patients} pacientes, cada um com duas sessões, e uma série. */
 	private Session company(int patients) {
 		Session s = fx.sessionWithSettings();
 		UUID tenant = s.tenant().getId();
 		UUID service = jdbc.queryForObject("INSERT INTO services (id, tenant_id, name, duration_minutes, price, "
 				+ "updated_at) VALUES (gen_random_uuid(), ?, 'Consulta', 50, 100, now()) RETURNING id", UUID.class,
 				tenant);
-		UUID channel = jdbc.queryForObject("INSERT INTO channel_accounts (id, tenant_id, channel_type, external_id, "
-				+ "updated_at) VALUES (gen_random_uuid(), ?, 'SIMULATOR', ?, now()) RETURNING id", UUID.class, tenant,
-				"sim-" + UUID.randomUUID());
 		LocalDate day = LocalDate.now().plusDays(3);
 		while (day.getDayOfWeek() != DayOfWeek.MONDAY) {
 			day = day.plusDays(1);
@@ -82,8 +79,6 @@ class QueryCountIT extends PostgresIT {
 			jdbc.update("INSERT INTO appointment_series (id, tenant_id, contact_id, service_id, weekday, start_time, "
 					+ "starts_on, session_count) VALUES (gen_random_uuid(), ?, ?, ?, 1, '09:00', current_date, 4)",
 					tenant, contact, service);
-			jdbc.update("INSERT INTO conversations (id, tenant_id, contact_id, channel_account_id, updated_at) "
-					+ "VALUES (gen_random_uuid(), ?, ?, ?, now())", tenant, contact, channel);
 		}
 		return s;
 	}
@@ -126,32 +121,5 @@ class QueryCountIT extends PostgresIT {
 		long one = statements(small, "/api/v1/contacts/" + smallId);
 		long many = statements(big, "/api/v1/contacts/" + bigId);
 		assertThat(many).as("comandos SQL no detalhe (2 vs 18 sessões)").isEqualTo(one);
-	}
-
-	/** Cada conversa da empresa ganha duas mensagens e uma execução do fluxo (o que a lista do painel resume). */
-	private void talk(Session s) {
-		UUID tenant = s.tenant().getId();
-		UUID flow = jdbc.queryForObject("INSERT INTO automation_flows (id, tenant_id, key, name, updated_at) "
-				+ "VALUES (gen_random_uuid(), ?, 'core_v1', 'Fluxo', now()) RETURNING id", UUID.class, tenant);
-		jdbc.update("INSERT INTO messages (id, tenant_id, conversation_id, direction, sender_type, content) "
-				+ "SELECT gen_random_uuid(), tenant_id, id, 'INBOUND', 'CONTACT', 'oi' FROM conversations "
-				+ "WHERE tenant_id = ?", tenant);
-		jdbc.update("INSERT INTO messages (id, tenant_id, conversation_id, direction, sender_type, content) "
-				+ "SELECT gen_random_uuid(), tenant_id, id, 'OUTBOUND', 'BOT', 'Olá!' FROM conversations "
-				+ "WHERE tenant_id = ?", tenant);
-		jdbc.update("INSERT INTO automation_executions (id, tenant_id, flow_id, conversation_id, current_step, "
-				+ "expires_at, updated_at) SELECT gen_random_uuid(), tenant_id, ?, id, 'MAIN_MENU', "
-				+ "now() + interval '1 hour', now() FROM conversations WHERE tenant_id = ?", flow, tenant);
-	}
-
-	@Test
-	void theConversationListCostsTheSameForOneOrManyConversations() throws Exception {
-		Session small = company(1);
-		Session big = company(12);
-		talk(small);
-		talk(big);
-		long one = statements(small, "/api/v1/conversations");
-		long many = statements(big, "/api/v1/conversations");
-		assertThat(many).as("comandos SQL na lista de conversas (1 vs 12)").isEqualTo(one);
 	}
 }

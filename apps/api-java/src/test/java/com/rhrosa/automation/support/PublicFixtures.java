@@ -14,7 +14,6 @@ import com.rhrosa.automation.auth.Membership;
 import com.rhrosa.automation.auth.MembershipRepository;
 import com.rhrosa.automation.auth.MembershipRole;
 import com.rhrosa.automation.auth.User;
-import com.rhrosa.automation.tenant.Tenant;
 import com.rhrosa.automation.tenant.TenantProvisioner;
 import com.rhrosa.automation.tenant.TenantRepository;
 
@@ -46,13 +45,13 @@ public class PublicFixtures {
 	}
 
 	public Psychologist psychologist() {
-		return company(Tenant.BusinessType.PSYCHOLOGIST, true);
+		return company(true);
 	}
 
-	public Psychologist company(Tenant.BusinessType type, boolean publicLink) {
+	public Psychologist company(boolean publicLink) {
 		String id = UUID.randomUUID().toString().substring(0, 8);
 		String slug = "pb-" + id;
-		UUID tenantId = tx.execute(s -> provisioner.provision("Psi " + id, slug, type));
+		UUID tenantId = tx.execute(s -> provisioner.provision("Psi " + id, slug));
 		jdbc.update("UPDATE tenant_settings SET public_booking_enabled = ? WHERE tenant_id = ?", publicLink, tenantId);
 		User admin = auth.user();
 		memberships.save(new Membership(admin, tenants.findById(tenantId).orElseThrow(), MembershipRole.ADMIN));

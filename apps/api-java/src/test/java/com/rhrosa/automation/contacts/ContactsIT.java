@@ -76,15 +76,6 @@ class ContactsIT extends PostgresIT {
 				paid);
 	}
 
-	private void conversation(Session s, String contactId) {
-		UUID channel = jdbc.queryForObject("INSERT INTO channel_accounts (id, tenant_id, channel_type, external_id, "
-				+ "updated_at) VALUES (gen_random_uuid(), ?, 'SIMULATOR', ?, now()) RETURNING id", UUID.class,
-				s.tenant().getId(), "sim-" + UUID.randomUUID());
-		jdbc.update("INSERT INTO conversations (id, tenant_id, contact_id, channel_account_id, updated_at) "
-				+ "VALUES (gen_random_uuid(), ?, ?, ?, now())", s.tenant().getId(), UUID.fromString(contactId),
-				channel);
-	}
-
 	// ───────────── cadastro ─────────────
 
 	@Test
@@ -154,7 +145,7 @@ class ContactsIT extends PostgresIT {
 		String first = list(s, "?limit=2").andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
 				.andExpect(jsonPath("$.items[0].id").value(e)).andExpect(jsonPath("$.items[1].id").value(d))
 				.andExpect(jsonPath("$.nextCursor").value(d)).andReturn().getResponse().getContentAsString();
-		assertThat(first).contains("conversationCount");
+		assertThat(first).doesNotContain("conversation");
 		list(s, "?limit=2&cursor=" + d).andExpect(jsonPath("$.items[0].id").value(c))
 				.andExpect(jsonPath("$.items[1].id").value(b)).andExpect(jsonPath("$.nextCursor").value(b));
 		list(s, "?limit=2&cursor=" + b).andExpect(jsonPath("$.items.length()").value(1))
@@ -215,7 +206,7 @@ class ContactsIT extends PostgresIT {
 	}
 
 	@Test
-	void theListSummarisesSessionsReceivablesSeriesAndConversations() throws Exception {
+	void theListSummarisesSessionsReceivablesAndSeries() throws Exception {
 		Session s = fx.session();
 		String id = created(s, "Maria Souza", "+5511911110001");
 		UUID priced = service(s, "150.00");
@@ -233,10 +224,7 @@ class ContactsIT extends PostgresIT {
 		jdbc.update("INSERT INTO appointment_series (id, tenant_id, contact_id, service_id, weekday, start_time, "
 				+ "modality, starts_on, session_count) VALUES (gen_random_uuid(), ?, ?, ?, 1, '09:00', 'ONLINE', "
 				+ "current_date, 8)", s.tenant().getId(), UUID.fromString(id), priced);
-		conversation(s, id);
-		conversation(s, id);
 		list(s, "").andExpect(status().isOk()).andExpect(jsonPath("$.items[0].appointmentCount").value(8))
-				.andExpect(jsonPath("$.items[0].conversationCount").value(2))
 				.andExpect(jsonPath("$.items[0].completedCount").value(4))
 				// 2 × R$ 150,00 a receber; a sessão sem preço conta como sessão, com 0 centavos
 				.andExpect(jsonPath("$.items[0].receivable.cents").value(30000))
@@ -259,7 +247,7 @@ class ContactsIT extends PostgresIT {
 	// ───────────── detalhe ─────────────
 
 	@Test
-	void detailShowsTheLatest20ConversationsAndAppointmentsNewestFirst() throws Exception {
+	void detailShowsTheLatest20AppointmentsNewestFirst() throws Exception {
 		Session s = fx.session();
 		String id = created(s, "Maria Souza", "+5511911110001");
 		UUID service = service(s, "100.00");
@@ -267,11 +255,8 @@ class ContactsIT extends PostgresIT {
 		for (int i = 0; i < 22; i++) {
 			appointment(s, id, service, base.plus(i * 2L, ChronoUnit.HOURS), "CONFIRMED", false);
 		}
-		conversation(s, id);
 		mvc.perform(get("/api/v1/contacts/" + id).header("Authorization", s.bearer())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value("Maria Souza")).andExpect(jsonPath("$.conversations.length()").value(1))
-				.andExpect(jsonPath("$.conversations[0].status").value("OPEN"))
-				.andExpect(jsonPath("$.conversations[0].mode").value("BOT"))
+				.andExpect(jsonPath("$.name").value("Maria Souza")).andExpect(jsonPath("$.conversations").doesNotExist())
 				.andExpect(jsonPath("$.appointments.length()").value(20))
 				.andExpect(jsonPath("$.appointments[0].service.name").value("Consulta"))
 				.andExpect(jsonPath("$.appointments[0].service.durationMinutes").value(50))

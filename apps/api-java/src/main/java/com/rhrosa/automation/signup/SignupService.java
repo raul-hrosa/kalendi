@@ -138,7 +138,7 @@ public class SignupService {
 	private Created persist(SignupRequest body, String passwordHash, String token, String slug) {
 		Instant now = Instant.now();
 		User user = users.save(new User(body.name(), body.email(), passwordHash));
-		UUID tenantId = provisioner.provision(body.name(), slug, Tenant.BusinessType.PSYCHOLOGIST);
+		UUID tenantId = provisioner.provision(body.name(), slug);
 		Tenant tenant = tenants.findById(tenantId).orElseThrow();
 		memberships.save(new Membership(user, tenant, MembershipRole.ADMIN));
 		provisioner.startTrial(tenantId, now.plus(TRIAL_DAYS, ChronoUnit.DAYS));

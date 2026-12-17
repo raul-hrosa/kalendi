@@ -7,7 +7,7 @@ import com.rhrosa.automation.tenant.PaymentRule;
 
 /** Um contato na lista, com o resumo das sessões. */
 public record ContactListItem(UUID id, String name, String phone, String email, PaymentRule paymentRule,
-		BigDecimal sessionPrice, String createdAt, String updatedAt, long conversationCount, long appointmentCount, String nextSessionAt,
+		BigDecimal sessionPrice, String createdAt, String updatedAt, long appointmentCount, String nextSessionAt,
 		long completedCount, Receivable receivable, String seriesLabel) {
 
 	/** Sessões realizadas ainda não pagas, em centavos (valor efetivo de cada sessão). */
@@ -16,9 +16,9 @@ public record ContactListItem(UUID id, String name, String phone, String email, 
 		static final Receivable NONE = new Receivable(0, 0);
 	}
 
-	static ContactListItem of(ContactView c, long conversations, long appointments, String nextSessionAt,
+	static ContactListItem of(ContactView c, long appointments, String nextSessionAt,
 			long completed, Receivable receivable, String seriesLabel) {
 		return new ContactListItem(c.id(), c.name(), c.phone(), c.email(), c.paymentRule(), c.sessionPrice(),
-				c.createdAt(), c.updatedAt(), conversations, appointments, nextSessionAt, completed, receivable, seriesLabel);
+				c.createdAt(), c.updatedAt(), appointments, nextSessionAt, completed, receivable, seriesLabel);
 	}
 }

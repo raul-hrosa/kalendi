@@ -34,7 +34,6 @@ import com.rhrosa.automation.support.PostgresIT;
 import com.rhrosa.automation.support.PublicFixtures;
 import com.rhrosa.automation.support.PublicFixtures.Psychologist;
 import com.rhrosa.automation.support.RecordingMailer;
-import com.rhrosa.automation.tenant.Tenant;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -227,15 +226,14 @@ class PublicBookingIT extends PostgresIT {
 	}
 
 	@Test
-	void theSame404ForUnknownNotPsychologistLinkOffAndExpiredSubscription() throws Exception {
-		Psychologist off = fx.company(Tenant.BusinessType.PSYCHOLOGIST, false);
-		Psychologist clinic = fx.company(Tenant.BusinessType.CLINIC, true);
+	void theSame404ForUnknownLinkOffAndExpiredSubscription() throws Exception {
+		Psychologist off = fx.company(false);
 		Psychologist expired = fx.psychologist();
 		jdbc.update("INSERT INTO subscriptions (tenant_id, trial_ends_at, updated_at) VALUES (?, now() - interval '1 day', now())",
 				expired.tenantId());
 
 		Set<String> bodies = new HashSet<>();
-		for (String path : List.of("/api/v1/public/psychologists/nao-existe-xyz", off.base(), clinic.base(), expired.base())) {
+		for (String path : List.of("/api/v1/public/psychologists/nao-existe-xyz", off.base(), expired.base())) {
 			MvcResult r = mvc.perform(get(path)).andExpect(status().isNotFound()).andReturn();
 			JsonNode error = json(r).get("error");
 			bodies.add(error.get("code").asString() + "|" + error.get("message").asString());

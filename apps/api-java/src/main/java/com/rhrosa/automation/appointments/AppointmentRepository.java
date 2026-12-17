@@ -143,7 +143,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 	 */
 	/** Apaga o texto livre das sessões do paciente (anotações, motivo de cancelamento, conversa de origem). */
 	@Modifying
-	@Query("update Appointment a set a.notes = null, a.conversationId = null, a.cancelReason = null, "
+	@Query("update Appointment a set a.notes = null, a.cancelReason = null, "
 			+ "a.updatedAt = :now where a.contact.id = :contactId")
 	int scrubFreeText(@Param("contactId") UUID contactId, @Param("now") Instant now);
 

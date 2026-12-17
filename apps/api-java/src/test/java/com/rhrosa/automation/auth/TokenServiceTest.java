@@ -29,7 +29,7 @@ class TokenServiceTest {
 	private final TokenService tokens = new TokenService(props(SECRET));
 
 	private static AppProperties props(String secret) {
-		return new AppProperties("test", URI.create("http://localhost:3000"), 0, secret, "x".repeat(32), null, "db");
+		return new AppProperties("test", URI.create("http://localhost:3000"), 0, secret, null, "db");
 	}
 
 	@Test

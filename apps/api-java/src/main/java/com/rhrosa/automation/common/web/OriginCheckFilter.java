@@ -27,7 +27,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Order(Ordered.HIGHEST_PRECEDENCE + 3)
 public class OriginCheckFilter extends OncePerRequestFilter {
 
-	private static final String[] EXEMPT_PREFIXES = { "/api/v1/channels/whatsapp/webhook", "/api/v1/billing/webhook" };
+	private static final String[] EXEMPT_PREFIXES = { "/api/v1/billing/webhook" };
 
 	private final String allowed;
 	private final ApiErrorWriter writer;

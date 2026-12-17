@@ -18,7 +18,7 @@ import com.rhrosa.automation.invites.InvitePurpose;
 import com.rhrosa.automation.invites.InvitesService;
 import com.rhrosa.automation.tenant.TenantProvisioner;
 
-/** Nova empresa a partir do modelo do ramo (spec 16.3, Nova empresa), com o primeiro administrador convidado. */
+/** Nova empresa da psicóloga a partir do modelo (sessão padrão e horários), com a primeira administradora convidada. */
 @Service
 class PlatformCreateService {
 
@@ -43,8 +43,7 @@ class PlatformCreateService {
 		tenants.assertSlugFree(in.slug(), null);
 		UUID tenantId;
 		try {
-			tenantId = transactions.execute(t -> provisioner.provision(in.name(), in.slug(), in.businessType(),
-					in.timezone(), in.overrides()));
+			tenantId = transactions.execute(t -> provisioner.provision(in.name(), in.slug(), in.timezone()));
 		}
 		catch (DataIntegrityViolationException e) {
 			throw PlatformTenantsService.slugTaken();
@@ -52,9 +51,7 @@ class PlatformCreateService {
 		Map<String, Object> meta = new LinkedHashMap<>();
 		meta.put("name", in.name());
 		meta.put("slug", in.slug());
-		meta.put("businessType", in.businessType().name());
 		meta.put("timezone", in.timezone());
-		meta.put("templateOverrides", in.overrideKeys());
 		audit.record(AuditEntry.of("tenant.created", actor.userId(), tenantId, actor.ip()).withMetadata(meta));
 
 		InviteLink invite = null;
@@ -75,7 +72,7 @@ class PlatformCreateService {
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("tenant", tenants.detail(tenantId));
 		out.put("invite", invite);
-		out.put("simulatorUrl", invites.webUrl(PlatformTenantsService.simulatorPath(in.slug())));
+		out.put("publicBookingUrl", invites.webUrl("/agenda/" + in.slug()));
 		return out;
 	}
 }

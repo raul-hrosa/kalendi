@@ -37,7 +37,7 @@ final class ArchitectureRules {
 	 */
 	static final ArchRule LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON = noClasses().that()
 			.resideOutsideOfPackage("..common..").and().doNotHaveSimpleName("JdbcDatabaseProbe").and()
-			.doNotHaveSimpleName("TenantProvisioner").and().doNotHaveSimpleName("PlatformQueries").and().doNotHaveSimpleName("UsageMeter").and().resideOutsideOfPackage("..demo..").should()
+			.doNotHaveSimpleName("TenantProvisioner").and().doNotHaveSimpleName("PlatformQueries").and().resideOutsideOfPackage("..demo..").should()
 			.dependOnClassesThat()
 			.areAssignableTo(EntityManager.class).orShould().dependOnClassesThat()
 			.areAssignableTo(EntityManagerFactory.class).orShould().dependOnClassesThat()

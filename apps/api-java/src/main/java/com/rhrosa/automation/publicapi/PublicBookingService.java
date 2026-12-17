@@ -86,7 +86,7 @@ public class PublicBookingService {
 	 */
 	PublicTenant resolve(String slug) {
 		Tenant tenant = tenants.findBySlug(slug).orElseThrow(PublicBookingService::unavailable);
-		if (tenant.getBusinessType() != Tenant.BusinessType.PSYCHOLOGIST || tenant.getStatus() != Tenant.Status.ACTIVE) {
+		if (tenant.getStatus() != Tenant.Status.ACTIVE) {
 			throw unavailable();
 		}
 		boolean enabled = settings.findById(tenant.getId()).map(TenantSettings::isPublicBookingEnabled).orElse(false);

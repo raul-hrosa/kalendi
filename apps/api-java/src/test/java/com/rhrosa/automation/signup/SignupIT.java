@@ -156,18 +156,10 @@ class SignupIT extends PostgresIT {
 				+ "FROM subscriptions WHERE tenant_id = ?", tenantId);
 		assertThat(sub).containsEntry("status", "TRIAL").containsEntry("plan_key", "BASIC").containsEntry("far", true)
 				.containsEntry("near", true);
-		assertThat(jdbc.queryForList("SELECT module_key FROM tenant_modules WHERE tenant_id = ? ORDER BY sort_order",
-				String.class, tenantId)).containsExactly("scheduling");
 		assertThat(jdbc.queryForMap("SELECT name, duration_minutes, price FROM services WHERE tenant_id = ?", tenantId))
 				.containsEntry("name", "Sessão").containsEntry("duration_minutes", 50);
 		assertThat(jdbc.queryForObject("SELECT slot_interval_minutes FROM tenant_settings WHERE tenant_id = ?", Integer.class,
 				tenantId)).isEqualTo(60);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM faq_entries WHERE tenant_id = ?", Integer.class, tenantId))
-				.isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM channel_accounts WHERE tenant_id = ? AND channel_type = 'SIMULATOR'",
-				Integer.class, tenantId)).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT key FROM automation_flows WHERE tenant_id = ?", String.class, tenantId))
-				.isEqualTo("core_v1");
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action = 'auth.signup' AND tenant_id = ?",
 				Integer.class, tenantId)).isEqualTo(1);
 	}

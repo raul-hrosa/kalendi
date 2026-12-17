@@ -28,7 +28,6 @@ import com.rhrosa.automation.support.AuthFixtures;
 import com.rhrosa.automation.support.PostgresIT;
 import com.rhrosa.automation.support.PublicFixtures;
 import com.rhrosa.automation.support.PublicFixtures.Psychologist;
-import com.rhrosa.automation.tenant.Tenant;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,7 +56,7 @@ class PlatformMembersIT extends PostgresIT {
 		User op = auth.user();
 		auth.makePlatformAdmin(op);
 		operator = "Bearer " + tokens.sign(op.getId(), null).token();
-		company = fx.company(Tenant.BusinessType.CLINIC, false);
+		company = fx.company(false);
 	}
 
 	private MockHttpServletRequestBuilder as(String token, MockHttpServletRequestBuilder req) {
@@ -163,7 +162,7 @@ class PlatformMembersIT extends PostgresIT {
 
 	@Test
 	void anInviteOfAnotherCompanyCannotBeRevokedThroughThisOne() throws Exception {
-		Psychologist other = fx.company(Tenant.BusinessType.CLINIC, false);
+		Psychologist other = fx.company(false);
 		JsonNode link = json(mvc.perform(asOperator(post(BASE + "/tenants/" + other.tenantId() + "/invites")).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"x@teste.com\"}")).andExpect(status().isCreated()).andReturn());
 		mvc.perform(asOperator(delete(BASE + "/tenants/" + company.tenantId() + "/invites/" + link.get("id").asString()))).andExpect(status().isNotFound());
@@ -239,7 +238,7 @@ class PlatformMembersIT extends PostgresIT {
 	void auditFiltersByCompanyActionPrefixAndAuthor() throws Exception {
 		invite("a@teste.com", null);
 		invite("b@teste.com", null);
-		Psychologist other = fx.company(Tenant.BusinessType.CLINIC, false);
+		Psychologist other = fx.company(false);
 		mvc.perform(asOperator(post(BASE + "/tenants/" + other.tenantId() + "/invites")).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"c@teste.com\"}")).andExpect(status().isCreated());
 

@@ -44,9 +44,6 @@ public class Appointment extends AuditedEntity {
 	@JoinColumn(name = "service_id", nullable = false)
 	private ServiceOffering service;
 
-	@Column(name = "conversation_id")
-	private UUID conversationId;
-
 	@Column(name = "series_id")
 	private UUID seriesId;
 
@@ -115,7 +112,6 @@ public class Appointment extends AuditedEntity {
 	public UUID getTenantId() { return tenantId; }
 	public Contact getContact() { return contact; }
 	public ServiceOffering getService() { return service; }
-	public UUID getConversationId() { return conversationId; }
 	public UUID getSeriesId() { return seriesId; }
 	public AppointmentSource getSource() { return source; }
 	public Instant getScheduledAt() { return scheduledAt; }
@@ -133,7 +129,6 @@ public class Appointment extends AuditedEntity {
 	public void setPrice(BigDecimal price) { this.price = price; }
 
 	public void setStatus(AppointmentStatus status) { this.status = status; }
-	public void setConversationId(UUID conversationId) { this.conversationId = conversationId; }
 	public void setSeriesId(UUID seriesId) { this.seriesId = seriesId; }
 	public void setNotes(String notes) { this.notes = notes; }
 	public void setModality(AppointmentModality modality) { this.modality = modality; }

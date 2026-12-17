@@ -12,33 +12,20 @@ import com.rhrosa.automation.TestcontainersConfiguration;
  * entre classes de teste, então o container não pode morrer ao fim de cada classe.
  */
 @AutoConfigureMockMvc
-@SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET, PostgresIT.WHATSAPP_APP_SECRET_PROP,
-		PostgresIT.WHATSAPP_VERIFY_TOKEN_PROP, PostgresIT.WHATSAPP_ACCESS_TOKEN_PROP, PostgresIT.CHANNEL_SECRETS_KEY_PROP,
-		"demo.tenant-slugs=clinica-saude,studio-bella,demo-it",
+@SpringBootTest(properties = { PostgresIT.JWT_SECRET, "demo.tenant-slugs=helena-souza,demo-it",
 		"billing.asaas-api-key=test-asaas-key", "billing.webhook-token=test-asaas-webhook-token",
 		PostgresIT.MAIL_BCC_PROP })
 @Import({ TestcontainersConfiguration.class, RecordingMailer.Config.class })
 public abstract class PostgresIT {
 
 	public static final String JWT_SECRET = "app.jwt-secret=test-jwt-secret-0123456789abcdef-aaaa";
-	public static final String SIMULATOR_SECRET = "app.simulator-jwt-secret=test-simulator-secret-0123456789-bbb";
 
-	public static final String WHATSAPP_APP_SECRET = "test-whatsapp-app-secret";
-	public static final String WHATSAPP_VERIFY_TOKEN = "test-verify-token";
-	public static final String WHATSAPP_ACCESS_TOKEN = "test-env-token";
-	/** 32 bytes (0x01) em base64. */
-	public static final String CHANNEL_SECRETS_KEY = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
-	static final String WHATSAPP_APP_SECRET_PROP = "whatsapp.app-secret=" + WHATSAPP_APP_SECRET;
 	public static final String MAIL_BCC = "copia@visaopsi.test";
 	static final String MAIL_BCC_PROP = "mail.bcc=" + MAIL_BCC;
-	static final String WHATSAPP_VERIFY_TOKEN_PROP = "whatsapp.verify-token=" + WHATSAPP_VERIFY_TOKEN;
-	static final String WHATSAPP_ACCESS_TOKEN_PROP = "whatsapp.access-token=" + WHATSAPP_ACCESS_TOKEN;
-	static final String CHANNEL_SECRETS_KEY_PROP = "whatsapp.secrets-key=" + CHANNEL_SECRETS_KEY;
 
-	/** A Graph API simulada: um servidor local por JVM, o mesmo para todas as classes (o contexto é compartilhado). */
+	/** O Asaas simulado: um servidor local por JVM, o mesmo para todas as classes (o contexto é compartilhado). */
 	@org.springframework.test.context.DynamicPropertySource
-	static void graphApi(org.springframework.test.context.DynamicPropertyRegistry registry) {
-		registry.add("whatsapp.graph-url", GraphApiStub::url);
+	static void asaas(org.springframework.test.context.DynamicPropertyRegistry registry) {
 		registry.add("billing.asaas-base-url", AsaasStub::url);
 	}
 }

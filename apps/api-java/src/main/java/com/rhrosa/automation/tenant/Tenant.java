@@ -22,7 +22,8 @@ public class Tenant extends AuditedEntity {
 
 	public enum Status { ACTIVE, SUSPENDED, ARCHIVED }
 
-	public enum BusinessType { CLINIC, SALON, PSYCHOLOGIST, OTHER }
+	/** O produto atende só psicólogas; o tipo no banco ainda tem os outros valores, sem uso. */
+	public enum BusinessType { PSYCHOLOGIST }
 
 	@Id
 	@GeneratedValue
@@ -37,7 +38,7 @@ public class Tenant extends AuditedEntity {
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
 	@Column(name = "business_type", nullable = false, columnDefinition = "\"BusinessType\"")
-	private BusinessType businessType = BusinessType.OTHER;
+	private BusinessType businessType = BusinessType.PSYCHOLOGIST;
 
 	@Column(nullable = false)
 	private String timezone = "America/Sao_Paulo";

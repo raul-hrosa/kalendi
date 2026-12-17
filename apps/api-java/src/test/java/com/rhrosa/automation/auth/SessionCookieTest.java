@@ -14,8 +14,7 @@ import com.rhrosa.automation.config.AppProperties;
 class SessionCookieTest {
 
 	private static SessionCookie cookie(String nodeEnv) {
-		return new SessionCookie(new AppProperties(nodeEnv, URI.create("http://localhost:3000"), 0, "j".repeat(32),
-				"s".repeat(32), null, "db"));
+		return new SessionCookie(new AppProperties(nodeEnv, URI.create("http://localhost:3000"), 0, "j".repeat(32), null, "db"));
 	}
 
 	@Test

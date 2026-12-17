@@ -39,16 +39,11 @@ public class DevSeed {
 	static final int MIN_PLATFORM_ADMIN_PASSWORD = 12;
 	static final String OPERATOR_EMAIL = "operador@demo.local";
 
-	private record SeedTenant(String name, String slug, Tenant.BusinessType type, String adminName, String adminEmail) {
+	private record SeedTenant(String name, String slug, String adminName, String adminEmail) {
 	}
 
 	private static final List<SeedTenant> TENANTS = List.of(
-			new SeedTenant("Clínica Saúde", "clinica-saude", Tenant.BusinessType.CLINIC, "Administrador",
-					"admin@demo.local"),
-			new SeedTenant("Studio Bella", "studio-bella", Tenant.BusinessType.SALON, "Administradora Bella",
-					"admin@bella.local"),
-			new SeedTenant("Helena Souza Psicologia", "helena-souza", Tenant.BusinessType.PSYCHOLOGIST, "Helena Souza",
-					"helena@demo.local"));
+			new SeedTenant("Helena Souza Psicologia", "helena-souza", "Helena Souza", "helena@demo.local"));
 
 	private final UserRepository users;
 	private final TenantRepository tenants;
@@ -86,13 +81,11 @@ public class DevSeed {
 			if (existing == null) {
 				created.add(seed.slug());
 			}
-			// O psicólogo não tem conversas: o histórico dele é de sessões.
-			String history = seed.type() == Tenant.BusinessType.PSYCHOLOGIST ? "appointments" : "conversations";
-			int has = jdbc.sql("SELECT count(*) FROM " + history + " WHERE tenant_id = ?").param(tenantId)
+			int has = jdbc.sql("SELECT count(*) FROM appointments WHERE tenant_id = ?").param(tenantId)
 					.query(Integer.class).single();
 			if (has == 0) {
 				DemoResult result = demo.reset(tenantId);
-				LOG.info("{}: histórico de {} conversas e {} agendamentos", seed.name(), result.conversations(),
+				LOG.info("{}: {} pacientes e {} agendamentos de demonstração", seed.name(), result.contacts(),
 						result.appointments());
 			}
 		}
@@ -101,17 +94,15 @@ public class DevSeed {
 
 	private UUID createTenant(SeedTenant seed, UUID adminId, UUID operatorId) {
 		return transactions.execute(status -> {
-			UUID tenantId = provisioner.provision(seed.name(), seed.slug(), seed.type());
+			UUID tenantId = provisioner.provision(seed.name(), seed.slug());
 			Tenant tenant = tenants.findById(tenantId).orElseThrow();
 			for (UUID userId : List.of(adminId, operatorId)) {
 				memberships.save(new Membership(users.findById(userId).orElseThrow(), tenant, MembershipRole.ADMIN));
 			}
-			if (seed.type() == Tenant.BusinessType.PSYCHOLOGIST) {
-				// Demonstração com assinatura ativa: o painel abre sem faixa de teste nem modo somente leitura.
-				jdbc.sql("INSERT INTO subscriptions (tenant_id, status, plan_key, trial_ends_at, updated_at) "
-						+ "VALUES (?, 'ACTIVE', 'BASIC', now(), now())").param(tenantId).update();
-				users.markEmailVerified(adminId, Instant.now());
-			}
+			// Demonstração com assinatura ativa: o painel abre sem faixa de teste nem modo somente leitura.
+			jdbc.sql("INSERT INTO subscriptions (tenant_id, status, plan_key, trial_ends_at, updated_at) "
+					+ "VALUES (?, 'ACTIVE', 'BASIC', now(), now())").param(tenantId).update();
+			users.markEmailVerified(adminId, Instant.now());
 			return tenantId;
 		});
 	}

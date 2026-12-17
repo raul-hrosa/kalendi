@@ -80,7 +80,7 @@ class ContactsController {
 		return contacts.create(body);
 	}
 
-	@Operation(summary = "Detalhe do contato, com conversas e agendamentos")
+	@Operation(summary = "Detalhe do contato, com os agendamentos mais recentes")
 	@GetMapping("/{id}")
 	ContactDetail detail(@PathVariable String id) {
 		return contacts.detail(IdPath.parse(id));
@@ -99,8 +99,8 @@ class ContactsController {
 	}
 
 	@Operation(summary = "Apaga (anonimiza) o paciente (LGPD)",
-			description = "Só ADMIN. Irreversível: remove a identidade, cancela as sessões futuras e apaga conversas "
-					+ "e links de acesso. O financeiro é mantido. Exige {\"confirm\": true}.")
+			description = "Só ADMIN. Irreversível: remove a identidade, cancela as sessões futuras e apaga "
+					+ "os links de acesso. O financeiro é mantido. Exige {\"confirm\": true}.")
 	@PostMapping("/{id}/erase")
 	ContactErasure.Result erase(@PathVariable String id, @RequestBody JsonNode body,
 			@AuthenticationPrincipal AuthInfo auth) {

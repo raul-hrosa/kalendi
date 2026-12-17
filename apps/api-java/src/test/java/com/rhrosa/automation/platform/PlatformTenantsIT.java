@@ -25,7 +25,6 @@ import com.rhrosa.automation.support.AuthFixtures;
 import com.rhrosa.automation.support.PostgresIT;
 import com.rhrosa.automation.support.PublicFixtures;
 import com.rhrosa.automation.support.PublicFixtures.Psychologist;
-import com.rhrosa.automation.tenant.Tenant;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,7 +53,7 @@ class PlatformTenantsIT extends PostgresIT {
 		User op = auth.user();
 		auth.makePlatformAdmin(op);
 		operator = "Bearer " + tokens.sign(op.getId(), null).token();
-		company = fx.company(Tenant.BusinessType.CLINIC, false);
+		company = fx.company(false);
 	}
 
 	private MockHttpServletRequestBuilder op(MockHttpServletRequestBuilder req) {
@@ -87,43 +86,21 @@ class PlatformTenantsIT extends PostgresIT {
 		return "/tenants/" + company.tenantId();
 	}
 
-	// ───────────── modelos ─────────────
-
-	@Test
-	void templatesListTheThreeBusinessTypesWithDefaults() throws Exception {
-		JsonNode items = getOk("/templates").get("items");
-		List<String> types = new ArrayList<>();
-		items.forEach(t -> types.add(t.get("businessType").asString()));
-		assertThat(types).contains("CLINIC", "SALON", "PSYCHOLOGIST");
-		JsonNode clinic = null;
-		for (JsonNode t : items) {
-			if ("CLINIC".equals(t.get("businessType").asString())) {
-				clinic = t;
-			}
-		}
-		assertThat(clinic.get("label").asString()).isNotBlank();
-		assertThat(clinic.get("services").size()).isPositive();
-		assertThat(clinic.get("modules").toString()).contains("scheduling");
-		assertThat(clinic.get("messages").get("welcome").asString()).isNotBlank();
-		assertThat(clinic.get("businessHours").has("mon")).isTrue();
-	}
-
 	// ───────────── lista ─────────────
 
 	@Test
 	void listsCompaniesWithMetricsAndHidesArchivedByDefault() throws Exception {
-		Psychologist archived = fx.company(Tenant.BusinessType.SALON, false);
+		Psychologist archived = fx.company(false);
 		jdbc.update("UPDATE tenants SET status = 'ARCHIVED' WHERE id = ?", archived.tenantId());
 
 		JsonNode items = getOk("/tenants?search=" + company.slug()).get("items");
 		assertThat(items.size()).isEqualTo(1);
 		JsonNode item = items.get(0);
 		assertThat(item.get("id").asString()).isEqualTo(company.tenantId().toString());
-		assertThat(item.get("businessType").asString()).isEqualTo("CLINIC");
+		assertThat(item.get("businessType").asString()).isEqualTo("PSYCHOLOGIST");
 		assertThat(item.get("status").asString()).isEqualTo("ACTIVE");
-		assertThat(item.get("conversations30d").asInt()).isZero();
+		assertThat(item.get("appointments30d").asInt()).isZero();
 		assertThat(item.get("lastActivityAt").isNull()).isTrue();
-		assertThat(item.get("activeChannels").toString()).contains("SIMULATOR");
 
 		assertThat(getOk("/tenants?search=" + archived.slug()).get("items")).isEmpty();
 		assertThat(getOk("/tenants?search=" + archived.slug() + "&status=ALL").get("items").size()).isEqualTo(1);
@@ -141,18 +118,18 @@ class PlatformTenantsIT extends PostgresIT {
 	// ───────────── detalhe ─────────────
 
 	@Test
-	void detailShowsCountsChannelsSimulatorAndMetrics() throws Exception {
+	void detailShowsCountsAndThePublicBookingPath() throws Exception {
 		JsonNode d = getOk(id());
 		assertThat(d.get("slug").asString()).isEqualTo(company.slug());
 		assertThat(d.get("timezone").asString()).isEqualTo("America/Sao_Paulo");
-		assertThat(d.get("simulator").get("enabled").asBoolean()).isTrue();
-		assertThat(d.get("simulator").get("accessCodeRequired").asBoolean()).isFalse();
-		assertThat(d.get("simulator").get("path").asString()).isEqualTo("/simulator/" + company.slug());
+		assertThat(d.get("businessType").asString()).isEqualTo("PSYCHOLOGIST");
+		assertThat(d.get("publicBookingPath").asString()).isEqualTo("/agenda/" + company.slug());
 		assertThat(d.get("counts").get("members").asInt()).isEqualTo(1);
-		assertThat(d.get("counts").get("services").asInt()).isPositive();
-		assertThat(d.get("channels").get(0).get("channelType").asString()).isEqualTo("SIMULATOR");
-		assertThat(d.get("channels").get(0).get("displayPhone").isNull()).isTrue();
-		assertThat(d.has("metrics")).isTrue();
+		assertThat(d.get("counts").get("services").asInt()).isEqualTo(1);
+		assertThat(d.get("counts").get("contacts").asInt()).isZero();
+		assertThat(d.get("counts").get("appointments30d").asInt()).isZero();
+		assertThat(d.has("channels")).isFalse();
+		assertThat(d.has("simulator")).isFalse();
 		mvc.perform(op(get(BASE + "/tenants/" + UUID.randomUUID()))).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.error.message").value("Empresa não encontrado"));
 	}
@@ -179,19 +156,15 @@ class PlatformTenantsIT extends PostgresIT {
 	void anEmptyUpdateOrOnlyAReasonIsRefused() throws Exception {
 		assertThat(patchRaw(id(), "{}").getResponse().getStatus()).isEqualTo(400);
 		assertThat(patchRaw(id(), "{\"reason\":\"sem mudança\"}").getResponse().getStatus()).isEqualTo(400);
-		assertThat(patchRaw(id() + "/modules/faq", "{}").getResponse().getStatus()).isEqualTo(400);
 	}
 
 	@Test
-	void changingTheSlugMovesTheSimulatorChannelAndRefusesTakenOrReservedSlugs() throws Exception {
+	void changingTheSlugMovesThePublicLinkAndRefusesTakenOrReservedSlugs() throws Exception {
 		String newSlug = "novo-" + UUID.randomUUID().toString().substring(0, 8);
 		patchOk(id(), "{\"slug\":\"" + newSlug + "\"}");
-		assertThat(jdbc.queryForObject("SELECT external_id FROM channel_accounts WHERE tenant_id = ? AND channel_type = 'SIMULATOR'", String.class,
-				company.tenantId())).isEqualTo(newSlug);
-		mvc.perform(get("/api/v1/simulator/" + newSlug)).andExpect(status().isOk());
-		mvc.perform(get("/api/v1/simulator/" + company.slug())).andExpect(status().isNotFound());
+		assertThat(jdbc.queryForObject("SELECT slug FROM tenants WHERE id = ?", String.class, company.tenantId())).isEqualTo(newSlug);
 
-		Psychologist other = fx.company(Tenant.BusinessType.SALON, false);
+		Psychologist other = fx.company(false);
 		MvcResult taken = patchRaw(id(), "{\"slug\":\"" + other.slug() + "\"}");
 		assertThat(taken.getResponse().getStatus()).isEqualTo(409);
 		assertThat(json(taken).get("error").get("details").get(0).get("path").asString()).isEqualTo("slug");
@@ -200,97 +173,18 @@ class PlatformTenantsIT extends PostgresIT {
 	}
 
 	@Test
-	void statusChangesAreAuditedWithTheReasonAndSuspendedCompaniesLoseTheSimulator() throws Exception {
+	void statusChangesAreAuditedWithTheReasonAndSuspendedCompaniesLoseThePublicLink() throws Exception {
 		patchOk(id(), "{\"status\":\"SUSPENDED\",\"reason\":\"Inadimplência\"}");
 		assertThat(actions()).contains("tenant.suspended");
 		assertThat(jdbc.queryForObject("SELECT metadata->>'reason' FROM audit_logs WHERE tenant_id = ? AND action = 'tenant.suspended'", String.class,
 				company.tenantId())).isEqualTo("Inadimplência");
-		mvc.perform(get("/api/v1/simulator/" + company.slug())).andExpect(status().isNotFound());
+		jdbc.update("UPDATE tenant_settings SET public_booking_enabled = true WHERE tenant_id = ?", company.tenantId());
+		mvc.perform(get("/api/v1/public/psychologists/" + company.slug())).andExpect(status().isNotFound());
 
 		patchOk(id(), "{\"status\":\"ACTIVE\"}");
 		patchOk(id(), "{\"status\":\"ARCHIVED\"}");
 		assertThat(actions()).contains("tenant.reactivated", "tenant.archived");
 		assertThat(patchRaw(id(), "{\"status\":\"PAUSADA\"}").getResponse().getStatus()).isEqualTo(400);
 		assertThat(patchRaw(id(), "{\"nome\":\"x\"}").getResponse().getStatus()).isEqualTo(400);
-	}
-
-	// ───────────── canais ─────────────
-
-	@Test
-	void channelsShowTheSimulatorAndCanBeTurnedOffAndOn() throws Exception {
-		JsonNode c = getOk(id() + "/channels");
-		assertThat(c.get("simulator").get("enabled").asBoolean()).isTrue();
-		assertThat(c.get("whatsappSignupAvailable").asBoolean()).isFalse();
-		String channelId = c.get("accounts").get(0).get("id").asString();
-
-		JsonNode off = patchOk(id() + "/channels/" + channelId, "{\"active\":false}");
-		assertThat(off.get("accounts").get(0).get("active").asBoolean()).isFalse();
-		mvc.perform(get("/api/v1/simulator/" + company.slug())).andExpect(status().isNotFound());
-		patchOk(id() + "/channels/" + channelId, "{\"active\":false}");
-		patchOk(id() + "/channels/" + channelId, "{\"active\":true}");
-		assertThat(actions().stream().filter("channel.updated"::equals).count()).isEqualTo(2);
-		mvc.perform(get("/api/v1/simulator/" + company.slug())).andExpect(status().isOk());
-
-		mvc.perform(op(patch(BASE + id() + "/channels/" + UUID.randomUUID())).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
-				.andExpect(status().isNotFound()).andExpect(jsonPath("$.error.message").value("Canal não encontrado"));
-		assertThat(patchRaw(id() + "/channels/" + channelId, "{}").getResponse().getStatus()).isEqualTo(400);
-	}
-
-	@Test
-	void aChannelOfAnotherCompanyIsNotFoundThroughThisOne() throws Exception {
-		Psychologist other = fx.company(Tenant.BusinessType.SALON, false);
-		UUID otherChannel = jdbc.queryForObject("SELECT id FROM channel_accounts WHERE tenant_id = ?", UUID.class, other.tenantId());
-		assertThat(patchRaw(id() + "/channels/" + otherChannel, "{\"active\":false}").getResponse().getStatus()).isEqualTo(404);
-		assertThat(jdbc.queryForObject("SELECT active FROM channel_accounts WHERE id = ?", Boolean.class, otherChannel)).isTrue();
-	}
-
-	// ───────────── módulos ─────────────
-
-	@Test
-	void modulesListBothKnownModulesAndAcceptChanges() throws Exception {
-		JsonNode items = getOk(id() + "/modules").get("items");
-		assertThat(items.size()).isEqualTo(2);
-		JsonNode scheduling = null;
-		for (JsonNode m : items) {
-			if ("scheduling".equals(m.get("key").asString())) {
-				scheduling = m;
-			}
-		}
-		assertThat(scheduling.get("label").asString()).isEqualTo("Agendamento");
-		assertThat(scheduling.get("description").asString()).contains("Agendamento");
-		assertThat(scheduling.get("configured").asBoolean()).isTrue();
-
-		JsonNode after = patchOk(id() + "/modules/faq", "{\"enabled\":false,\"sortOrder\":5,\"config\":{\"k\":1}}");
-		JsonNode faq = null;
-		for (JsonNode m : after.get("items")) {
-			if ("faq".equals(m.get("key").asString())) {
-				faq = m;
-			}
-		}
-		assertThat(faq.get("enabled").asBoolean()).isFalse();
-		assertThat(faq.get("sortOrder").asInt()).isEqualTo(5);
-		assertThat(faq.get("config").get("k").asInt()).isEqualTo(1);
-		assertThat(after.get("items").get(1).get("key").asString()).isEqualTo("faq");
-		assertThat(actions()).contains("module.updated");
-
-		assertThat(patchRaw(id() + "/modules/nao-existe", "{\"enabled\":true}").getResponse().getStatus()).isEqualTo(404);
-		assertThat(patchRaw(id() + "/modules/faq", "{\"enabled\":\"sim\"}").getResponse().getStatus()).isEqualTo(400);
-	}
-
-	@Test
-	void anUnconfiguredModuleIsCreatedOnTheFirstChange() throws Exception {
-		jdbc.update("DELETE FROM tenant_modules WHERE tenant_id = ? AND module_key = 'faq'", company.tenantId());
-		JsonNode before = getOk(id() + "/modules").get("items");
-		JsonNode faq = null;
-		for (JsonNode m : before) {
-			if ("faq".equals(m.get("key").asString())) {
-				faq = m;
-			}
-		}
-		assertThat(faq.get("configured").asBoolean()).isFalse();
-		assertThat(faq.get("enabled").asBoolean()).isFalse();
-		patchOk(id() + "/modules/faq", "{\"enabled\":true}");
-		assertThat(jdbc.queryForObject("SELECT enabled FROM tenant_modules WHERE tenant_id = ? AND module_key = 'faq'", Boolean.class,
-				company.tenantId())).isTrue();
 	}
 }

@@ -19,8 +19,7 @@ import com.rhrosa.automation.support.PostgresIT;
  * Erros que escapam do MVC (ex.: o firewall rejeita o caminho) viram um "error dispatch" do container.
  * MockMvc não faz esse redirecionamento, então este teste usa um servidor de verdade.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { PostgresIT.JWT_SECRET,
-		PostgresIT.SIMULATOR_SECRET })
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { PostgresIT.JWT_SECRET })
 @Import(TestcontainersConfiguration.class)
 class ErrorDispatchIT {
 

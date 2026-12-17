@@ -68,7 +68,7 @@ class AuthIT extends PostgresIT {
 				.andExpect(jsonPath("$.user.email").value(user.getEmail()))
 				.andExpect(jsonPath("$.user.platformRole").doesNotExist())
 				.andExpect(jsonPath("$.activeTenant.tenantId").value(tenant.getId().toString()))
-				.andExpect(jsonPath("$.activeTenant.businessType").value("OTHER"))
+				.andExpect(jsonPath("$.activeTenant.businessType").value("PSYCHOLOGIST"))
 				.andExpect(jsonPath("$.activeTenant.role").value("ADMIN"))
 				.andExpect(jsonPath("$.memberships.length()").value(1))
 				.andExpect(jsonPath("$.expiresAt").value(org.hamcrest.Matchers.matchesPattern(

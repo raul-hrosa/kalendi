@@ -27,17 +27,8 @@ app:
   web-origin: ${WEB_ORIGIN:http://localhost:3000}
   trust-proxy-hops: ${TRUST_PROXY_HOPS:0}
   jwt-secret: ${JWT_SECRET:}
-  simulator-jwt-secret: ${SIMULATOR_JWT_SECRET:}
   docs-enabled: ${DOCS_ENABLED:}
   database-url: ${JAVA_DATABASE_URL:postgresql://rhrosa:rhrosa_dev@localhost:54329/rhrosa_java}
-
-whatsapp:
-  api-version: ${WHATSAPP_API_VERSION:v23.0}
-  graph-url: ${WHATSAPP_GRAPH_URL:https://graph.facebook.com}
-  app-secret: ${WHATSAPP_APP_SECRET:}
-  verify-token: ${WHATSAPP_VERIFY_TOKEN:}
-  access-token: ${WHATSAPP_ACCESS_TOKEN:}
-  secrets-key: ${CHANNEL_SECRETS_KEY:}
 
 logging:
   pattern:
@@ -71,7 +62,7 @@ billing:
   webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
 
 demo:
-  tenant-slugs: ${DEMO_TENANT_SLUGS:clinica-saude,studio-bella}
+  tenant-slugs: ${DEMO_TENANT_SLUGS:helena-souza}
 
 seed:
   enabled: ${SEED_ENABLED:false}
@@ -80,7 +71,3 @@ seed:
   platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
   platform-admin-name: ${PLATFORM_ADMIN_NAME:}
   platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}
-  whatsapp:
-    link: ${SEED_WHATSAPP_LINK:}
-    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
-    business-account-id: ${WHATSAPP_BUSINESS_ACCOUNT_ID:}

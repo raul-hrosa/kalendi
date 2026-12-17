@@ -27,7 +27,6 @@ import com.rhrosa.automation.auth.TokenService;
 import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.common.web.JsonFields;
-import com.rhrosa.automation.engine.ModuleKey;
 import com.rhrosa.automation.common.web.QueryParams;
 import com.rhrosa.automation.invites.InviteLink;
 import com.rhrosa.automation.settings.SettingsService;
@@ -52,28 +51,22 @@ class PlatformController {
 	private static final int AUDIT_DEFAULT_LIMIT = 50;
 	private static final int AUDIT_MAX_LIMIT = 100;
 
-	private static final java.util.regex.Pattern MONTH = java.util.regex.Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
-
 	private final PlatformOverviewService overviewService;
 	private final PlatformCreateService createService;
 	private final PlatformPlanService planService;
-	private final SettingsService settings;
 	private final PlatformTenantsService tenantsService;
-	private final PlatformConfigService config;
 	private final PlatformMembersService members;
 	private final PlatformAuditService audit;
 	private final AuthService auth;
 	private final SessionCookie cookie;
 
 	PlatformController(PlatformOverviewService overviewService, PlatformCreateService createService,
-			PlatformPlanService planService, SettingsService settings, PlatformTenantsService tenantsService, PlatformConfigService config,
+			PlatformPlanService planService, PlatformTenantsService tenantsService,
 			PlatformMembersService members, PlatformAuditService audit, AuthService auth, SessionCookie cookie) {
 		this.overviewService = overviewService;
 		this.createService = createService;
 		this.planService = planService;
-		this.settings = settings;
 		this.tenantsService = tenantsService;
-		this.config = config;
 		this.members = members;
 		this.audit = audit;
 		this.auth = auth;
@@ -85,16 +78,15 @@ class PlatformController {
 	}
 
 	@Operation(summary = "Visão geral da plataforma",
-			description = "Totais (empresas por status, conversas, mensagens e agendamentos), empresas que precisam de "
-					+ "atenção e mensagens do bot por conversa em cada empresa (spec 5.9).")
+			description = "Empresas por status, agendamentos dos últimos 30 dias e empresas que precisam de atenção.")
 	@GetMapping("/overview")
 	Map<String, Object> overview() {
 		return overviewService.overview(java.time.Instant.now());
 	}
 
-	@Operation(summary = "Cria a empresa a partir de um modelo de ramo",
-			description = "Usa o modelo (serviços, horários, vocabulário, FAQ, módulos, canal do simulador), com os "
-					+ "ajustes de `template`. Com `firstAdmin`, já devolve o link de convite. Slug em uso: 409.")
+	@Operation(summary = "Cria a empresa da psicóloga",
+			description = "Usa o modelo (sessão padrão e horários). Com `firstAdmin`, já devolve o link de convite. "
+					+ "Slug em uso: 409.")
 	@PostMapping("/tenants")
 	@ResponseStatus(HttpStatus.CREATED)
 	Map<String, Object> create(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo me,
@@ -102,46 +94,12 @@ class PlatformController {
 		return createService.create(PlatformInputs.createTenant(body), actor(me, request));
 	}
 
-	@Operation(summary = "Configurações da empresa")
-	@GetMapping("/tenants/{id}/settings")
-	SettingsView settings(@PathVariable String id) {
-		UUID tenantId = IdPath.parse(id);
-		tenantsService.detailExists(tenantId);
-		return settings.getFor(tenantId);
-	}
-
-	@Operation(summary = "Edita as configurações, incluindo vocabulário e simulador",
-			description = "`simulatorAccessCode`: texto define o código (Argon2); `null` remove.")
-	@PatchMapping("/tenants/{id}/settings")
-	SettingsView updateSettings(@PathVariable String id, @RequestBody JsonNode body,
-			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
-		UUID tenantId = IdPath.parse(id);
-		tenantsService.detailExists(tenantId);
-		return settings.updateFromConsole(tenantId, body, me.userId(), request.getRemoteAddr());
-	}
-
-	@Operation(summary = "Plano, preços e franquia (spec 3.19)")
+	@Operation(summary = "Plano, mensalidade e ciclo")
 	@PatchMapping("/tenants/{id}/plan")
 	Map<String, Object> updatePlan(@PathVariable String id, @RequestBody JsonNode body,
 			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
 		UUID tenantId = IdPath.parse(id);
 		return planService.update(tenantId, PlatformInputs.planChange(body), actor(me, request));
-	}
-
-	@Operation(summary = "Consumo do mês, franquia, excedente e valor a faturar",
-			description = "Padrão: mês atual no fuso da empresa.")
-	@GetMapping("/tenants/{id}/usage")
-	Map<String, Object> usage(@PathVariable String id, @RequestParam(required = false) String period) {
-		if (period != null && !MONTH.matcher(period).matches()) {
-			throw new FieldErrors().add("period", "Use o formato YYYY-MM").throwNow();
-		}
-		return planService.usage(IdPath.parse(id), period);
-	}
-
-	@Operation(summary = "Modelos de ramo (spec 16.5)")
-	@GetMapping("/templates")
-	Map<String, Object> templates() {
-		return tenantsService.templates();
 	}
 
 	@Operation(summary = "Empresas, com métricas de uso",
@@ -160,52 +118,19 @@ class PlatformController {
 		return tenantsService.list(search, status);
 	}
 
-	@Operation(summary = "Detalhes da empresa, métricas (30 dias) e canais")
+	@Operation(summary = "Detalhes da empresa e contagens")
 	@GetMapping("/tenants/{id}")
 	Map<String, Object> detail(@PathVariable String id) {
 		return tenantsService.detail(IdPath.parse(id));
 	}
 
 	@Operation(summary = "Nome, slug, fuso e status",
-			description = "Status: ACTIVE (reativar), SUSPENDED (suspender: bloqueia login e simulador) ou "
+			description = "Status: ACTIVE (reativar), SUSPENDED (suspender: bloqueia o login e o link público) ou "
 					+ "ARCHIVED (arquivar). `reason` vai para a auditoria.")
 	@PatchMapping("/tenants/{id}")
 	Map<String, Object> update(@PathVariable String id, @RequestBody JsonNode body,
 			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
 		return tenantsService.update(IdPath.parse(id), body, actor(me, request));
-	}
-
-	@Operation(summary = "Canais da empresa e estado do simulador")
-	@GetMapping("/tenants/{id}/channels")
-	Map<String, Object> channels(@PathVariable String id) {
-		return config.channels(IdPath.parse(id));
-	}
-
-	@Operation(summary = "Liga ou desliga um canal")
-	@PatchMapping("/tenants/{id}/channels/{channelId}")
-	Map<String, Object> updateChannel(@PathVariable String id, @PathVariable String channelId,
-			@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
-		FieldErrors errors = new FieldErrors();
-		PlatformInputs.rejectUnknown(body, java.util.Set.of("active"), errors);
-		errors.throwIfAny();
-		Boolean active = new JsonFields(body, errors).bool("active");
-		errors.throwIfAny();
-		return config.updateChannel(IdPath.parse(id), IdPath.parse(channelId), active, actor(me, request));
-	}
-
-	@Operation(summary = "Módulos e configuração")
-	@GetMapping("/tenants/{id}/modules")
-	Map<String, Object> modules(@PathVariable String id) {
-		return config.modules(IdPath.parse(id));
-	}
-
-	@Operation(summary = "Liga, desliga, reordena ou configura um módulo")
-	@PatchMapping("/tenants/{id}/modules/{key}")
-	Map<String, Object> updateModule(@PathVariable String id, @PathVariable String key, @RequestBody JsonNode body,
-			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
-		ModuleKey module = java.util.Arrays.stream(ModuleKey.values()).filter(k -> k.key().equals(key)).findFirst()
-				.orElseThrow(() -> IdPath.notFound("Módulo"));
-		return config.updateModule(IdPath.parse(id), module, PlatformInputs.moduleChange(body), actor(me, request));
 	}
 
 	@Operation(summary = "Usuários e convites (pendentes primeiro)")
@@ -244,14 +169,6 @@ class PlatformController {
 	InviteLink passwordReset(@PathVariable String id, @PathVariable String userId,
 			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
 		return members.passwordReset(IdPath.parse(id), IdPath.parse(userId), actor(me, request));
-	}
-
-	@Operation(summary = "Restaura os dados de demonstração",
-			description = "Apaga contatos, conversas, mensagens e agendamentos e recria o histórico.")
-	@PostMapping("/tenants/{id}/demo-reset")
-	Map<String, Object> demoReset(@PathVariable String id, @AuthenticationPrincipal AuthInfo me,
-			HttpServletRequest request) {
-		return tenantsService.demoReset(IdPath.parse(id), actor(me, request));
 	}
 
 	@Operation(summary = "Abre o painel da empresa em modo suporte (spec 16.4)",

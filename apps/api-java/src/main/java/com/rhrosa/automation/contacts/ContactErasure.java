@@ -15,20 +15,15 @@ import com.rhrosa.automation.audit.AuditEntry;
 import com.rhrosa.automation.audit.AuditService;
 import com.rhrosa.automation.auth.AuthInfo;
 import com.rhrosa.automation.auth.MembershipRole;
-import com.rhrosa.automation.automation.AutomationEventRepository;
-import com.rhrosa.automation.automation.AutomationExecutionRepository;
-import com.rhrosa.automation.automation.ConversationOutcomeRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.web.IdPath;
-import com.rhrosa.automation.conversations.ConversationRepository;
-import com.rhrosa.automation.conversations.MessageRepository;
 import com.rhrosa.automation.patientaccess.PatientAccessTokenRepository;
 import com.rhrosa.automation.series.AppointmentSeriesRepository;
 
 /**
  * Apagar o paciente (LGPD) sem apagar o financeiro: o cadastro vira "Paciente removido", as sessões futuras são
- * canceladas, o texto livre (anotações e motivos de cancelamento) some, e conversas e links de acesso são apagados.
+ * canceladas, o texto livre (anotações e motivos de cancelamento) some, e os links de acesso são apagados.
  * Valor, status e pagamento das sessões já feitas ficam como estão. É irreversível.
  */
 @Service
@@ -40,26 +35,14 @@ public class ContactErasure {
 	private final ContactRepository contacts;
 	private final AppointmentRepository appointments;
 	private final AppointmentSeriesRepository series;
-	private final ConversationRepository conversations;
-	private final MessageRepository messages;
-	private final AutomationExecutionRepository executions;
-	private final AutomationEventRepository events;
-	private final ConversationOutcomeRepository outcomes;
 	private final PatientAccessTokenRepository accessTokens;
 	private final AuditService audit;
 
 	ContactErasure(ContactRepository contacts, AppointmentRepository appointments,
-			AppointmentSeriesRepository series, ConversationRepository conversations, MessageRepository messages,
-			AutomationExecutionRepository executions, AutomationEventRepository events,
-			ConversationOutcomeRepository outcomes, PatientAccessTokenRepository accessTokens, AuditService audit) {
+			AppointmentSeriesRepository series, PatientAccessTokenRepository accessTokens, AuditService audit) {
 		this.contacts = contacts;
 		this.appointments = appointments;
 		this.series = series;
-		this.conversations = conversations;
-		this.messages = messages;
-		this.executions = executions;
-		this.events = events;
-		this.outcomes = outcomes;
 		this.accessTokens = accessTokens;
 		this.audit = audit;
 	}
@@ -77,19 +60,10 @@ public class ContactErasure {
 		Contact contact = contacts.findActiveById(id).orElseThrow(() -> IdPath.notFound("Contato"));
 		Instant now = Instant.now();
 		String email = contact.getEmail();
-		List<UUID> conversationIds = conversations.idsByContact(id);
 
 		appointments.scrubFreeText(id, now);
 		int cancelled = appointments.cancelFuture(id, now, AppointmentStatus.CANCELLED, ACTIVE, "Paciente removido");
 		series.findActiveByContacts(List.of(id)).forEach(s -> s.end(now));
-		if (!conversationIds.isEmpty()) {
-			// filhos antes das conversas: mensagens, eventos, resultados e execuções
-			messages.deleteByConversations(conversationIds);
-			events.deleteByConversations(conversationIds);
-			outcomes.deleteByConversations(conversationIds);
-			executions.deleteByConversations(conversationIds);
-			conversations.deleteByContact(id);
-		}
 		if (email != null) {
 			accessTokens.deleteByEmail(email);
 		}
@@ -97,8 +71,7 @@ public class ContactErasure {
 
 		// o evento guarda só contagens: nada que identifique o paciente
 		audit.record(AuditEntry.of("contact.erased", auth.userId(), auth.tenantId(), null)
-				.withMetadata(Map.of("contactId", id.toString(), "cancelledSessions", cancelled, "conversations",
-						conversationIds.size())));
+				.withMetadata(Map.of("contactId", id.toString(), "cancelledSessions", cancelled)));
 		return new Result(true, cancelled);
 	}
 }

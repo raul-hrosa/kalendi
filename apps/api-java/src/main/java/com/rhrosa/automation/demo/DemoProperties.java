@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("demo")
 public record DemoProperties(String tenantSlugs) {
 
-	public static final String DEFAULT_SLUGS = "clinica-saude,studio-bella";
+	public static final String DEFAULT_SLUGS = "helena-souza";
 
 	public DemoProperties {
 		tenantSlugs = tenantSlugs == null || tenantSlugs.isBlank() ? DEFAULT_SLUGS : tenantSlugs;

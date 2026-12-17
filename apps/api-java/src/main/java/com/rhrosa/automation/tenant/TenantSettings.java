@@ -41,23 +41,6 @@ public class TenantSettings {
 	@Column(name = "booking_horizon_days", nullable = false)
 	private int bookingHorizonDays = 14;
 
-	@Column(name = "inactivity_timeout_minutes", nullable = false)
-	private int inactivityTimeoutMinutes = 30;
-
-	@JdbcTypeCode(SqlTypes.JSON)
-	@Column(nullable = false, columnDefinition = "jsonb")
-	private Map<String, String> messages = Map.of();
-
-	@JdbcTypeCode(SqlTypes.JSON)
-	@Column(nullable = false, columnDefinition = "jsonb")
-	private Map<String, String> vocabulary = Map.of();
-
-	@Column(name = "simulator_enabled", nullable = false)
-	private boolean simulatorEnabled = true;
-
-	@Column(name = "simulator_access_code_hash")
-	private String simulatorAccessCodeHash;
-
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
 	@Column(name = "default_payment_rule", nullable = false, columnDefinition = "\"PaymentRule\"")
@@ -78,11 +61,6 @@ public class TenantSettings {
 	public int getSlotIntervalMinutes() { return slotIntervalMinutes; }
 	public int getMinLeadMinutes() { return minLeadMinutes; }
 	public int getBookingHorizonDays() { return bookingHorizonDays; }
-	public int getInactivityTimeoutMinutes() { return inactivityTimeoutMinutes; }
-	public Map<String, String> getMessages() { return messages; }
-	public Map<String, String> getVocabulary() { return vocabulary; }
-	public boolean isSimulatorEnabled() { return simulatorEnabled; }
-	public String getSimulatorAccessCodeHash() { return simulatorAccessCodeHash; }
 	public PaymentRule getDefaultPaymentRule() { return defaultPaymentRule; }
 	public boolean isPublicBookingEnabled() { return publicBookingEnabled; }
 	public Instant getUpdatedAt() { return updatedAt; }
@@ -91,11 +69,6 @@ public class TenantSettings {
 	public void setSlotIntervalMinutes(int v) { this.slotIntervalMinutes = v; }
 	public void setMinLeadMinutes(int v) { this.minLeadMinutes = v; }
 	public void setBookingHorizonDays(int v) { this.bookingHorizonDays = v; }
-	public void setInactivityTimeoutMinutes(int v) { this.inactivityTimeoutMinutes = v; }
-	public void setMessages(Map<String, String> messages) { this.messages = messages; }
 	public void setDefaultPaymentRule(PaymentRule v) { this.defaultPaymentRule = v; }
 	public void setPublicBookingEnabled(boolean v) { this.publicBookingEnabled = v; }
-	public void setVocabulary(Map<String, String> v) { this.vocabulary = v; }
-	public void setSimulatorEnabled(boolean v) { this.simulatorEnabled = v; }
-	public void setSimulatorAccessCodeHash(String v) { this.simulatorAccessCodeHash = v; }
 }

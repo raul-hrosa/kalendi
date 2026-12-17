@@ -28,7 +28,7 @@ class SettingsIT extends PostgresIT {
 	}
 
 	@Test
-	void returnsTenantSettingsWithDefaultMessagesApplied() throws Exception {
+	void returnsTheTenantSettings() throws Exception {
 		Session s = fx.sessionWithSettings();
 		mvc.perform(get("/api/v1/settings").header("Authorization", s.bearer())).andExpect(status().isOk())
 				.andExpect(jsonPath("$.tenant.id").value(s.tenant().getId().toString()))
@@ -38,13 +38,9 @@ class SettingsIT extends PostgresIT {
 				.andExpect(jsonPath("$.businessHours.sat.length()").value(0))
 				.andExpect(jsonPath("$.slotIntervalMinutes").value(30)).andExpect(jsonPath("$.minLeadMinutes").value(120))
 				.andExpect(jsonPath("$.bookingHorizonDays").value(14))
-				.andExpect(jsonPath("$.inactivityTimeoutMinutes").value(30))
-				.andExpect(jsonPath("$.messages.welcome").value("Olá! Seja bem-vindo à {tenantName}. Como posso ajudar?"))
 				.andExpect(jsonPath("$.defaultPaymentRule").value("PAY_LATER"))
 				.andExpect(jsonPath("$.publicBookingEnabled").value(false))
-				.andExpect(jsonPath("$.vocabulary.appointment").value("consulta"))
-				.andExpect(jsonPath("$.simulatorEnabled").value(true))
-				.andExpect(jsonPath("$.simulatorAccessCodeRequired").value(false))
+				.andExpect(jsonPath("$.messages").doesNotExist()).andExpect(jsonPath("$.simulatorEnabled").doesNotExist())
 				.andExpect(jsonPath("$.updatedAt").value(org.hamcrest.Matchers
 						.matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z")));
 	}
@@ -52,14 +48,13 @@ class SettingsIT extends PostgresIT {
 	@Test
 	void updatesNameAgendaParametersAndPublicBooking() throws Exception {
 		Session s = fx.sessionWithSettings();
-		update(s, "{\"name\":\"  Clínica Nova  \",\"slotIntervalMinutes\":60,\"minLeadMinutes\":0,"
+		update(s, "{\"name\":\"  Psi Nova  \",\"slotIntervalMinutes\":60,\"minLeadMinutes\":0,"
 				+ "\"bookingHorizonDays\":30,\"defaultPaymentRule\":\"PAY_AT_SESSION\",\"publicBookingEnabled\":true}")
-				.andExpect(status().isOk()).andExpect(jsonPath("$.tenant.name").value("Clínica Nova"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.tenant.name").value("Psi Nova"))
 				.andExpect(jsonPath("$.slotIntervalMinutes").value(60)).andExpect(jsonPath("$.minLeadMinutes").value(0))
 				.andExpect(jsonPath("$.bookingHorizonDays").value(30))
 				.andExpect(jsonPath("$.defaultPaymentRule").value("PAY_AT_SESSION"))
-				.andExpect(jsonPath("$.publicBookingEnabled").value(true))
-				.andExpect(jsonPath("$.inactivityTimeoutMinutes").value(30));
+				.andExpect(jsonPath("$.publicBookingEnabled").value(true));
 		org.assertj.core.api.Assertions.assertThat(fx.auditCount("settings.updated", s.user().getId())).isEqualTo(1);
 	}
 
@@ -84,19 +79,6 @@ class SettingsIT extends PostgresIT {
 		update(s, "{\"businessHours\":" + badFormat + "}").andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.error.details[0].message").value("Use o formato HH:MM"));
 		update(s, "{\"businessHours\":{\"mon\":[]}}").andExpect(status().isBadRequest());
-	}
-
-	@Test
-	void messagesAreMergedAndOnlyTheSentOnesChange() throws Exception {
-		Session s = fx.sessionWithSettings();
-		update(s, "{\"messages\":{\"welcome\":\"Oi, {tenantName}!\"}}").andExpect(status().isOk())
-				.andExpect(jsonPath("$.messages.welcome").value("Oi, {tenantName}!"))
-				.andExpect(jsonPath("$.messages.handoff").value("Certo! Um atendente vai falar com você em breve."));
-		update(s, "{\"messages\":{\"handoff\":\"Já te chamo.\"}}").andExpect(status().isOk())
-				.andExpect(jsonPath("$.messages.welcome").value("Oi, {tenantName}!"))
-				.andExpect(jsonPath("$.messages.handoff").value("Já te chamo."));
-		update(s, "{\"messages\":{\"welcome\":\"\"}}").andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.details[0].path").value("messages.welcome"));
 	}
 
 	@Test

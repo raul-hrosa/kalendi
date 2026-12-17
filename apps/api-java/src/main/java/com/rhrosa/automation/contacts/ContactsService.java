@@ -33,7 +33,6 @@ import com.rhrosa.automation.common.validation.PersonNames;
 import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.common.web.Like;
 import com.rhrosa.automation.common.web.JsonFields;
-import com.rhrosa.automation.conversations.ConversationRepository;
 import com.rhrosa.automation.series.AppointmentSeries;
 import com.rhrosa.automation.series.AppointmentSeriesRepository;
 import com.rhrosa.automation.tenant.PaymentRule;
@@ -56,15 +55,13 @@ public class ContactsService {
 
 	private final ContactRepository contacts;
 	private final AppointmentRepository appointments;
-	private final ConversationRepository conversations;
 	private final AppointmentSeriesRepository series;
 	private final AuditService audit;
 
 	ContactsService(ContactRepository contacts, AppointmentRepository appointments,
-			ConversationRepository conversations, AppointmentSeriesRepository series, AuditService audit) {
+			AppointmentSeriesRepository series, AuditService audit) {
 		this.contacts = contacts;
 		this.appointments = appointments;
-		this.conversations = conversations;
 		this.series = series;
 		this.audit = audit;
 	}
@@ -112,8 +109,7 @@ public class ContactsService {
 	@Transactional(readOnly = true)
 	public ContactDetail detail(UUID id) {
 		Contact c = active(id);
-		return ContactDetail.of(ContactView.of(c), conversations.findTop20ByContactIdOrderByLastMessageAtDesc(id),
-				appointments.findRecentByContact(id, PageRequest.ofSize(20)));
+		return ContactDetail.of(ContactView.of(c), appointments.findRecentByContact(id, PageRequest.ofSize(20)));
 	}
 
 	@Transactional
@@ -174,24 +170,21 @@ public class ContactsService {
 		return contacts.findActiveById(id).orElseThrow(() -> IdPath.notFound("Contato"));
 	}
 
-	/** Próxima sessão, realizadas, valor a receber, série ativa e conversas de uma página, em 3 consultas. */
+	/** Próxima sessão, realizadas, valor a receber e série ativa de uma página, em 2 consultas. */
 	private Summaries summaries(List<UUID> ids) {
 		if (ids.isEmpty()) {
-			return new Summaries(Map.of(), Map.of(), Map.of());
+			return new Summaries(Map.of(), Map.of());
 		}
 		Map<UUID, ContactStats> stats = new HashMap<>();
 		appointments.statsFor(ids, Instant.now(), AppointmentStatus.COMPLETED, AppointmentStatus.CONFIRMED)
 				.forEach(s -> stats.put(s.contactId(), s));
-		Map<UUID, Long> chats = new HashMap<>();
-		conversations.countByContact(ids).forEach(c -> chats.put(c.getContactId(), c.getTotal()));
 		Map<UUID, AppointmentSeries> latest = new HashMap<>();
 		// a mais recente primeiro: vale a primeira de cada paciente
 		series.findActiveByContacts(ids).forEach(s -> latest.putIfAbsent(s.getContactId(), s));
-		return new Summaries(stats, chats, latest);
+		return new Summaries(stats, latest);
 	}
 
-	private record Summaries(Map<UUID, ContactStats> stats, Map<UUID, Long> conversations,
-			Map<UUID, AppointmentSeries> series) {
+	private record Summaries(Map<UUID, ContactStats> stats, Map<UUID, AppointmentSeries> series) {
 
 		ContactListItem item(ContactView c) {
 			ContactStats s = stats.get(c.id());
@@ -199,7 +192,7 @@ public class ContactsService {
 			String label = latest == null ? null
 					: "%s, %s · %s".formatted(WEEKDAYS[latest.getWeekday() - 1], latest.getStartTime(),
 							latest.getModality().name().equals("ONLINE") ? "online" : "presencial");
-			return ContactListItem.of(c, conversations.getOrDefault(c.id(), 0L), s == null ? 0 : s.appointments(),
+			return ContactListItem.of(c, s == null ? 0 : s.appointments(),
 					s == null ? null : Iso.format(s.nextSession()), s == null ? 0 : s.completed(),
 					s == null ? ContactListItem.Receivable.NONE
 							: new ContactListItem.Receivable(s.receivableCents(), s.unpaidCount()),

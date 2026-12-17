@@ -20,16 +20,15 @@ class AppPropertiesBindingTest {
 
 	@Test
 	void startupFailsListingEverySecretProblem() {
-		runner.withPropertyValues("app.jwt-secret=", "app.simulator-jwt-secret=curto").run(ctx -> {
+		runner.withPropertyValues("app.jwt-secret=curto", "app.node-env=staging").run(ctx -> {
 			assertThat(ctx).hasFailed();
 			assertThat(ctx.getStartupFailure()).hasStackTraceContaining("JWT_SECRET")
-					.hasStackTraceContaining("SIMULATOR_JWT_SECRET");
+					.hasStackTraceContaining("NODE_ENV");
 		});
 	}
 
 	@Test
 	void startsWithValidSecrets() {
-		runner.withPropertyValues("app.jwt-secret=" + "a".repeat(32), "app.simulator-jwt-secret=" + "b".repeat(32))
-				.run(ctx -> assertThat(ctx).hasNotFailed());
+		runner.withPropertyValues("app.jwt-secret=" + "a".repeat(32)).run(ctx -> assertThat(ctx).hasNotFailed());
 	}
 }

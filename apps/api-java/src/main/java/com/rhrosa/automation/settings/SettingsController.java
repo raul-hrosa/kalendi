@@ -31,8 +31,8 @@ class SettingsController {
 		return settings.get();
 	}
 
-	@Operation(summary = "Atualiza nome, horários, parâmetros da agenda e textos do bot",
-			description = "Parcial; `messages` muda só os textos enviados. Registrado na auditoria.")
+	@Operation(summary = "Atualiza nome, horários e parâmetros da agenda",
+			description = "Parcial. Registrado na auditoria.")
 	@PatchMapping
 	SettingsView update(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth,
 			HttpServletRequest request) {

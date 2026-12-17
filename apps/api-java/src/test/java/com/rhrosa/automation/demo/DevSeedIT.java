@@ -33,22 +33,20 @@ class DevSeedIT extends PostgresIT {
 	}
 
 	@Test
-	void seedsTheTeamAndThreeCompaniesOnceAndKeepsThemOnTheSecondRun() {
+	void seedsTheTeamAndThePsychologistOnceAndKeepsThemOnTheSecondRun() {
 		var created = seed.seed("senha-demo-123", "senha-equipe-123");
-		assertThat(created).containsExactly("clinica-saude", "studio-bella", "helena-souza");
+		assertThat(created).containsExactly("helena-souza");
 
 		// equipe RHROSA: administradora da plataforma e membro ADMIN de cada empresa
 		assertThat(jdbc.queryForObject("SELECT platform_role::text FROM users WHERE email = 'operador@demo.local'",
 				String.class)).isEqualTo("ADMIN");
 		assertThat(count("SELECT count(*) FROM tenant_memberships m JOIN users u ON u.id = m.user_id "
-				+ "WHERE u.email = 'operador@demo.local' AND m.role = 'ADMIN'")).isGreaterThanOrEqualTo(3);
+				+ "WHERE u.email = 'operador@demo.local' AND m.role = 'ADMIN'")).isGreaterThanOrEqualTo(1);
 		// o admin de cada empresa entra com a senha do seed
-		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE email = 'admin@demo.local'", String.class);
+		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE email = 'helena@demo.local'", String.class);
 		assertThat(encoder.matches("senha-demo-123", hash)).isTrue();
 
-		// histórico: conversas na clínica, sessões na psicóloga
-		assertThat(count("SELECT count(*) FROM conversations WHERE tenant_id = ?", tenant("clinica-saude"))).isEqualTo(25);
-		assertThat(count("SELECT count(*) FROM conversations WHERE tenant_id = ?", tenant("studio-bella"))).isEqualTo(10);
+		// histórico: pacientes, séries e sessões da psicóloga
 		assertThat(count("SELECT count(*) FROM appointments WHERE tenant_id = ?", tenant("helena-souza"))).isEqualTo(48);
 
 		// a psicóloga da demonstração abre com assinatura ativa e e-mail verificado
@@ -57,11 +55,10 @@ class DevSeedIT extends PostgresIT {
 		assertThat(count("SELECT count(*) FROM users WHERE email = 'helena@demo.local' AND email_verified_at IS NOT NULL"))
 				.isEqualTo(1);
 
-		int contacts = count("SELECT count(*) FROM contacts WHERE tenant_id = ?", tenant("clinica-saude"));
+		int contacts = count("SELECT count(*) FROM contacts WHERE tenant_id = ?", tenant("helena-souza"));
 		assertThat(seed.seed("senha-demo-123", "senha-equipe-123")).isEmpty();
-		assertThat(count("SELECT count(*) FROM tenants WHERE slug IN ('clinica-saude','studio-bella','helena-souza')"))
-				.isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM contacts WHERE tenant_id = ?", tenant("clinica-saude"))).isEqualTo(contacts);
+		assertThat(count("SELECT count(*) FROM tenants WHERE slug = 'helena-souza'")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM contacts WHERE tenant_id = ?", tenant("helena-souza"))).isEqualTo(contacts);
 	}
 
 	@Test
@@ -99,8 +96,7 @@ class DevSeedIT extends PostgresIT {
 	// ---- o que o ambiente pede (sem subir o Spring) ----
 
 	private static AppProperties app(String nodeEnv) {
-		return new AppProperties(nodeEnv, URI.create("http://localhost:3000"), 0, "a".repeat(32), "b".repeat(32), null,
-				"postgresql://x");
+		return new AppProperties(nodeEnv, URI.create("http://localhost:3000"), 0, "a".repeat(32), null, "postgresql://x");
 	}
 
 	@Test
