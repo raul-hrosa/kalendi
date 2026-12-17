@@ -112,3 +112,23 @@ migration nova.
 - Espaço: `docker system prune -f` de vez em quando limpa imagens antigas.
 - Webhook do Asaas: use `https://api.visaopsi.com.br/api/v1/...`.
 - Não publique a porta do Postgres. Ele só existe na rede interna do Docker, e o Docker ignora o `ufw` para portas publicadas.
+
+## Servidor pequeno (1 GB de RAM): enviar a imagem já compilada
+
+Compilar o Java num Droplet de 1 GB não é viável. Compile no seu computador e envie a imagem:
+
+```bash
+docker build -t visaopsi-api:prod apps/api-java
+docker save visaopsi-api:prod | gzip -1 | ssh root@IP_DO_SERVIDOR 'gunzip | docker load'
+scp deploy/docker-compose.yml deploy/Caddyfile root@IP_DO_SERVIDOR:/opt/visaopsi/deploy/
+ssh root@IP_DO_SERVIDOR 'cd /opt/visaopsi/deploy && docker compose up -d --no-build'
+```
+
+No `.env` do servidor, limite a memória da JVM para sobrar espaço ao Postgres (a API leva cerca de
+1 minuto para subir nessa máquina):
+
+```
+JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=45 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+```
+
+Mantenha pelo menos 2 GB de swap. Com 2 GB de RAM ou mais, nada disso é necessário.

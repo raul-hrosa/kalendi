@@ -17,6 +17,9 @@ services:
       retries: 20
 
   api:
+    # `image` permite enviar a imagem já compilada (docker save | docker load) a um servidor pequeno,
+    # sem compilar o Java lá; `build` continua valendo para quem prefere compilar no próprio servidor.
+    image: visaopsi-api:prod
     build: ../apps/api-java
     restart: unless-stopped
     depends_on:
