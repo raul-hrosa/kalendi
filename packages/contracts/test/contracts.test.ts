@@ -14,6 +14,8 @@ import {
   sanitizeNameInput,
   signupRequestSchema,
   publicBookingRequestSchema,
+  changePartnerStatusRequestSchema,
+  partnerApplicationListSchema,
 } from '../src/index.js';
 
 describe('businessHoursSchema', () => {
@@ -311,5 +313,38 @@ describe('billingSchema', () => {
     };
     expect(billingSchema.safeParse(view).success).toBe(true);
     expect(billingSchema.safeParse({ ...view, items: undefined }).success).toBe(false);
+  });
+});
+
+describe('pedidos de parceria', () => {
+  const item = {
+    id: '3f2b7c1e-8a4d-4e6f-9b1a-2c5d7e8f9a0b',
+    name: 'Ana Souza',
+    email: 'ana@exemplo.com',
+    phone: '11999990001',
+    crp: '06/123456',
+    experience: '2-a-5',
+    format: 'online',
+    challenge: null,
+    source: 'landing',
+    status: 'NEW',
+    createdAt: '2026-12-17T20:00:00.000Z',
+  };
+
+  it('a lista traz os pedidos e a contagem por situação', () => {
+    const list = { items: [item], counts: { NEW: 1, CONTACTED: 0, APPROVED: 0, REJECTED: 0 } };
+    expect(partnerApplicationListSchema.safeParse(list).success).toBe(true);
+    expect(
+      partnerApplicationListSchema.safeParse({ ...list, items: [{ ...item, status: 'X' }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('a mudança de situação aceita só as quatro situações e nenhum campo a mais', () => {
+    expect(changePartnerStatusRequestSchema.safeParse({ status: 'CONTACTED' }).success).toBe(true);
+    expect(changePartnerStatusRequestSchema.safeParse({ status: 'OUTRA' }).success).toBe(false);
+    expect(changePartnerStatusRequestSchema.safeParse({ status: 'NEW', extra: 1 }).success).toBe(
+      false,
+    );
   });
 });

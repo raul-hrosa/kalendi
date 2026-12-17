@@ -460,6 +460,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tenant.plan_updated': 'Alterou plano',
   'subscription.courtesy_granted': 'Concedeu cortesia',
   'subscription.changed': 'Trocou plano ou complementos da assinatura',
+  'partner_application.status_changed': 'Mudou a situação de um pedido de parceria',
   'catalog.plan_created': 'Criou plano',
   'catalog.plan_updated': 'Alterou plano do catálogo',
   'catalog.addon_created': 'Criou complemento',
@@ -474,3 +475,33 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'support.session_started': 'Abriu sessão de suporte',
   'support.session_ended': 'Encerrou sessão de suporte',
 };
+
+/** Pedidos de parceria vindos da landing page (programa de psicólogos parceiros do piloto). */
+export const PARTNER_STATUSES = ['NEW', 'CONTACTED', 'APPROVED', 'REJECTED'] as const;
+export const partnerStatusSchema = z.enum(PARTNER_STATUSES);
+export type PartnerStatus = z.infer<typeof partnerStatusSchema>;
+
+export const partnerApplicationSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string(),
+  /** Só dígitos, com DDD. */
+  phone: z.string(),
+  crp: z.string(),
+  experience: z.string(),
+  format: z.string(),
+  challenge: z.string().nullable(),
+  source: z.string(),
+  status: partnerStatusSchema,
+  createdAt: z.string(),
+});
+export type PartnerApplication = z.infer<typeof partnerApplicationSchema>;
+
+export const partnerApplicationListSchema = z.object({
+  items: z.array(partnerApplicationSchema),
+  counts: z.record(partnerStatusSchema, z.number().int().nonnegative()),
+});
+export type PartnerApplicationList = z.infer<typeof partnerApplicationListSchema>;
+
+export const changePartnerStatusRequestSchema = z.object({ status: partnerStatusSchema }).strict();
+export type ChangePartnerStatusRequest = z.infer<typeof changePartnerStatusRequestSchema>;

@@ -16,6 +16,7 @@ const NAV = [
   { href: '/platform', label: 'Visão geral', exact: true },
   { href: '/platform/empresas', label: 'Empresas' },
   { href: '/platform/planos', label: 'Planos' },
+  { href: '/platform/parceiros', label: 'Parceiros' },
   { href: '/platform/auditoria', label: 'Auditoria' },
 ];
 

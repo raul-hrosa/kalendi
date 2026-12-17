@@ -26,7 +26,7 @@ class MigrationsIT extends PostgresIT {
 	@Test
 	void appliesAllMigrations() {
 		Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-		assertThat(applied).isEqualTo(20);
+		assertThat(applied).isEqualTo(21);
 	}
 
 	@Test
@@ -36,7 +36,7 @@ class MigrationsIT extends PostgresIT {
 						+ "and table_name <> 'flyway_schema_history'",
 				String.class);
 		assertThat(tables).contains("tenants", "contacts", "appointments", "messages", "audit_logs", "faq_entries", "rate_limits");
-		assertThat(tables).hasSize(33);
+		assertThat(tables).hasSize(34);
 	}
 
 	@Test

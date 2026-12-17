@@ -11,13 +11,18 @@ import { Button, Card, CopyField, Field, Input, Notice, Select } from './ui';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Formulário "Nova empresa": cria a psicóloga com o modelo padrão e o link de convite da administradora. */
-export function NewTenantWizard() {
-  const [name, setName] = useState('');
+/** `initial` pré-preenche o formulário (vem de um pedido de parceria). */
+export function NewTenantWizard({
+  initial,
+}: {
+  initial?: { name?: string; adminName?: string; adminEmail?: string };
+}) {
+  const [name, setName] = useState(initial?.name ?? '');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [timezone, setTimezone] = useState<string>('America/Sao_Paulo');
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
+  const [adminName, setAdminName] = useState(initial?.adminName ?? '');
+  const [adminEmail, setAdminEmail] = useState(initial?.adminEmail ?? '');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);

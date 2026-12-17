@@ -34,6 +34,46 @@ public final class MailTemplates {
 				.withNote("Se precisar de ajuda, é só responder esta mensagem."));
 	}
 
+	/** Aviso ao operador de um pedido de parceria da landing. Vai só para ele; a candidata não recebe nada. */
+	public static MailMessage partnerApplication(String to, String name, String email, String phone, String crp,
+			String experience, String format, String challenge, String consoleLink) {
+		return mail(to, "Novo pedido de parceria: " + name,
+				EmailContent.of("Novo pedido de parceria", "Chegou um pedido pelo formulário da landing page.",
+						"Nome: " + name, "E-mail: " + email, "WhatsApp: " + formatPhone(phone), "CRP: " + crp,
+						"Tempo de atuação: " + experienceLabel(experience), "Como atende: " + formatLabel(format),
+						"Principal dificuldade: " + (challenge == null ? "(não informada)" : challenge))
+						.withCta("Ver no console", consoleLink)
+						.withNote("Marque o pedido como contatado, aprovado ou recusado no console."));
+	}
+
+	private static String formatPhone(String digits) {
+		if (digits.length() == 11) {
+			return "(" + digits.substring(0, 2) + ") " + digits.substring(2, 7) + "-" + digits.substring(7);
+		}
+		if (digits.length() == 10) {
+			return "(" + digits.substring(0, 2) + ") " + digits.substring(2, 6) + "-" + digits.substring(6);
+		}
+		return digits;
+	}
+
+	private static String experienceLabel(String code) {
+		return switch (code) {
+			case "ate-2" -> "Até 2 anos";
+			case "2-a-5" -> "De 2 a 5 anos";
+			case "mais-de-5" -> "Mais de 5 anos";
+			default -> code;
+		};
+	}
+
+	private static String formatLabel(String code) {
+		return switch (code) {
+			case "online" -> "Online";
+			case "presencial" -> "Presencial";
+			case "online-e-presencial" -> "Online e presencial";
+			default -> code;
+		};
+	}
+
 	public static MailMessage passwordReset(String to, String link) {
 		return mail(to, "Redefinir a sua senha", EmailContent.of("Redefinir a sua senha",
 				"Recebemos um pedido para escolher uma senha nova na sua conta.")

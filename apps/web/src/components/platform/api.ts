@@ -11,6 +11,9 @@ import type {
   CreateTenantRequest,
   CreateTenantResponse,
   GrantCourtesyRequest,
+  PartnerApplication,
+  PartnerApplicationList,
+  PartnerStatus,
   SubscriptionEventView,
   InviteLink,
   LoginRequest,
@@ -127,6 +130,13 @@ export const platformApi = {
     call<TenantPlanView>(tenantPath(id, '/plan'), json('PATCH', body)),
   subscriptionHistory: (id: string) =>
     call<SubscriptionEventView[]>(tenantPath(id, '/subscription-history')),
+  partners: (status?: PartnerStatus) =>
+    call<PartnerApplicationList>(`/platform/partner-applications${query({ status })}`),
+  setPartnerStatus: (id: string, status: PartnerStatus) =>
+    call<PartnerApplication>(
+      `/platform/partner-applications/${encodeURIComponent(id)}`,
+      json('PATCH', { status }),
+    ),
   grantCourtesy: (id: string, body: GrantCourtesyRequest) =>
     call<TenantSubscriptionView>(tenantPath(id, '/courtesy'), json('POST', body)),
 

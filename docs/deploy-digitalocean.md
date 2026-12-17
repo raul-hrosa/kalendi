@@ -56,6 +56,7 @@ Preencha, gerando cada segredo no próprio servidor:
 | `WEB_ORIGIN` | `https://app.visaopsi.com.br` |
 | `PLATFORM_ADMIN_*` | e-mail, nome e senha do primeiro administrador da plataforma |
 | `RESEND_API_KEY`, `MAIL_FROM` | chave do Resend e remetente (o domínio precisa estar verificado lá) |
+| `PARTNER_NOTIFY_EMAIL` | quem recebe o aviso de novo pedido de parceria da landing (opcional; sem ela vai para `PLATFORM_ADMIN_EMAIL`) |
 | `ASAAS_*` | só quando for ligar a cobrança |
 
 A API **não sobe** com segredo fraco ou igual entre si, e isso é proposital.

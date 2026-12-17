@@ -69,3 +69,6 @@ seed:
   platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
   platform-admin-name: ${PLATFORM_ADMIN_NAME:}
   platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}
+
+partners:
+  notify-email: ${PARTNER_NOTIFY_EMAIL:}
