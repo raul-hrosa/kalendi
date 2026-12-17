@@ -172,8 +172,14 @@ class PlatformTenantsIT extends PostgresIT {
 	@Test
 	void anUpdateThatChangesNothingDoesNotAudit() throws Exception {
 		patchOk(id(), "{\"name\":\"" + company.name() + "\"}");
-		patchOk(id(), "{}");
 		assertThat(actions()).doesNotContain("tenant.updated");
+	}
+
+	@Test
+	void anEmptyUpdateOrOnlyAReasonIsRefused() throws Exception {
+		assertThat(patchRaw(id(), "{}").getResponse().getStatus()).isEqualTo(400);
+		assertThat(patchRaw(id(), "{\"reason\":\"sem mudança\"}").getResponse().getStatus()).isEqualTo(400);
+		assertThat(patchRaw(id() + "/modules/faq", "{}").getResponse().getStatus()).isEqualTo(400);
 	}
 
 	@Test

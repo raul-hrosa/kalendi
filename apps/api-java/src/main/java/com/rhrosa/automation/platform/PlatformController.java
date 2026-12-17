@@ -30,6 +30,8 @@ import com.rhrosa.automation.common.web.JsonFields;
 import com.rhrosa.automation.engine.ModuleKey;
 import com.rhrosa.automation.common.web.QueryParams;
 import com.rhrosa.automation.invites.InviteLink;
+import com.rhrosa.automation.settings.SettingsService;
+import com.rhrosa.automation.settings.SettingsView;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,6 +52,12 @@ class PlatformController {
 	private static final int AUDIT_DEFAULT_LIMIT = 50;
 	private static final int AUDIT_MAX_LIMIT = 100;
 
+	private static final java.util.regex.Pattern MONTH = java.util.regex.Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
+
+	private final PlatformOverviewService overviewService;
+	private final PlatformCreateService createService;
+	private final PlatformPlanService planService;
+	private final SettingsService settings;
 	private final PlatformTenantsService tenantsService;
 	private final PlatformConfigService config;
 	private final PlatformMembersService members;
@@ -57,8 +65,13 @@ class PlatformController {
 	private final AuthService auth;
 	private final SessionCookie cookie;
 
-	PlatformController(PlatformTenantsService tenantsService, PlatformConfigService config,
+	PlatformController(PlatformOverviewService overviewService, PlatformCreateService createService,
+			PlatformPlanService planService, SettingsService settings, PlatformTenantsService tenantsService, PlatformConfigService config,
 			PlatformMembersService members, PlatformAuditService audit, AuthService auth, SessionCookie cookie) {
+		this.overviewService = overviewService;
+		this.createService = createService;
+		this.planService = planService;
+		this.settings = settings;
 		this.tenantsService = tenantsService;
 		this.config = config;
 		this.members = members;
@@ -69,6 +82,60 @@ class PlatformController {
 
 	private static Actor actor(AuthInfo me, HttpServletRequest request) {
 		return new Actor(me.userId(), request.getRemoteAddr());
+	}
+
+	@Operation(summary = "Visão geral da plataforma",
+			description = "Totais (empresas por status, conversas, mensagens e agendamentos), empresas que precisam de "
+					+ "atenção e mensagens do bot por conversa em cada empresa (spec 5.9).")
+	@GetMapping("/overview")
+	Map<String, Object> overview() {
+		return overviewService.overview(java.time.Instant.now());
+	}
+
+	@Operation(summary = "Cria a empresa a partir de um modelo de ramo",
+			description = "Usa o modelo (serviços, horários, vocabulário, FAQ, módulos, canal do simulador), com os "
+					+ "ajustes de `template`. Com `firstAdmin`, já devolve o link de convite. Slug em uso: 409.")
+	@PostMapping("/tenants")
+	@ResponseStatus(HttpStatus.CREATED)
+	Map<String, Object> create(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo me,
+			HttpServletRequest request) {
+		return createService.create(PlatformInputs.createTenant(body), actor(me, request));
+	}
+
+	@Operation(summary = "Configurações da empresa")
+	@GetMapping("/tenants/{id}/settings")
+	SettingsView settings(@PathVariable String id) {
+		UUID tenantId = IdPath.parse(id);
+		tenantsService.detailExists(tenantId);
+		return settings.getFor(tenantId);
+	}
+
+	@Operation(summary = "Edita as configurações, incluindo vocabulário e simulador",
+			description = "`simulatorAccessCode`: texto define o código (Argon2); `null` remove.")
+	@PatchMapping("/tenants/{id}/settings")
+	SettingsView updateSettings(@PathVariable String id, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		UUID tenantId = IdPath.parse(id);
+		tenantsService.detailExists(tenantId);
+		return settings.updateFromConsole(tenantId, body, me.userId(), request.getRemoteAddr());
+	}
+
+	@Operation(summary = "Plano, preços e franquia (spec 3.19)")
+	@PatchMapping("/tenants/{id}/plan")
+	Map<String, Object> updatePlan(@PathVariable String id, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		UUID tenantId = IdPath.parse(id);
+		return planService.update(tenantId, PlatformInputs.planChange(body), actor(me, request));
+	}
+
+	@Operation(summary = "Consumo do mês, franquia, excedente e valor a faturar",
+			description = "Padrão: mês atual no fuso da empresa.")
+	@GetMapping("/tenants/{id}/usage")
+	Map<String, Object> usage(@PathVariable String id, @RequestParam(required = false) String period) {
+		if (period != null && !MONTH.matcher(period).matches()) {
+			throw new FieldErrors().add("period", "Use o formato YYYY-MM").throwNow();
+		}
+		return planService.usage(IdPath.parse(id), period);
 	}
 
 	@Operation(summary = "Modelos de ramo (spec 16.5)")

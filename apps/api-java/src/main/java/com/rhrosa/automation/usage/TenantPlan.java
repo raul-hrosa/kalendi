@@ -2,7 +2,6 @@ package com.rhrosa.automation.usage;
 
 import java.util.UUID;
 
-import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -15,7 +14,6 @@ import jakarta.persistence.Table;
 
 /** Plano contratado pela empresa (franquia de mensagens e preços). A chave é a própria empresa. */
 @Entity
-@Immutable
 @Table(name = "tenant_plans")
 public class TenantPlan {
 
@@ -49,6 +47,30 @@ public class TenantPlan {
 	private java.time.LocalDate startedAt;
 
 	protected TenantPlan() {
+	}
+
+	public TenantPlan(UUID tenantId, PlanKind plan, int monthlyPriceCents, int setupFeeCents, int includedMessages,
+			int overagePriceCents, BillingCycle billingCycle, java.time.LocalDate startedAt) {
+		this.tenantId = tenantId;
+		this.plan = plan;
+		this.monthlyPriceCents = monthlyPriceCents;
+		this.setupFeeCents = setupFeeCents;
+		this.includedMessages = includedMessages;
+		this.overagePriceCents = overagePriceCents;
+		this.billingCycle = billingCycle;
+		this.startedAt = startedAt;
+	}
+
+	/** Troca todos os valores de uma vez (o console já resolveu o que ficou e o que mudou). */
+	public void change(PlanKind plan, int monthlyPriceCents, int setupFeeCents, int includedMessages,
+			int overagePriceCents, BillingCycle billingCycle, java.time.LocalDate startedAt) {
+		this.plan = plan;
+		this.monthlyPriceCents = monthlyPriceCents;
+		this.setupFeeCents = setupFeeCents;
+		this.includedMessages = includedMessages;
+		this.overagePriceCents = overagePriceCents;
+		this.billingCycle = billingCycle;
+		this.startedAt = startedAt;
 	}
 
 	public UUID getTenantId() { return tenantId; }

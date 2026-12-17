@@ -87,6 +87,13 @@ class PlatformTenantsService {
 		this.transactions = transactions;
 	}
 
+	/** 404 "Empresa não encontrado" se a empresa não existe. */
+	void detailExists(UUID id) {
+		if (!tenants.existsById(id)) {
+			throw IdPath.notFound("Empresa");
+		}
+	}
+
 	static String simulatorPath(String slug) {
 		return "/simulator/" + slug;
 	}
@@ -218,13 +225,13 @@ class PlatformTenantsService {
 
 	// ───────────── edição ─────────────
 
-	private static AppException slugTaken() {
+	static AppException slugTaken() {
 		return new AppException(ErrorCode.CONFLICT, "Este endereço já está em uso por outra empresa", HttpStatus.CONFLICT,
 				List.of(Map.of("path", "slug", "message", "Este endereço já está em uso")));
 	}
 
 	/** O endereço serve de slug da empresa e de endereço do simulador: nenhum dos dois pode estar com outra empresa. */
-	private void assertSlugFree(String slug, UUID except) {
+	void assertSlugFree(String slug, UUID except) {
 		boolean taken = tenants.findBySlug(slug).filter(t -> !t.getId().equals(except)).isPresent()
 				|| channels.ownerOf(ChannelType.SIMULATOR, slug).filter(owner -> !owner.equals(except)).isPresent();
 		if (taken) {

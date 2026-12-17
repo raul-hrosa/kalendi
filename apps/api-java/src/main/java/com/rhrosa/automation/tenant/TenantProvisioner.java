@@ -45,20 +45,43 @@ public class TenantProvisioner {
 		this.jdbc = jdbc;
 	}
 
+	/**
+	 * O que o operador ajusta no modelo antes de criar (passo 2 do assistente do console); {@code null} em cada campo
+	 * mantém o do modelo. {@code messages} é mesclado sobre os textos padrão.
+	 */
+	public record Overrides(List<BusinessTemplates.Service> services,
+			Map<String, List<Map<String, String>>> businessHours, Map<String, String> vocabulary,
+			Map<String, String> messages) {
+
+		public static final Overrides NONE = new Overrides(null, null, null, null);
+	}
+
 	/** Devolve o id da empresa criada. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public UUID provision(String name, String slug, Tenant.BusinessType type) {
+		return provision(name, slug, type, TIMEZONE, Overrides.NONE);
+	}
+
+	@Transactional(propagation = Propagation.MANDATORY)
+	public UUID provision(String name, String slug, Tenant.BusinessType type, String timezone, Overrides overrides) {
 		BusinessTemplates.Template template = BusinessTemplates.of(type);
 		UUID tenantId = UUID.randomUUID();
 		jdbc.sql("INSERT INTO tenants (id, name, slug, business_type, timezone, updated_at) "
 				+ "VALUES (?, ?, ?, CAST(? AS \"BusinessType\"), ?, now())")
-				.params(tenantId, name, slug, type.name(), TIMEZONE).update();
+				.params(tenantId, name, slug, type.name(), timezone).update();
+
+		Map<String, List<Map<String, String>>> hours = overrides.businessHours() != null ? overrides.businessHours()
+				: BusinessHoursJson.toStored(template.businessHours());
+		Map<String, String> messages = new java.util.LinkedHashMap<>(BotMessages.defaultsAsMap());
+		if (overrides.messages() != null) {
+			messages.putAll(overrides.messages());
+		}
+		Map<String, String> vocab = overrides.vocabulary() != null ? overrides.vocabulary()
+				: vocabulary(template.vocabulary());
 
 		jdbc.sql("INSERT INTO tenant_settings (tenant_id, business_hours, messages, vocabulary, slot_interval_minutes, "
 				+ "updated_at) VALUES (?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(? AS jsonb), ?, now())")
-				.params(tenantId, json(BusinessHoursJson.toStored(template.businessHours())),
-						json(BotMessages.defaultsAsMap()), json(vocabulary(template.vocabulary())),
-						template.slotIntervalMinutes())
+				.params(tenantId, json(hours), json(messages), json(vocab), template.slotIntervalMinutes())
 				.update();
 
 		boolean psychologist = type == Tenant.BusinessType.PSYCHOLOGIST;
@@ -76,7 +99,9 @@ public class TenantProvisioner {
 		}
 
 		int serviceOrder = 0;
-		for (BusinessTemplates.Service s : template.services()) {
+		List<BusinessTemplates.Service> serviceList = overrides.services() != null ? overrides.services()
+				: template.services();
+		for (BusinessTemplates.Service s : serviceList) {
 			jdbc.sql("INSERT INTO services (id, tenant_id, name, description, duration_minutes, price, sort_order, "
 					+ "updated_at) VALUES (gen_random_uuid(), ?, ?, ?, ?, CAST(? AS numeric), ?, now())")
 					.params(tenantId, s.name(), s.description(), s.durationMinutes(),

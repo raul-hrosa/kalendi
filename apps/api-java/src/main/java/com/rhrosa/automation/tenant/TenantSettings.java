@@ -95,4 +95,7 @@ public class TenantSettings {
 	public void setMessages(Map<String, String> messages) { this.messages = messages; }
 	public void setDefaultPaymentRule(PaymentRule v) { this.defaultPaymentRule = v; }
 	public void setPublicBookingEnabled(boolean v) { this.publicBookingEnabled = v; }
+	public void setVocabulary(Map<String, String> v) { this.vocabulary = v; }
+	public void setSimulatorEnabled(boolean v) { this.simulatorEnabled = v; }
+	public void setSimulatorAccessCodeHash(String v) { this.simulatorAccessCodeHash = v; }
 }

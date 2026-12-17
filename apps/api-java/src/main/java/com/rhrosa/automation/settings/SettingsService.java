@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import com.rhrosa.automation.tenant.BusinessTemplates;
 import com.rhrosa.automation.tenant.PaymentRule;
 import com.rhrosa.automation.tenant.Tenant;
 import com.rhrosa.automation.tenant.TenantRepository;
+import com.rhrosa.automation.tenant.VocabularyJson;
 import com.rhrosa.automation.tenant.TenantSettings;
 import com.rhrosa.automation.tenant.TenantSettingsRepository;
 
@@ -34,19 +36,35 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class SettingsService {
 
-	private static final Set<String> FIELDS = Set.of("name", "businessHours", "slotIntervalMinutes", "minLeadMinutes",
-			"bookingHorizonDays", "inactivityTimeoutMinutes", "messages", "defaultPaymentRule", "publicBookingEnabled");
+	private static final Set<String> SHARED = Set.of("name", "businessHours", "slotIntervalMinutes", "minLeadMinutes",
+			"bookingHorizonDays", "inactivityTimeoutMinutes", "messages");
+	/** O painel da empresa também ajusta o pagamento padrão e o link público. */
+	private static final Set<String> PANEL_FIELDS = union(SHARED, Set.of("defaultPaymentRule", "publicBookingEnabled"));
+	/** O console da plataforma ajusta, além do comum, o vocabulário e o simulador. */
+	private static final Set<String> CONSOLE_FIELDS = union(SHARED,
+			Set.of("vocabulary", "simulatorEnabled", "simulatorAccessCode"));
+	private static final int ACCESS_CODE_MIN = 4;
+	private static final int ACCESS_CODE_MAX = 40;
 	private static final List<String> MESSAGE_KEYS = List.of("welcome", "handoff", "handback", "invalid",
 			"invalidOfferHuman", "expired", "unsupportedMedia", "error");
 
 	private final TenantRepository tenants;
 	private final TenantSettingsRepository settings;
 	private final AuditService audit;
+	private final PasswordEncoder passwords;
 
-	SettingsService(TenantRepository tenants, TenantSettingsRepository settings, AuditService audit) {
+	SettingsService(TenantRepository tenants, TenantSettingsRepository settings, AuditService audit,
+			PasswordEncoder passwords) {
 		this.tenants = tenants;
 		this.settings = settings;
 		this.audit = audit;
+		this.passwords = passwords;
+	}
+
+	private static Set<String> union(Set<String> a, Set<String> b) {
+		Set<String> all = new java.util.HashSet<>(a);
+		all.addAll(b);
+		return Set.copyOf(all);
 	}
 
 	@Transactional(readOnly = true)
@@ -54,15 +72,31 @@ public class SettingsService {
 		return view(TenantContext.required());
 	}
 
+	/** As configurações de uma empresa vistas pelo console (a empresa vem na URL, não no contexto). */
+	@Transactional(readOnly = true)
+	public SettingsView getFor(UUID tenantId) {
+		return view(tenantId);
+	}
+
 	@Transactional
 	public SettingsView update(AuthInfo auth, JsonNode body, String ip) {
-		UUID tenantId = TenantContext.required();
+		return apply(false, TenantContext.required(), body, auth.userId(), ip);
+	}
+
+	/** Edição pelo console da plataforma: mais campos (vocabulário, simulador) e outra ação na auditoria. */
+	@Transactional
+	public SettingsView updateFromConsole(UUID tenantId, JsonNode body, UUID actorUserId, String ip) {
+		return apply(true, tenantId, body, actorUserId, ip);
+	}
+
+	private SettingsView apply(boolean console, UUID tenantId, JsonNode body, UUID actorUserId, String ip) {
+		Set<String> allowed = console ? CONSOLE_FIELDS : PANEL_FIELDS;
 		FieldErrors errors = new FieldErrors();
 		if (!body.isObject() || body.isEmpty()) {
 			throw errors.add("", "Informe ao menos um campo").throwNow();
 		}
 		body.propertyNames().forEach(key -> {
-			if (!FIELDS.contains(key)) {
+			if (!allowed.contains(key)) {
 				errors.add("", "Chave não reconhecida: " + key);
 			}
 		});
@@ -108,6 +142,7 @@ public class SettingsService {
 				s.setMessages(merged);
 			}
 		}
+		Map<String, Object> consoleMeta = console ? consoleFields(in, s, errors) : Map.of();
 		errors.throwIfAny();
 		if (slot != null) {
 			s.setSlotIntervalMinutes(slot);
@@ -131,8 +166,49 @@ public class SettingsService {
 		if (in.has("messages")) {
 			metadata.put("messages", messageKeys);
 		}
-		audit.record(AuditEntry.of("settings.updated", auth.userId(), tenantId, ip).withMetadata(metadata));
+		metadata.putAll(consoleMeta);
+		audit.record(AuditEntry.of(console ? "tenant.settings_updated" : "settings.updated", actorUserId, tenantId, ip)
+				.withMetadata(metadata));
 		return view(tenantId);
+	}
+
+	/**
+	 * Campos só do console. {@code simulatorAccessCode}: texto define o código (guardado com Argon2), {@code null}
+	 * remove. O código nunca vai para a auditoria, só se foi definido ou removido.
+	 */
+	private Map<String, Object> consoleFields(JsonFields in, TenantSettings s, FieldErrors errors) {
+		Map<String, Object> meta = new LinkedHashMap<>();
+		if (in.has("vocabulary")) {
+			Map<String, String> vocabulary = VocabularyJson.parse(in.get("vocabulary"), "vocabulary", errors);
+			if (vocabulary != null) {
+				s.setVocabulary(vocabulary);
+			}
+		}
+		if (in.has("simulatorEnabled")) {
+			Boolean on = in.bool("simulatorEnabled");
+			if (on != null) {
+				s.setSimulatorEnabled(on);
+				meta.put("simulatorEnabled", on);
+			}
+		}
+		if (in.has("simulatorAccessCode")) {
+			JsonNode node = in.get("simulatorAccessCode");
+			if (node.isNull()) {
+				s.setSimulatorAccessCodeHash(null);
+				meta.put("simulatorAccessCode", "removed");
+			}
+			else {
+				String code = node.isString() ? node.asString().trim() : "";
+				if (code.length() < ACCESS_CODE_MIN || code.length() > ACCESS_CODE_MAX) {
+					errors.add("simulatorAccessCode", "Use de " + ACCESS_CODE_MIN + " a " + ACCESS_CODE_MAX + " caracteres");
+				}
+				else {
+					s.setSimulatorAccessCodeHash(passwords.encode(code));
+					meta.put("simulatorAccessCode", "set");
+				}
+			}
+		}
+		return meta;
 	}
 
 	private static Map<String, String> mergeMessages(Map<String, String> current, JsonNode node,

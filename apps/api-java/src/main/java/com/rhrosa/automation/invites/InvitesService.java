@@ -77,6 +77,11 @@ public class InvitesService {
 				webOrigin + "/convite/" + token);
 	}
 
+	/** Endereço completo no site (origem do front + caminho). */
+	public String webUrl(String path) {
+		return webOrigin + path;
+	}
+
 	/** Quantos convites e links de redefinição da empresa ainda valem. */
 	public long pendingCount(UUID tenantId) {
 		return invites.countPending(tenantId, Instant.now());
