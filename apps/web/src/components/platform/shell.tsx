@@ -19,7 +19,7 @@ const NAV = [
 
 /**
  * Moldura do console (spec 8.3 e 16): cabeçalho escuro com a marca RHROSA, para não ser
- * confundido com o painel de uma empresa. Sem sessão, vai para /login; sem
+ * confundido com o painel de uma empresa. Sem sessão, vai para /platform/entrar; sem
  * platform_role ADMIN, mostra acesso negado.
  */
 export function PlatformShell({ children }: { children: ReactNode }) {
@@ -39,7 +39,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
       .catch((e: unknown) => {
         if (!alive) return;
         if (e instanceof PlatformApiError && e.status === 401) {
-          router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+          router.replace(`/platform/entrar?next=${encodeURIComponent(window.location.pathname)}`);
         } else setError(e);
       });
     return () => {
@@ -51,7 +51,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
 
   async function logout() {
     await platformApi.logout().catch(() => undefined);
-    router.replace('/login');
+    router.replace('/platform/entrar');
   }
 
   const isActive = (item: (typeof NAV)[number]) =>

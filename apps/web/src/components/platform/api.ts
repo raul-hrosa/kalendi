@@ -8,6 +8,7 @@ import type {
   CreateTenantRequest,
   CreateTenantResponse,
   InviteLink,
+  LoginRequest,
   PlatformOverview,
   PublicInvite,
   Session,
@@ -90,6 +91,7 @@ const tenantPath = (id: string, rest = '') => `/platform/tenants/${encodeURIComp
 
 /** Rotas do console de operação (spec 7.9). Cookie httpOnly enviado com credentials. */
 export const platformApi = {
+  login: (body: LoginRequest) => call<Session>('/auth/login', json('POST', body)),
   me: () => call<Session>('/auth/me'),
   logout: () => call<{ ok: true }>('/auth/logout', json('POST')),
 

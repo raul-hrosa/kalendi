@@ -54,7 +54,7 @@ Todos os dados do seed são fictícios. O seed não roda em produção.
 | `/cadastro`               | Cadastro de psicóloga (14 dias de teste grátis)            |
 | `/painel`                 | Painel: visão geral, agenda, pedidos, pacientes, financeiro |
 | `/agenda/<slug>`          | Agendamento público do psicólogo e área do paciente        |
-| `/platform`               | Console de operação da RHROSA (só operadores)              |
+| `/platform/entrar`        | Entrada própria do console de operação (só operadores)     |
 | `/convite/<token>`        | Aceite de convite ou redefinição de senha                  |
 
 ## Agenda para psicólogos
