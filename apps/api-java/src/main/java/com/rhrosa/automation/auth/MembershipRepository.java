@@ -18,6 +18,17 @@ public interface MembershipRepository extends JpaRepository<Membership, Membersh
 			org.springframework.data.domain.Pageable page);
 
 	/** Vínculos do usuário com a empresa já carregada (uma consulta só), em ordem de nome. */
+	/** Os usuários da empresa, mais antigos primeiro (console da plataforma). */
+	@Query("select new com.rhrosa.automation.auth.MemberRow(u.id, u.name, u.email, m.role, "
+			+ "case when u.passwordHash is not null then true else false end, u.lastLoginAt, m.createdAt) "
+			+ "from Membership m, User u where u.id = m.id.userId and m.id.tenantId = :tenantId "
+			+ "order by m.createdAt asc")
+	List<MemberRow> findMembers(@Param("tenantId") UUID tenantId);
+
+	@Query("select count(m) > 0 from Membership m, User u where u.id = m.id.userId and m.id.tenantId = :tenantId "
+			+ "and lower(u.email) = lower(:email)")
+	boolean hasMemberWithEmail(@Param("tenantId") UUID tenantId, @Param("email") String email);
+
 	@Query("select m from Membership m join fetch m.tenant t where m.id.userId = :userId order by t.name")
 	List<Membership> findAllByUser(@Param("userId") UUID userId);
 

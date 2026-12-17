@@ -3,12 +3,14 @@ package com.rhrosa.automation.invites;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -24,6 +26,7 @@ import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.security.OpaqueToken;
+import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.config.AppProperties;
 import com.rhrosa.automation.tenant.Tenant;
 import com.rhrosa.automation.tenant.TenantRepository;
@@ -72,6 +75,22 @@ public class InvitesService {
 		});
 		return new InviteLink(invite.getId(), email, role, purpose, invite.getExpiresAt(), token,
 				webOrigin + "/convite/" + token);
+	}
+
+	/** Os últimos {@code limit} convites da empresa, mais novos primeiro. */
+	public List<InviteRow> rows(UUID tenantId, int limit) {
+		return invites.findRows(tenantId, PageRequest.of(0, limit));
+	}
+
+	/**
+	 * Revoga um link pendente da empresa, que vence na hora, e o devolve. Vazio se já estava usado ou vencido. O
+	 * convite de outra empresa é "não encontrado": a tabela é global, então a empresa é conferida aqui.
+	 */
+	public Optional<Invite> revoke(UUID tenantId, UUID inviteId) {
+		Invite invite = invites.findById(inviteId).filter(i -> i.getTenantId().equals(tenantId))
+				.orElseThrow(() -> IdPath.notFound("Convite"));
+		Integer changed = tx.execute(status -> invites.expire(inviteId, Instant.now()));
+		return changed != null && changed > 0 ? Optional.of(invite) : Optional.empty();
 	}
 
 	/** Dados públicos, se o link ainda vale. */

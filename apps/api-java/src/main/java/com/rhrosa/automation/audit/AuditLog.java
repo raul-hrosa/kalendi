@@ -56,6 +56,8 @@ public class AuditLog {
 		this.ip = entry.ip();
 	}
 
+	public UUID getId() { return id; }
+	public Instant getCreatedAt() { return createdAt; }
 	public UUID getActorUserId() { return actorUserId; }
 	public UUID getTenantId() { return tenantId; }
 	public String getAction() { return action; }

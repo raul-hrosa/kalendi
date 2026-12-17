@@ -27,6 +27,7 @@ import com.rhrosa.automation.common.time.Iso;
 import com.rhrosa.automation.common.validation.Normalize;
 import com.rhrosa.automation.common.validation.PersonNames;
 import com.rhrosa.automation.common.web.IdPath;
+import com.rhrosa.automation.common.web.Like;
 import com.rhrosa.automation.common.web.JsonFields;
 import com.rhrosa.automation.conversations.ConversationRepository;
 import com.rhrosa.automation.series.AppointmentSeries;
@@ -68,9 +69,9 @@ public class ContactsService {
 	@Transactional(readOnly = true)
 	public Map<String, Object> list(String search, UUID cursor, int limit) {
 		String text = search == null ? "" : search.trim();
-		String pattern = like(text.toLowerCase(Locale.ROOT));
+		String pattern = Like.contains(text.toLowerCase(Locale.ROOT));
 		String digits = PHONE_CHARS.matcher(text).replaceAll("");
-		String phonePattern = like(digits.isEmpty() ? text : digits);
+		String phonePattern = Like.contains(digits.isEmpty() ? text : digits);
 		Contact after = cursor == null ? null : contacts.findById(cursor).orElse(null);
 		List<Contact> rows = contacts.findPage(!text.isEmpty(), pattern, phonePattern, after != null,
 				after == null ? Instant.EPOCH : after.getCreatedAt(), after == null ? new UUID(0, 0) : after.getId(),
@@ -188,11 +189,6 @@ public class ContactsService {
 							: new ContactListItem.Receivable(s.receivableCents(), s.unpaidCount()),
 					label);
 		}
-	}
-
-	/** Texto de busca como padrão LIKE literal: % e _ do usuário não viram curingas. */
-	private static String like(String text) {
-		return "%" + text.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
 	}
 
 	private static AppException phoneTaken() {
