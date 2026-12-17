@@ -1,6 +1,7 @@
 package com.rhrosa.automation.appointments;
 
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,13 +12,17 @@ import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.tenant.TenantContext;
 import com.rhrosa.automation.google.GoogleConnectionService;
 import com.rhrosa.automation.google.MeetService;
+import com.rhrosa.automation.mail.MailDispatcher;
+import com.rhrosa.automation.mail.MailMessage;
+import com.rhrosa.automation.mail.MailTemplates;
 
 import tools.jackson.databind.JsonNode;
 
 /**
  * As ações do painel sobre um agendamento, com o Google Meet em volta. Cada ação roda na sua transação e só depois
  * (já com o commit feito) fala com o Google: nenhuma conexão do banco fica presa esperando uma chamada externa, e uma
- * falha do Google nunca desfaz o que o psicólogo fez.
+ * falha do Google nunca desfaz o que o psicólogo fez. O paciente é avisado por e-mail depois do commit, em segundo
+ * plano: sem e-mail no cadastro não se envia nada, e uma falha de envio nunca desfaz a ação.
  */
 @Service
 public class PanelAppointments {
@@ -25,11 +30,14 @@ public class PanelAppointments {
 	private final AppointmentsService appointments;
 	private final MeetService meet;
 	private final GoogleConnectionService google;
+	private final MailDispatcher mail;
 
-	PanelAppointments(AppointmentsService appointments, MeetService meet, GoogleConnectionService google) {
+	PanelAppointments(AppointmentsService appointments, MeetService meet, GoogleConnectionService google,
+			MailDispatcher mail) {
 		this.appointments = appointments;
 		this.meet = meet;
 		this.google = google;
+		this.mail = mail;
 	}
 
 	public AppointmentView create(CreateAppointmentRequest body) {
@@ -65,12 +73,17 @@ public class PanelAppointments {
 	public AppointmentView reschedule(UUID id, RescheduleAppointmentRequest body) {
 		AppointmentView moved = appointments.reschedule(id, body);
 		meet.onMoved(tenant(), id);
+		notifyPatient(id, n -> MailTemplates.sessionRescheduled(n.email(), n.whenText(), n.online(), n.meetUrl()));
 		return appointments.detail(moved.id());
 	}
 
 	public AppointmentView cancel(UUID id, String reason, AuthInfo auth) {
+		boolean wasConfirmed = appointments.detail(id).status() == AppointmentStatus.CONFIRMED;
 		AppointmentView cancelled = appointments.cancel(id, reason, auth);
 		meet.onCancelled(tenant(), id);
+		if (wasConfirmed) {
+			notifyPatient(id, n -> MailTemplates.sessionCancelled(n.email(), n.whenText()));
+		}
 		return appointments.detail(cancelled.id());
 	}
 
@@ -79,9 +92,27 @@ public class PanelAppointments {
 		AppointmentView approved = appointments.approve(id, meetUrl, auth);
 		if (approved.modality() == AppointmentModality.ONLINE && approved.meetUrl() == null) {
 			meet.ensureLink(tenant(), id);
-			return appointments.detail(id);
 		}
-		return approved;
+		notifyPatient(id, n -> MailTemplates.requestApproved(n.email(), n.whenText(), n.online(), n.meetUrl()));
+		return appointments.detail(id);
+	}
+
+	public AppointmentView decline(UUID id, AuthInfo auth) {
+		AppointmentView declined = appointments.decline(id, auth);
+		notifyPatient(id, n -> MailTemplates.requestDeclined(n.email(), n.whenText()));
+		return declined;
+	}
+
+	private void notifyPatient(UUID id, Function<AppointmentsService.PatientNotice, MailMessage> template) {
+		try {
+			AppointmentsService.PatientNotice notice = appointments.patientNotice(id);
+			if (notice.email() != null) {
+				mail.send(template.apply(notice));
+			}
+		}
+		catch (RuntimeException e) {
+			// O aviso é cortesia: nada aqui desfaz o que o psicólogo acabou de fazer.
+		}
 	}
 
 	/** Gera o link do Meet de uma sessão online confirmada que ainda não tem um. */

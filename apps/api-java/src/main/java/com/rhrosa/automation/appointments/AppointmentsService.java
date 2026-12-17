@@ -23,6 +23,7 @@ import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.tenant.TenantContext;
+import com.rhrosa.automation.mail.MailTemplates;
 import com.rhrosa.automation.common.time.Iso;
 import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.common.web.JsonFields;
@@ -85,6 +86,18 @@ public class AppointmentsService {
 	@Transactional(readOnly = true)
 	public AppointmentView detail(UUID id) {
 		return AppointmentView.of(find(id));
+	}
+
+	/** O que o e-mail ao paciente precisa saber; {@code email} é null quando o cadastro não tem um. */
+	public record PatientNotice(String email, String whenText, boolean online, String meetUrl) {
+	}
+
+	@Transactional(readOnly = true)
+	public PatientNotice patientNotice(UUID id) {
+		Appointment a = find(id);
+		var zone = agenda.forPanel(TenantContext.required()).timezone();
+		return new PatientNotice(a.getContact().getEmail(), MailTemplates.formatWhen(a.getScheduledAt(), zone),
+				a.getModality() == AppointmentModality.ONLINE, a.getMeetUrl());
 	}
 
 	/** Horários livres no dia (spec 6): a grade do expediente sem os ocupados e sem antecedência mínima. */

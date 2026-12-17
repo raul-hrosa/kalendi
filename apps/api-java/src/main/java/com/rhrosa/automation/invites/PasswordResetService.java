@@ -13,6 +13,7 @@ import com.rhrosa.automation.auth.MembershipRepository;
 import com.rhrosa.automation.auth.User;
 import com.rhrosa.automation.auth.UserRepository;
 import com.rhrosa.automation.common.error.AppException;
+import com.rhrosa.automation.common.ratelimit.KeyHash;
 import com.rhrosa.automation.common.ratelimit.RateLimit;
 import com.rhrosa.automation.common.ratelimit.RateLimiter;
 import com.rhrosa.automation.mail.MailDispatcher;
@@ -52,7 +53,7 @@ public class PasswordResetService {
 	public void request(String email, String ip) {
 		try {
 			limiter.consume("forgot:ip:" + (ip == null ? "desconhecido" : ip), FORGOT_PER_IP);
-			limiter.consume("forgot:email:" + email, FORGOT_PER_EMAIL);
+			limiter.consume("forgot:email:" + KeyHash.sha256(email), FORGOT_PER_EMAIL);
 		} catch (AppException overLimit) {
 			log.debug("Pedido de redefinição acima do limite descartado");
 			return;

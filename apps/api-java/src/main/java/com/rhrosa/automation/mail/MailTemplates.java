@@ -42,4 +42,34 @@ public final class MailTemplates {
 		return new MailMessage(to, "Seu link de acesso", "Use este link para ver as suas próximas sessões:\n" + link + "\n\n"
 				+ "O link vale por 15 minutos e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta mensagem.");
 	}
+
+	private static String modalityText(boolean online) {
+		return online ? "online" : "presencial";
+	}
+
+	private static String linkText(boolean online, String meetUrl) {
+		return online && meetUrl != null ? "\n\nLink da sessão online: " + meetUrl : "";
+	}
+
+	/** Sem o nome de quem atende nem o motivo: a caixa de entrada do paciente pode ser vista por outras pessoas. */
+	public static MailMessage sessionRescheduled(String to, String whenText, boolean online, String meetUrl) {
+		return new MailMessage(to, "Sua sessão foi remarcada", "Sua sessão foi remarcada para " + whenText + " ("
+				+ modalityText(online) + ")." + linkText(online, meetUrl));
+	}
+
+	/** O motivo do cancelamento nunca vai no e-mail. */
+	public static MailMessage sessionCancelled(String to, String whenText) {
+		return new MailMessage(to, "Sua sessão foi cancelada", "A sessão de " + whenText + " não acontecerá. "
+				+ "Para marcar outro horário, fale com o seu profissional.");
+	}
+
+	public static MailMessage requestApproved(String to, String whenText, boolean online, String meetUrl) {
+		return new MailMessage(to, "Seu horário foi confirmado", "Seu horário está confirmado para " + whenText + " ("
+				+ modalityText(online) + ")." + linkText(online, meetUrl));
+	}
+
+	public static MailMessage requestDeclined(String to, String whenText) {
+		return new MailMessage(to, "Sobre o seu pedido de horário", "Não foi possível confirmar o horário pedido para "
+				+ whenText + ". Você pode escolher outro horário no mesmo endereço em que fez o pedido.");
+	}
 }

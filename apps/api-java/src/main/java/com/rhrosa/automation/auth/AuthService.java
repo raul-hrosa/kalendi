@@ -1,10 +1,7 @@
 package com.rhrosa.automation.auth;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +18,7 @@ import com.rhrosa.automation.audit.AuditService;
 import com.rhrosa.automation.auth.SessionResponse.MembershipDto;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
+import com.rhrosa.automation.common.ratelimit.KeyHash;
 import com.rhrosa.automation.common.ratelimit.RateLimit;
 import com.rhrosa.automation.common.ratelimit.RateLimiter;
 import com.rhrosa.automation.tenant.Tenant;
@@ -192,7 +190,7 @@ public class AuthService {
 
 	private void auditThrottle(String email, String ipKey, String ip) {
 		try {
-			limiter.consume("login:audited:" + ipKey + "|" + email, THROTTLE_AUDIT);
+			limiter.consume("login:audited:" + ipKey + "|" + sha256(email), THROTTLE_AUDIT);
 		} catch (AppException alreadyAudited) {
 			return;
 		}
@@ -219,7 +217,7 @@ public class AuthService {
 	}
 
 	private static String emailKey(String email, String ipKey) {
-		return "login:email:" + email + ":" + ipKey;
+		return "login:email:" + sha256(email) + ":" + ipKey;
 	}
 
 	private static AppException suspended() {
@@ -227,10 +225,6 @@ public class AuthService {
 	}
 
 	static String sha256(String value) {
-		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-		} catch (NoSuchAlgorithmException e) {
-			throw new IllegalStateException(e);
-		}
+		return KeyHash.sha256(value);
 	}
 }

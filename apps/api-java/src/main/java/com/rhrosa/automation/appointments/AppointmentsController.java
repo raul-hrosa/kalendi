@@ -117,7 +117,7 @@ class AppointmentsController {
 			description = "Só pedido pendente (senão 409).")
 	@PostMapping("/{id}/decline")
 	AppointmentView decline(@PathVariable String id, @AuthenticationPrincipal AuthInfo auth) {
-		return appointments.decline(IdPath.parse(id), auth);
+		return panel.decline(IdPath.parse(id), auth);
 	}
 
 	@Operation(summary = "Cancela uma sessão confirmada", description = "Já cancelada: devolve a sessão sem mudar nada.")
