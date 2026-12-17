@@ -17,6 +17,7 @@ public final class RouteModes {
 			new Rule(HttpMethod.GET, API + "/health", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/login", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/logout", AuthMode.PUBLIC),
+			new Rule(null, API + "/public/**", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/signup", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/verify-email", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/forgot-password", AuthMode.PUBLIC),

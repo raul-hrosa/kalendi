@@ -8,10 +8,10 @@ import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 
 /** Regras dos pedidos do link público: esperam resposta por 48 horas; depois expiram e liberam o horário. */
-final class PendingRequests {
+public final class PendingRequests {
 
 	/** Quanto um pedido espera resposta antes de expirar. */
-	static final Duration TTL = Duration.ofHours(48);
+	public static final Duration TTL = Duration.ofHours(48);
 
 	private PendingRequests() {
 	}

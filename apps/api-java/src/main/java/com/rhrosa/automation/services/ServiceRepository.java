@@ -14,6 +14,8 @@ public interface ServiceRepository extends JpaRepository<ServiceOffering, UUID> 
 	/** Só os ativos: o que o bot oferece. */
 	List<ServiceOffering> findAllByActiveTrueOrderBySortOrderAscNameAsc();
 
+	List<ServiceOffering> findAllByActiveTrueOrderByNameAsc();
+
 	@Query("select max(s.sortOrder) from ServiceOffering s")
 	Integer maxSortOrder();
 }

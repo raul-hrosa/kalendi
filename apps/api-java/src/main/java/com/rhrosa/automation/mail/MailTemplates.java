@@ -16,4 +16,30 @@ public final class MailTemplates {
 				+ "\n\nO link vale por 1 hora e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta "
 				+ "mensagem: a sua senha continua a mesma.");
 	}
+
+	/** "quinta-feira, 7 de março, às 10:00" no fuso da empresa. */
+	public static String formatWhen(java.time.Instant when, java.time.ZoneId zone) {
+		java.time.ZonedDateTime local = when.atZone(zone);
+		java.util.Locale pt = java.util.Locale.of("pt", "BR");
+		return java.time.format.DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", pt).format(local) + ", às "
+				+ java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(local);
+	}
+
+	/** Texto neutro de propósito: sem o nome do profissional nem motivo, porque a caixa de entrada pode ser vista por outros. */
+	public static MailMessage requestReceived(String to, String whenText) {
+		return new MailMessage(to, "Recebemos o seu pedido de horário", "Recebemos o seu pedido para " + whenText + ".\n\n"
+				+ "O horário fica reservado até a resposta. Você receberá outro e-mail quando o pedido for respondido. "
+				+ "Se não houver resposta em 48 horas, o pedido expira e o horário volta a ficar livre.");
+	}
+
+	/** Aviso ao profissional de que há um pedido esperando resposta. */
+	public static MailMessage newRequest(String to, String whenText, String panelUrl) {
+		return new MailMessage(to, "Novo pedido de horário", "Há um novo pedido de horário para " + whenText + ".\n\n"
+				+ "Aprove ou recuse em: " + panelUrl + "\n\nSem resposta em 48 horas, o pedido expira.");
+	}
+
+	public static MailMessage patientAccess(String to, String link) {
+		return new MailMessage(to, "Seu link de acesso", "Use este link para ver as suas próximas sessões:\n" + link + "\n\n"
+				+ "O link vale por 15 minutos e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta mensagem.");
+	}
 }

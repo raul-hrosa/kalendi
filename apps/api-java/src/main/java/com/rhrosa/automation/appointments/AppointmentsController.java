@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rhrosa.automation.auth.AuthInfo;
 import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.web.IdPath;
+import com.rhrosa.automation.common.web.QueryParams;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,8 +47,8 @@ class AppointmentsController {
 	Map<String, Object> availability(@RequestParam(required = false) String serviceId,
 			@RequestParam(required = false) String date) {
 		FieldErrors errors = new FieldErrors();
-		UUID service = uuid("serviceId", serviceId, errors);
-		LocalDate day = localDate("date", date, errors);
+		UUID service = QueryParams.uuid("serviceId", serviceId, errors);
+		LocalDate day = QueryParams.localDate("date", date, errors);
 		errors.throwIfAny();
 		return appointments.availability(service, day);
 	}
@@ -56,7 +57,7 @@ class AppointmentsController {
 	@GetMapping("/available-dates")
 	Map<String, Object> availableDates(@RequestParam(required = false) String serviceId) {
 		FieldErrors errors = new FieldErrors();
-		UUID service = uuid("serviceId", serviceId, errors);
+		UUID service = QueryParams.uuid("serviceId", serviceId, errors);
 		errors.throwIfAny();
 		return appointments.availableDates(service);
 	}
@@ -133,25 +134,5 @@ class AppointmentsController {
 		errors.throwIfAny();
 		String text = node.asString().trim();
 		return text.isEmpty() ? null : text;
-	}
-
-	private static UUID uuid(String path, String value, FieldErrors errors) {
-		try {
-			return UUID.fromString(value);
-		}
-		catch (IllegalArgumentException | NullPointerException e) {
-			errors.add(path, "Identificador inválido");
-			return null;
-		}
-	}
-
-	private static LocalDate localDate(String path, String value, FieldErrors errors) {
-		try {
-			return LocalDate.parse(value);
-		}
-		catch (DateTimeParseException | NullPointerException e) {
-			errors.add(path, "Use uma data no formato AAAA-MM-DD");
-			return null;
-		}
 	}
 }

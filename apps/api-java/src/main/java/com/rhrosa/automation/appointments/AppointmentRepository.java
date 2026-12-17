@@ -77,6 +77,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
 	long countByStatus(AppointmentStatus status);
 
+	long countByContactIdAndStatus(UUID contactId, AppointmentStatus status);
+
+	/** Próximas sessões do paciente (pelo e-mail do cadastro, sem diferenciar maiúsculas), da mais próxima para a mais distante. */
+	@Query("select a from Appointment a join fetch a.contact c where a.status in :statuses and a.scheduledAt >= :from "
+			+ "and lower(c.email) = lower(:email) order by a.scheduledAt asc, a.id asc")
+	List<Appointment> findUpcomingByEmail(@Param("email") String email, @Param("from") Instant from,
+			@Param("statuses") Collection<AppointmentStatus> statuses, org.springframework.data.domain.Pageable page);
+
 	long countByStatusAndScheduledAtAfter(AppointmentStatus status, Instant after);
 
 	long countBySourceAndCreatedAtBetween(AppointmentSource source, Instant from, Instant to);

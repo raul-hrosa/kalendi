@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface ContactRepository extends JpaRepository<Contact, UUID> {
 
+	/** O paciente pode ter digitado o e-mail com outras maiúsculas do que está no cadastro. */
+	boolean existsByEmailIgnoreCase(String email);
+
 	@Query("select c from Contact c where c.phone = :phone")
 	List<Contact> findByPhone(@Param("phone") String phone);
 
