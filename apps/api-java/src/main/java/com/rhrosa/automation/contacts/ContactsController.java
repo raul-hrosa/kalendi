@@ -33,9 +33,11 @@ class ContactsController {
 	private static final int SEARCH_MAX = 100;
 
 	private final ContactsService contacts;
+	private final ContactErasure erasure;
 
-	ContactsController(ContactsService contacts) {
+	ContactsController(ContactsService contacts, ContactErasure erasure) {
 		this.contacts = contacts;
+		this.erasure = erasure;
 	}
 
 	@Operation(summary = "Lista de contatos", description = "Busca por nome, telefone ou e-mail.")
@@ -94,6 +96,21 @@ class ContactsController {
 				.header(HttpHeaders.CONTENT_DISPOSITION,
 						ContentDisposition.attachment().filename("paciente-" + contact + ".json").build().toString())
 				.body(data);
+	}
+
+	@Operation(summary = "Apaga (anonimiza) o paciente (LGPD)",
+			description = "Só ADMIN. Irreversível: remove a identidade, cancela as sessões futuras e apaga conversas "
+					+ "e links de acesso. O financeiro é mantido. Exige {\"confirm\": true}.")
+	@PostMapping("/{id}/erase")
+	ContactErasure.Result erase(@PathVariable String id, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo auth) {
+		UUID contact = IdPath.parse(id);
+		JsonNode confirm = body == null ? null : body.get("confirm");
+		if (confirm == null || !confirm.isBoolean() || !confirm.asBoolean()) {
+			throw FieldErrors.failure(java.util.List.of(Map.of("path", "confirm", "message",
+					"Confirme com true para apagar o paciente")));
+		}
+		return erasure.erase(contact, auth);
 	}
 
 	@Operation(summary = "Atualiza nome, e-mail e regra de pagamento", description = "null apaga o campo.")

@@ -62,6 +62,15 @@ public class Contact extends AuditedEntity {
 	public PaymentRule getPaymentRule() { return paymentRule; }
 	public Instant getErasedAt() { return erasedAt; }
 
+	/** Anonimiza (LGPD): o cadastro continua, só sem identidade; o telefone vira um valor único e inútil. */
+	public void erase(Instant at) {
+		this.name = "Paciente removido";
+		this.phone = "removido:" + id;
+		this.email = null;
+		this.paymentRule = null;
+		this.erasedAt = at;
+	}
+
 	public void setName(String name) { this.name = name; }
 	public void setEmail(String email) { this.email = email; }
 	public void setPaymentRule(PaymentRule paymentRule) { this.paymentRule = paymentRule; }

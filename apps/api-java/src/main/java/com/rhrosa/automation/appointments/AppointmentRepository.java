@@ -58,6 +58,20 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 	 * <p>Os estados vão como parâmetros: o Hibernate renderiza literais de enum como {@code 'X'::AppointmentStatus},
 	 * sem aspas, e o Postgres procuraria o tipo {@code appointmentstatus} (o real é {@code "AppointmentStatus"}).
 	 */
+	/** Apaga o texto livre das sessões do paciente (anotações, motivo de cancelamento, conversa de origem). */
+	@Modifying
+	@Query("update Appointment a set a.notes = null, a.conversationId = null, a.cancelReason = null, "
+			+ "a.updatedAt = :now where a.contact.id = :contactId")
+	int scrubFreeText(@Param("contactId") UUID contactId, @Param("now") Instant now);
+
+	/** Cancela as sessões futuras ainda ativas do paciente; devolve quantas eram. */
+	@Modifying
+	@Query("update Appointment a set a.status = :cancelled, a.cancelledAt = :now, a.cancelReason = :reason, "
+			+ "a.updatedAt = :now where a.contact.id = :contactId and a.status in :active and a.scheduledAt > :now")
+	int cancelFuture(@Param("contactId") UUID contactId, @Param("now") Instant now,
+			@Param("cancelled") AppointmentStatus cancelled, @Param("active") Collection<AppointmentStatus> active,
+			@Param("reason") String reason);
+
 	@Transactional
 	@Modifying
 	@Query("update Appointment a set a.status = :expired, a.updatedAt = :now where a.status = :pending "

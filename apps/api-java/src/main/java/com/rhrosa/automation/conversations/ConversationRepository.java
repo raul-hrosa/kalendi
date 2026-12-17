@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -58,6 +59,10 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 	long countByStatus(ConversationStatus status);
 
 	long countByStatusAndMode(ConversationStatus status, ConversationMode mode);
+
+	@Modifying
+	@Query("delete from Conversation c where c.contact.id = :contactId")
+	int deleteByContact(@Param("contactId") UUID contactId);
 
 	/** Ids das conversas de um contato (para apagar o paciente). */
 	@Query("select c.id from Conversation c where c.contact.id = :contactId")

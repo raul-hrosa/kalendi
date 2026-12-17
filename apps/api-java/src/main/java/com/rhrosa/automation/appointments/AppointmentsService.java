@@ -33,6 +33,7 @@ import com.rhrosa.automation.engine.Zones;
 import com.rhrosa.automation.services.ServiceOffering;
 import com.rhrosa.automation.services.ServiceRepository;
 import com.rhrosa.automation.tenant.PaymentRule;
+import com.rhrosa.automation.tenant.TenantRepository;
 import com.rhrosa.automation.tenant.TenantSettingsRepository;
 
 import tools.jackson.databind.JsonNode;
@@ -50,11 +51,13 @@ public class AppointmentsService {
 	private final TenantSettingsRepository settings;
 	private final AgendaRules agenda;
 	private final AuditService audit;
+	private final TenantRepository tenants;
 	private final TransactionTemplate transactions;
 
 	AppointmentsService(AppointmentRepository appointments, ServiceRepository services, ContactRepository contacts,
 			TenantSettingsRepository settings, AgendaRules agenda, AuditService audit,
-			TransactionTemplate transactions) {
+			TransactionTemplate transactions, TenantRepository tenants) {
+		this.tenants = tenants;
 		this.appointments = appointments;
 		this.services = services;
 		this.contacts = contacts;
@@ -110,11 +113,20 @@ public class AppointmentsService {
 		return Map.of("serviceId", serviceId, "timezone", rules.timezone().getId(), "dates", dates);
 	}
 
+	/**
+	 * A agenda é única por empresa: quem reserva ou remarca trava a empresa até o fim da transação, na mesma ordem
+	 * do bot, para checar o conflito e gravar serem uma coisa só.
+	 */
+	private void lockAgenda() {
+		tenants.lockById(TenantContext.required());
+	}
+
 	// ───────────── criação e edição ─────────────
 
 	/** Criação manual (source ADMIN): valida a grade e o conflito; 409 SLOT_UNAVAILABLE. */
 	@Transactional
 	public AppointmentView create(CreateAppointmentRequest body) {
+		lockAgenda();
 		if ((body.contactId() == null) == (body.contact() == null)) {
 			throw new FieldErrors().add("contactId", "Informe contactId ou contact (só um dos dois)").throwNow();
 		}
@@ -169,6 +181,7 @@ public class AppointmentsService {
 	 */
 	@Transactional
 	public AppointmentView reschedule(UUID id, RescheduleAppointmentRequest body) {
+		lockAgenda();
 		Appointment current = find(id);
 		if (current.getStatus() != AppointmentStatus.CONFIRMED) {
 			throw conflict("Só uma sessão confirmada pode ser remarcada");

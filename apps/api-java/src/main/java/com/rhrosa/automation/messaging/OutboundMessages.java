@@ -93,7 +93,7 @@ public class OutboundMessages {
 
 	public static AppException windowClosed() {
 		return new AppException(ErrorCode.WINDOW_CLOSED,
-				"Mais de 24h desde a última mensagem do contato: o WhatsApp só permite responder com modelo aprovado.",
+				"Sem mensagem do contato há mais de 24h: só é possível enviar template",
 				HttpStatus.CONFLICT, null);
 	}
 

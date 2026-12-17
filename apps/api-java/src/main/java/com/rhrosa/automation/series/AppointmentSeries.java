@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
@@ -18,9 +17,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Atendimento semanal recorrente de um paciente. Por ora só leitura: a criação vem com o módulo de séries. */
+/** Atendimento semanal recorrente de um paciente. Encerrar é a única mudança por ora; a criação vem com o módulo de séries. */
 @Entity
-@Immutable
 @Table(name = "appointment_series")
 public class AppointmentSeries {
 
@@ -69,5 +67,8 @@ public class AppointmentSeries {
 	public LocalDate getStartsOn() { return startsOn; }
 	public int getSessionCount() { return sessionCount; }
 	public Instant getEndedAt() { return endedAt; }
+
+	/** Encerra a série: não gera mais sessões. */
+	public void end(Instant at) { this.endedAt = at; }
 	public Instant getCreatedAt() { return createdAt; }
 }
