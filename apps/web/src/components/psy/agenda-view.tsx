@@ -34,8 +34,6 @@ export function AgendaView() {
     () => panelApi.appointments.list({ from: weekStart, to: addDays(weekStart, 6), limit: 500 }),
     [weekStart],
   );
-  const services = useResource(() => panelApi.services.list(), []);
-  const priceCents = Math.round(Number(services.data?.items.find((s) => s.active)?.price ?? 0) * 100);
 
   const visible = useMemo(
     () => (week.data?.items ?? []).filter((a) => a.status !== 'DECLINED' && a.status !== 'EXPIRED'),
@@ -63,7 +61,10 @@ export function AgendaView() {
         actions={
           <>
             <div className="flex items-center gap-1">
-              <IconButton label="Semana anterior" onClick={() => setWeekStart((w) => addDays(w, -7))}>
+              <IconButton
+                label="Semana anterior"
+                onClick={() => setWeekStart((w) => addDays(w, -7))}
+              >
                 <IconChevronLeft className="size-5" />
               </IconButton>
               <Button variant="secondary" size="sm" onClick={() => setWeekStart(mondayOf(today))}>
@@ -84,7 +85,9 @@ export function AgendaView() {
       />
 
       {week.status === 'loading' && <LoadingState label="Carregando a semana…" />}
-      {week.status === 'error' && !week.data && <ErrorState message={week.error} onRetry={week.retry} />}
+      {week.status === 'error' && !week.data && (
+        <ErrorState message={week.error} onRetry={week.retry} />
+      )}
       {week.data && (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <WeekCalendar
@@ -99,7 +102,6 @@ export function AgendaView() {
               key={selected.id}
               appointment={selected}
               timezone={timezone}
-              priceCents={priceCents}
               onChange={replace}
               onClose={() => setSelectedId(null)}
             />

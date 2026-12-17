@@ -13,12 +13,13 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
 import { EmailInput, NameInput, PhoneInput } from '@/components/ui/inputs';
 import { Alert } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
+import { parsePrice, priceText } from '@/lib/price';
 import { check, useTouched } from '@/lib/validate';
 
 /**
@@ -42,6 +43,7 @@ export function NewPatientDialog({
   const [phone, setPhone] = useState(patient ? formatBrPhoneInput(patient.phone) : '');
   const [email, setEmail] = useState(patient?.email ?? '');
   const [rule, setRule] = useState<PaymentRule | ''>(patient?.paymentRule ?? '');
+  const [price, setPrice] = useState(priceText(patient?.sessionPrice ?? null));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -60,17 +62,24 @@ export function NewPatientDialog({
       touchAll(['name', 'phone', 'email']);
       return;
     }
+    const sessionPrice = parsePrice(price);
+    if (Number.isNaN(sessionPrice)) {
+      setErrors({ sessionPrice: 'Use um valor como 150 ou 150,00' });
+      return;
+    }
     const parsed = editing
       ? updateContactRequestSchema.safeParse({
           name,
           email: email.trim() ? email : null,
           paymentRule: rule || null,
+          sessionPrice,
         })
       : createContactRequestSchema.safeParse({
           name,
           phone: normalizeBrPhone(phone) ?? '',
           ...(email.trim() ? { email } : {}),
           ...(rule ? { paymentRule: rule } : {}),
+          ...(sessionPrice !== null ? { sessionPrice } : {}),
         });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -90,6 +99,7 @@ export function NewPatientDialog({
         setPhone('');
         setEmail('');
         setRule('');
+        setPrice('');
       }
       onCreated(saved);
     } catch (err) {
@@ -120,17 +130,51 @@ export function NewPatientDialog({
         </>
       }
     >
-      <form id="novo-paciente" onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
+      <form
+        id="novo-paciente"
+        onSubmit={(e) => void submit(e)}
+        className="flex flex-col gap-4"
+        noValidate
+      >
         <Field label="Nome" error={shown('name')}>
-          {(p) => <NameInput {...p} value={name} onValueChange={setName} onBlur={() => touch('name')} autoComplete="off" />}
-        </Field>
-        <Field label="Telefone (WhatsApp)" hint="DDD e número, ex.: (11) 99999-0001" error={shown('phone')}>
           {(p) => (
-            <PhoneInput {...p} value={phone} disabled={editing} onValueChange={setPhone} onBlur={() => touch('phone')} />
+            <NameInput
+              {...p}
+              value={name}
+              onValueChange={setName}
+              onBlur={() => touch('name')}
+              autoComplete="off"
+            />
           )}
         </Field>
-        <Field label="E-mail (opcional)" hint="Usado para avisar o paciente das sessões." error={shown('email')}>
-          {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
+        <Field
+          label="Telefone (WhatsApp)"
+          hint="DDD e número, ex.: (11) 99999-0001"
+          error={shown('phone')}
+        >
+          {(p) => (
+            <PhoneInput
+              {...p}
+              value={phone}
+              disabled={editing}
+              onValueChange={setPhone}
+              onBlur={() => touch('phone')}
+            />
+          )}
+        </Field>
+        <Field
+          label="E-mail (opcional)"
+          hint="Usado para avisar o paciente das sessões."
+          error={shown('email')}
+        >
+          {(p) => (
+            <EmailInput
+              {...p}
+              value={email}
+              onValueChange={setEmail}
+              onBlur={() => touch('email')}
+            />
+          )}
         </Field>
         <Field
           label="Pagamento"
@@ -138,11 +182,29 @@ export function NewPatientDialog({
           error={errors['paymentRule']}
         >
           {(p) => (
-            <Select {...p} value={rule} onChange={(e) => setRule(e.target.value as PaymentRule | '')}>
+            <Select
+              {...p}
+              value={rule}
+              onChange={(e) => setRule(e.target.value as PaymentRule | '')}
+            >
               <option value="">Usar o padrão da agenda</option>
               <option value="PAY_AT_SESSION">Paga na sessão</option>
               <option value="PAY_LATER">Paga depois</option>
             </Select>
+          )}
+        </Field>
+        <Field
+          label="Valor da sessão deste paciente (R$, opcional)"
+          hint="Deixe vazio para usar o valor padrão das Configurações. Vale para as sessões ainda não realizadas."
+          error={errors['sessionPrice']}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
           )}
         </Field>
         {formError && <Alert tone="danger">{formError}</Alert>}

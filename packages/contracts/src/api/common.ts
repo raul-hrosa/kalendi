@@ -39,6 +39,13 @@ export type ServiceRef = z.infer<typeof serviceRefSchema>;
 
 /** Telefone em E.164 (ex.: +5511999990001). */
 /** Quando a sessão realizada passa a contar como paga. */
+/** Valor em reais (ex.: 150.5), com duas casas. Nunca negativo. */
+export const moneyAmountSchema = z
+  .number()
+  .min(0)
+  .max(99_999_999)
+  .transform((v) => Math.round(v * 100) / 100);
+
 export const paymentRuleSchema = z.enum(['PAY_AT_SESSION', 'PAY_LATER']);
 export type PaymentRule = z.infer<typeof paymentRuleSchema>;
 

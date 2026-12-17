@@ -5,6 +5,7 @@ import {
   contactRefSchema,
   isoDateTimeSchema,
   localDateSchema,
+  moneyAmountSchema,
   phoneSchema,
   serviceRefSchema,
 } from './common.js';
@@ -13,9 +14,7 @@ export const appointmentSourceSchema = z.enum(['BOT', 'ADMIN', 'PUBLIC_LINK']);
 export const appointmentModalitySchema = z.enum(['IN_PERSON', 'ONLINE']);
 
 /** Link de reunião online: só https (nunca javascript: nem texto solto). */
-export const meetUrlSchema = z
-  .url({ protocol: /^https$/ })
-  .max(500);
+export const meetUrlSchema = z.url({ protocol: /^https$/ }).max(500);
 
 export const appointmentSchema = z.object({
   id: z.uuid(),
@@ -31,6 +30,10 @@ export const appointmentSchema = z.object({
   /** O link foi criado pelo Google Agenda (e não colado à mão). */
   meetAuto: z.boolean(),
   paid: z.boolean(),
+  /** Valor efetivo da sessão: o da sessão, senão o do paciente, senão o do serviço. Nulo se nenhum tem valor. */
+  price: z.number().nullable(),
+  /** De onde vem `price`. */
+  priceSource: z.enum(['SESSION', 'PATIENT', 'SERVICE']).nullable(),
   cancelReason: z.string().nullable(),
   seriesId: z.uuid().nullable(),
   contact: contactRefSchema,
@@ -77,7 +80,9 @@ export const createAppointmentRequestSchema = z
     serviceId: z.uuid(),
     startsAt: isoDateTimeSchema,
     contactId: z.uuid().optional(),
-    contact: z.object({ name: personNameSchema(80, 'Informe o nome'), phone: phoneSchema }).optional(),
+    contact: z
+      .object({ name: personNameSchema(80, 'Informe o nome'), phone: phoneSchema })
+      .optional(),
     notes: z.string().trim().max(1000).optional(),
     modality: appointmentModalitySchema.default('IN_PERSON'),
   })
@@ -87,7 +92,7 @@ export const createAppointmentRequestSchema = z
   });
 export type CreateAppointmentRequest = z.infer<typeof createAppointmentRequestSchema>;
 
-/** Marca como realizado, não compareceu ou volta a confirmado; edita observações. */
+/** Marca como realizado, não compareceu ou volta a confirmado; edita observações, pagamento e valor. */
 export const updateAppointmentRequestSchema = z
   .object({
     status: z.enum(['CONFIRMED', 'COMPLETED', 'NO_SHOW']),
@@ -95,6 +100,8 @@ export const updateAppointmentRequestSchema = z
     paid: z.boolean(),
     modality: appointmentModalitySchema,
     meetUrl: meetUrlSchema.nullable(),
+    /** Valor só desta sessão; `null` volta ao do paciente ou do serviço. */
+    price: moneyAmountSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');

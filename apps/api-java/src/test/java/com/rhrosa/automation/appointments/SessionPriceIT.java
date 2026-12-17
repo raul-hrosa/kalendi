@@ -134,6 +134,14 @@ class SessionPriceIT extends PostgresIT {
 	}
 
 	@Test
+	void theListOfPatientsCarriesThePatientPriceSoEditingDoesNotWipeIt() throws Exception {
+		Setup u = setup();
+		patient(u, "135.5");
+		mvc.perform(get("/api/v1/contacts").header("Authorization", u.s().bearer())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].sessionPrice").value(135.5));
+	}
+
+	@Test
 	void aPatientCanBeCreatedWithItsOwnPrice() throws Exception {
 		Setup u = setup();
 		String id = patient(u, "150.25");

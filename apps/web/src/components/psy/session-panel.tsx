@@ -16,7 +16,9 @@ import { panelApi } from '@/lib/panel-api';
 import { check } from '@/lib/validate';
 import { CancelReasons } from './cancel-reasons';
 import { notifyRequestsChanged } from '@/hooks/use-pending-requests';
-import { formatCents } from './money';
+import { formatMoney } from './money';
+import { Input } from '@/components/ui/field';
+import { parsePrice, priceText } from '@/lib/price';
 import { ReschedulePicker } from './reschedule-picker';
 import { STATUS_LABEL, STATUS_TONE } from './session-row';
 
@@ -26,14 +28,11 @@ type Mode = 'idle' | 'reschedule';
 export function SessionPanel({
   appointment,
   timezone,
-  priceCents,
   onChange,
   onClose,
 }: {
   appointment: AppointmentView;
   timezone: string;
-  /** Valor da sessão (preço do serviço), para mostrar ao marcar como paga. */
-  priceCents: number;
   onChange: (updated: AppointmentView) => void;
   onClose: () => void;
 }) {
@@ -43,9 +42,12 @@ export function SessionPanel({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('Feriado');
   const [meetUrl, setMeetUrl] = useState(appointment.meetUrl ?? '');
+  const [priceInput, setPriceInput] = useState(priceText(appointment.price));
 
   const a = appointment;
   const meetError = check.meetUrl(meetUrl);
+  const parsedPrice = parsePrice(priceInput);
+  const priceError = Number.isNaN(parsedPrice) ? 'Use um valor como 150 ou 150,00' : null;
   const canGenerate = a.modality === 'ONLINE' && a.status === 'CONFIRMED' && !a.meetUrl;
   // Só consulta o Google quando o botão pode aparecer.
   const google = useResource(
@@ -100,15 +102,32 @@ export function SessionPanel({
             <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
           </dd>
           <dt className="text-stone-500">Modalidade</dt>
-          <dd className="font-medium text-stone-900">{a.modality === 'ONLINE' ? 'Online' : 'Presencial'}</dd>
+          <dd className="font-medium text-stone-900">
+            {a.modality === 'ONLINE' ? 'Online' : 'Presencial'}
+          </dd>
           <dt className="text-stone-500">Recorrência</dt>
-          <dd className="font-medium text-stone-900">{a.seriesId ? 'Atendimento semanal' : 'Sessão avulsa'}</dd>
+          <dd className="font-medium text-stone-900">
+            {a.seriesId ? 'Atendimento semanal' : 'Sessão avulsa'}
+          </dd>
+          {a.status !== 'CANCELLED' && a.status !== 'DECLINED' && (
+            <>
+              <dt className="text-stone-500">Valor</dt>
+              <dd className="font-medium text-stone-900">
+                {formatMoney(a.price)}
+                {a.priceSource && a.priceSource !== 'SERVICE' && (
+                  <span className="ml-1.5 text-xs font-normal text-stone-500">
+                    ({a.priceSource === 'SESSION' ? 'desta sessão' : 'combinado com o paciente'})
+                  </span>
+                )}
+              </dd>
+            </>
+          )}
           {completed && (
             <>
               <dt className="text-stone-500">Pagamento</dt>
               <dd>
                 <Badge tone={a.paid ? 'success' : 'warning'}>
-                  {a.paid ? 'Pago' : `A receber ${formatCents(priceCents)}`}
+                  {a.paid ? 'Pago' : `A receber ${formatMoney(a.price)}`}
                 </Badge>
               </dd>
             </>
@@ -120,6 +139,64 @@ export function SessionPanel({
             </>
           )}
         </dl>
+
+        {(confirmed || completed) && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="session-price" className="text-sm font-medium text-stone-800">
+              Valor desta sessão (R$)
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id="session-price"
+                inputMode="decimal"
+                value={priceInput}
+                onChange={(e) => setPriceInput(e.target.value)}
+                aria-invalid={priceError ? true : undefined}
+                aria-describedby={priceError ? 'session-price-error' : undefined}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                disabled={!!priceError || parsedPrice === a.price || parsedPrice === null}
+                onClick={() =>
+                  void run(
+                    () => panelApi.appointments.update(a.id, { price: parsedPrice }),
+                    'Valor da sessão salvo.',
+                  )
+                }
+              >
+                Salvar
+              </Button>
+              {a.priceSource === 'SESSION' && !completed && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={busy}
+                  onClick={() =>
+                    void run(
+                      () => panelApi.appointments.update(a.id, { price: null }),
+                      'Valor padrão restaurado.',
+                    )
+                  }
+                >
+                  Usar o padrão
+                </Button>
+              )}
+            </div>
+            {priceError && (
+              <p id="session-price-error" className="text-xs font-medium text-red-700">
+                {priceError}
+              </p>
+            )}
+            <p className="text-xs text-stone-500">
+              {completed
+                ? 'O valor fica gravado na sessão realizada; mudar o preço depois não altera o histórico.'
+                : 'Só desta sessão. Vazio usa o valor do paciente ou o padrão.'}
+            </p>
+          </div>
+        )}
 
         {a.modality === 'ONLINE' && a.status !== 'CANCELLED' && (
           <div className="flex flex-col gap-1.5">
@@ -196,9 +273,10 @@ export function SessionPanel({
                 size="sm"
                 disabled={busy}
                 onClick={() =>
-                  void run(() => panelApi.appointments.approve(a.id, {}), 'Pedido aprovado. O paciente foi avisado.').then(
-                    notifyRequestsChanged,
-                  )
+                  void run(
+                    () => panelApi.appointments.approve(a.id, {}),
+                    'Pedido aprovado. O paciente foi avisado.',
+                  ).then(notifyRequestsChanged)
                 }
               >
                 Aprovar
@@ -208,7 +286,9 @@ export function SessionPanel({
                 variant="secondary"
                 disabled={busy}
                 onClick={() =>
-                  void run(() => panelApi.appointments.decline(a.id), 'Pedido recusado.').then(notifyRequestsChanged)
+                  void run(() => panelApi.appointments.decline(a.id), 'Pedido recusado.').then(
+                    notifyRequestsChanged,
+                  )
                 }
               >
                 Recusar
@@ -231,13 +311,27 @@ export function SessionPanel({
           <div className="flex flex-wrap gap-2">
             {confirmed && (
               <>
-                <Button size="sm" disabled={busy} onClick={() => void setStatus('COMPLETED', 'Sessão realizada.')}>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void setStatus('COMPLETED', 'Sessão realizada.')}
+                >
                   Marcar realizada
                 </Button>
-                <Button variant="secondary" size="sm" disabled={busy} onClick={() => void setStatus('NO_SHOW', 'Falta registrada.')}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void setStatus('NO_SHOW', 'Falta registrada.')}
+                >
                   Faltou
                 </Button>
-                <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reschedule')}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setMode('reschedule')}
+                >
                   Remarcar
                 </Button>
                 <Button
@@ -269,7 +363,12 @@ export function SessionPanel({
               </Button>
             )}
             {(completed || a.status === 'NO_SHOW') && (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void setStatus('CONFIRMED', 'Sessão reaberta.')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => void setStatus('CONFIRMED', 'Sessão reaberta.')}
+              >
                 Voltar para confirmada
               </Button>
             )}
@@ -277,7 +376,8 @@ export function SessionPanel({
         )}
         {a.seriesId && confirmed && (
           <p className="text-xs text-stone-500">
-            Remarcar ou marcar &ldquo;não acontecerá&rdquo; muda só esta data. As outras sessões do atendimento recorrente continuam.
+            Remarcar ou marcar &ldquo;não acontecerá&rdquo; muda só esta data. As outras sessões do
+            atendimento recorrente continuam.
           </p>
         )}
       </CardBody>
@@ -289,7 +389,10 @@ export function SessionPanel({
         description="O horário fica livre. As próximas sessões do atendimento recorrente não mudam."
         confirmLabel="Confirmar"
         onConfirm={async () => {
-          await run(() => panelApi.appointments.cancel(a.id, reason || undefined), 'Sessão marcada como não acontecerá.');
+          await run(
+            () => panelApi.appointments.cancel(a.id, reason || undefined),
+            'Sessão marcada como não acontecerá.',
+          );
           setCancelOpen(false);
         }}
       >

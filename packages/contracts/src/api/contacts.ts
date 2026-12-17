@@ -3,6 +3,7 @@ import { personNameSchema } from '../person.js';
 import {
   cursorQuerySchema,
   isoDateTimeSchema,
+  moneyAmountSchema,
   pageSchema,
   paymentRuleSchema,
   phoneSchema,
@@ -27,6 +28,8 @@ export const contactSchema = z.object({
   email: z.string().nullable(),
   /** Sobrepõe a regra padrão da empresa; nulo = usar o padrão. */
   paymentRule: paymentRuleSchema.nullable(),
+  /** Valor combinado com o paciente; nulo = vale o valor do serviço. */
+  sessionPrice: z.number().nullable(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 });
@@ -71,6 +74,7 @@ export const patientExportSchema = z.object({
     phone: z.string(),
     email: z.string().nullable(),
     paymentRule: paymentRuleSchema.nullable(),
+    sessionPrice: z.number().nullable(),
     createdAt: isoDateTimeSchema,
   }),
   appointments: z.array(
@@ -81,6 +85,7 @@ export const patientExportSchema = z.object({
       status: z.string(),
       modality: appointmentModalitySchema,
       paid: z.boolean(),
+      price: z.number().nullable(),
       notes: z.string().nullable(),
       cancelReason: z.string().nullable(),
       meetUrl: z.string().nullable(),
@@ -115,6 +120,7 @@ export const createContactRequestSchema = z.object({
   phone: phoneSchema,
   email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).optional(),
   paymentRule: paymentRuleSchema.optional(),
+  sessionPrice: moneyAmountSchema.optional(),
 });
 export type CreateContactRequest = z.infer<typeof createContactRequestSchema>;
 
@@ -124,6 +130,8 @@ export const updateContactRequestSchema = z
     name: personNameSchema(80, 'Informe o nome').nullable(),
     email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')).nullable(),
     paymentRule: paymentRuleSchema.nullable(),
+    /** Valor combinado com o paciente; `null` volta ao valor do serviço. */
+    sessionPrice: moneyAmountSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
