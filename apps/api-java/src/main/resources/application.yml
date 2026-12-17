@@ -73,3 +73,14 @@ billing:
   asaas-api-key: ${ASAAS_API_KEY:}
   asaas-base-url: ${ASAAS_BASE_URL:https://sandbox.asaas.com/api/v3}
   webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
+
+demo:
+  tenant-slugs: ${DEMO_TENANT_SLUGS:clinica-saude,studio-bella}
+
+seed:
+  enabled: ${SEED_ENABLED:false}
+  admin-password: ${SEED_ADMIN_PASSWORD:}
+  platform-password: ${SEED_PLATFORM_PASSWORD:}
+  platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
+  platform-admin-name: ${PLATFORM_ADMIN_NAME:}
+  platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}

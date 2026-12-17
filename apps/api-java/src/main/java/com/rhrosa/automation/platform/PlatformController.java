@@ -246,6 +246,14 @@ class PlatformController {
 		return members.passwordReset(IdPath.parse(id), IdPath.parse(userId), actor(me, request));
 	}
 
+	@Operation(summary = "Restaura os dados de demonstração",
+			description = "Apaga contatos, conversas, mensagens e agendamentos e recria o histórico.")
+	@PostMapping("/tenants/{id}/demo-reset")
+	Map<String, Object> demoReset(@PathVariable String id, @AuthenticationPrincipal AuthInfo me,
+			HttpServletRequest request) {
+		return tenantsService.demoReset(IdPath.parse(id), actor(me, request));
+	}
+
 	@Operation(summary = "Abre o painel da empresa em modo suporte (spec 16.4)",
 			description = "Motivo obrigatório. Troca o cookie por um token do painel da empresa válido por 60 minutos; "
 					+ "toda ação nele sai na auditoria com via_support_session. Sair: POST /auth/support-session/end.")

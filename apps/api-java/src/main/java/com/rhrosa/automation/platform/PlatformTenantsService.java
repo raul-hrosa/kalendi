@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.rhrosa.automation.audit.AuditEntry;
 import com.rhrosa.automation.audit.AuditService;
+import com.rhrosa.automation.demo.DemoData;
 import com.rhrosa.automation.auth.MembershipRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
@@ -67,11 +68,12 @@ class PlatformTenantsService {
 	private final PlatformQueries queries;
 	private final AuditService audit;
 	private final TransactionTemplate transactions;
+	private final DemoData demo;
 
 	PlatformTenantsService(TenantRepository tenants, TenantSettingsRepository settings, TenantPlanRepository plans,
 			ChannelAccountRepository channels, MembershipRepository memberships, ServiceRepository services,
 			FaqRepository faq, ContactRepository contacts, InvitesService invites, DashboardService dashboard,
-			PlatformQueries queries, AuditService audit, TransactionTemplate transactions) {
+			PlatformQueries queries, AuditService audit, TransactionTemplate transactions, DemoData demo) {
 		this.tenants = tenants;
 		this.settings = settings;
 		this.plans = plans;
@@ -85,6 +87,15 @@ class PlatformTenantsService {
 		this.queries = queries;
 		this.audit = audit;
 		this.transactions = transactions;
+		this.demo = demo;
+	}
+
+	/** Apaga contatos, conversas, mensagens e agendamentos e recria o histórico de demonstração. */
+	Map<String, Object> demoReset(UUID id, Actor actor) {
+		detailExists(id);
+		Map<String, Integer> counts = demo.reset(id).counts();
+		audit.record(AuditEntry.of("demo.reset", actor.userId(), id, actor.ip()).withMetadata(new java.util.LinkedHashMap<String, Object>(counts)));
+		return Map.of("ok", true, "counts", counts);
 	}
 
 	/** 404 "Empresa não encontrado" se a empresa não existe. */

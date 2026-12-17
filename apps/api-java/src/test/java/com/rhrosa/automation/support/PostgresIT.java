@@ -14,6 +14,7 @@ import com.rhrosa.automation.TestcontainersConfiguration;
 @AutoConfigureMockMvc
 @SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET, PostgresIT.WHATSAPP_APP_SECRET_PROP,
 		PostgresIT.WHATSAPP_VERIFY_TOKEN_PROP, PostgresIT.WHATSAPP_ACCESS_TOKEN_PROP, PostgresIT.CHANNEL_SECRETS_KEY_PROP,
+		"demo.tenant-slugs=clinica-saude,studio-bella,demo-it",
 		"billing.asaas-api-key=test-asaas-key", "billing.webhook-token=test-asaas-webhook-token",
 		"google.client-id=test-google-client", "google.client-secret=test-google-secret",
 		"google.redirect-uri=http://localhost:3002/api/v1/integrations/google/callback" })
