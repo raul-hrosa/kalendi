@@ -36,7 +36,6 @@ class PlatformPlanService {
 
 	private static final Preset ESSENTIAL = new Preset(24_900, 80_000, 1_000);
 	private static final Preset PROFESSIONAL = new Preset(44_900, 150_000, 3_000);
-	private static final int DEFAULT_OVERAGE_PRICE_CENTS = 8;
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final TenantRepository tenants;
@@ -67,7 +66,7 @@ class PlatformPlanService {
 		int monthly = pick(in.monthlyPriceCents(), current == null ? null : current.getMonthlyPriceCents(), preset.monthlyPriceCents());
 		int setup = pick(in.setupFeeCents(), current == null ? null : current.getSetupFeeCents(), preset.setupFeeCents());
 		int included = pick(in.includedMessages(), current == null ? null : current.getIncludedMessages(), preset.includedMessages());
-		int overage = pick(in.overagePriceCents(), current == null ? null : current.getOveragePriceCents(), DEFAULT_OVERAGE_PRICE_CENTS);
+		int overage = pick(in.overagePriceCents(), current == null ? null : current.getOveragePriceCents(), TenantPlan.DEFAULT_OVERAGE_PRICE_CENTS);
 		BillingCycle cycle = in.billingCycle() != null ? in.billingCycle()
 				: current != null ? current.getBillingCycle() : BillingCycle.MONTHLY;
 		LocalDate started = in.startedAt() != null ? in.startedAt() : current != null ? current.getStartedAt() : LocalDate.now();

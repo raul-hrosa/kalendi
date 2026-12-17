@@ -17,6 +17,9 @@ import jakarta.persistence.Table;
 @Table(name = "tenant_plans")
 public class TenantPlan {
 
+	/** Preço de cada mensagem acima da franquia, quando o plano não define outro. */
+	public static final int DEFAULT_OVERAGE_PRICE_CENTS = 8;
+
 	@Id
 	@Column(name = "tenant_id")
 	private UUID tenantId;

@@ -68,3 +68,8 @@ springdoc:
 mail:
   resend-api-key: ${RESEND_API_KEY:}
   from: ${MAIL_FROM:Agenda Psi <nao-responda@localhost>}
+
+billing:
+  asaas-api-key: ${ASAAS_API_KEY:}
+  asaas-base-url: ${ASAAS_BASE_URL:https://sandbox.asaas.com/api/v3}
+  webhook-token: ${ASAAS_WEBHOOK_TOKEN:}

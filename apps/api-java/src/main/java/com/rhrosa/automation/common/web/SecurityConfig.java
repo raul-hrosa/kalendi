@@ -29,6 +29,8 @@ import com.rhrosa.automation.common.error.ApiErrorWriter;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.error.ErrorMessages;
 import com.rhrosa.automation.common.tenant.TenantContextFilter;
+import com.rhrosa.automation.billing.SubscriptionFilter;
+import com.rhrosa.automation.billing.SubscriptionRepository;
 import com.rhrosa.automation.config.AppProperties;
 import com.rhrosa.automation.tenant.TenantRepository;
 
@@ -41,7 +43,8 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter writer, AppProperties props,
-			TokenService tokens, UserRepository users, MembershipRepository memberships, TenantRepository tenants)
+			TokenService tokens, UserRepository users, MembershipRepository memberships, TenantRepository tenants,
+			SubscriptionRepository subscriptions)
 			throws Exception {
 		boolean docsOn = props.docsOn();
 		var authentication = new AuthenticationFilter(tokens, users, memberships, tenants, writer,
@@ -70,6 +73,7 @@ public class SecurityConfig {
 								ErrorCode.FORBIDDEN, ErrorMessages.ACCESS_DENIED)))
 				.addFilterBefore(authentication, AnonymousAuthenticationFilter.class)
 				.addFilterAfter(new TenantContextFilter(), AnonymousAuthenticationFilter.class)
+				.addFilterAfter(new SubscriptionFilter(subscriptions, writer), AnonymousAuthenticationFilter.class)
 				.cors(Customizer.withDefaults());
 		return http.build();
 	}

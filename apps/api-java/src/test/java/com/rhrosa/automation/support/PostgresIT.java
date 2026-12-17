@@ -14,6 +14,7 @@ import com.rhrosa.automation.TestcontainersConfiguration;
 @AutoConfigureMockMvc
 @SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET, PostgresIT.WHATSAPP_APP_SECRET_PROP,
 		PostgresIT.WHATSAPP_VERIFY_TOKEN_PROP, PostgresIT.WHATSAPP_ACCESS_TOKEN_PROP, PostgresIT.CHANNEL_SECRETS_KEY_PROP,
+		"billing.asaas-api-key=test-asaas-key", "billing.webhook-token=test-asaas-webhook-token",
 		"google.client-id=test-google-client", "google.client-secret=test-google-secret",
 		"google.redirect-uri=http://localhost:3002/api/v1/integrations/google/callback" })
 @Import({ TestcontainersConfiguration.class, RecordingMailer.Config.class })
@@ -36,6 +37,7 @@ public abstract class PostgresIT {
 	@org.springframework.test.context.DynamicPropertySource
 	static void graphApi(org.springframework.test.context.DynamicPropertyRegistry registry) {
 		registry.add("whatsapp.graph-url", GraphApiStub::url);
+		registry.add("billing.asaas-base-url", AsaasStub::url);
 		registry.add("google.auth-url", () -> GoogleApiStub.url() + "/auth");
 		registry.add("google.token-url", () -> GoogleApiStub.url() + "/token");
 		registry.add("google.revoke-url", () -> GoogleApiStub.url() + "/revoke");
