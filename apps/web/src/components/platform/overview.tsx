@@ -7,16 +7,9 @@ import { PageHeader } from './shell';
 import { Badge, Button, Card, EmptyState, ErrorState, fmtNumber, Loading, Stat } from './ui';
 
 const REASON_TONE = {
-  WAITING_HUMAN: 'amber',
-  FAILED_EXECUTIONS: 'red',
-  FAILED_MESSAGES: 'red',
-  OVER_QUOTA: 'amber',
   NO_ACTIVITY: 'slate',
   SUSPENDED: 'amber',
 } as const;
-
-/** Referência do spec 5.9: um agendamento completo com até 7 balões do bot. */
-const BALLOONS_TARGET = 7;
 
 /** Visão geral da plataforma (spec 16.3). */
 export function PlatformOverviewPage() {
@@ -26,7 +19,7 @@ export function PlatformOverviewPage() {
     <>
       <PageHeader
         title="Visão geral"
-        description="Todas as empresas atendidas pela RHROSA."
+        description="Todas as psicólogas atendidas pela RHROSA."
         actions={
           <>
             <Button variant="secondary" onClick={reload} loading={loading && Boolean(data)}>
@@ -53,37 +46,12 @@ export function PlatformOverviewPage() {
               value={fmtNumber(data.tenants.active)}
               hint={`${data.tenants.suspended} suspensas · ${data.tenants.archived} arquivadas`}
             />
-            <Stat
-              label="Conversas (30 dias)"
-              value={fmtNumber(data.conversations30d)}
-              hint={`${fmtNumber(data.conversationsThisMonth)} neste mês`}
-            />
-            <Stat
-              label="Mensagens (30 dias)"
-              value={fmtNumber(data.messages30d)}
-              hint={`${fmtNumber(data.messagesThisMonth)} neste mês`}
-            />
-            <Stat label="Agendamentos (30 dias)" value={fmtNumber(data.appointments30d)} />
-            <Stat
-              label="Aguardando atendente"
-              value={fmtNumber(data.waitingHuman)}
-              tone={data.waitingHuman > 0 ? 'warn' : 'default'}
-            />
-            <Stat
-              label="Execuções com erro (24h)"
-              value={fmtNumber(data.failedExecutions24h)}
-              tone={data.failedExecutions24h > 0 ? 'danger' : 'default'}
-            />
-            <Stat
-              label="Falhas de envio (24h)"
-              value={fmtNumber(data.failedMessages24h)}
-              tone={data.failedMessages24h > 0 ? 'danger' : 'default'}
-            />
+            <Stat label="Sessões marcadas (30 dias)" value={fmtNumber(data.appointments30d)} />
           </div>
 
           <Card
             title="Precisam de atenção"
-            description="Erros recentes, conversa aguardando atendente há mais de 30 min, consumo acima da franquia ou sem conversas há 14 dias."
+            description="Empresas suspensas ou sem nenhuma sessão marcada há mais de 14 dias."
           >
             {data.attention.length === 0 ? (
               <EmptyState title="Tudo em ordem">
@@ -119,71 +87,6 @@ export function PlatformOverviewPage() {
                   </li>
                 ))}
               </ul>
-            )}
-          </Card>
-
-          <Card
-            title="Mensagens por conversa"
-            description={`Balões do bot ÷ conversas iniciadas nos últimos 30 dias. Acima de ${BALLOONS_TARGET}, vale revisar o fluxo.`}
-          >
-            {data.messagesPerConversation.length === 0 ? (
-              <EmptyState title="Nenhuma empresa ainda" />
-            ) : (
-              <div className="-mx-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-slate-500">
-                      <th scope="col" className="px-2 py-2 sm:px-4 font-medium">
-                        Empresa
-                      </th>
-                      <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">
-                        Conversas
-                      </th>
-                      <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">
-                        Balões do bot
-                      </th>
-                      <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">
-                        Por conversa
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.messagesPerConversation.map((row) => (
-                      <tr key={row.tenant.id}>
-                        <td className="px-2 py-2 sm:px-4">
-                          <Link
-                            href={`/platform/empresas/${row.tenant.id}`}
-                            className="text-indigo-700 hover:underline"
-                          >
-                            {row.tenant.name}
-                          </Link>
-                        </td>
-                        <td className="px-2 py-2 sm:px-4 text-right tabular-nums">
-                          {fmtNumber(row.conversations)}
-                        </td>
-                        <td className="px-2 py-2 sm:px-4 text-right tabular-nums">
-                          {fmtNumber(row.botMessages)}
-                        </td>
-                        <td className="px-2 py-2 sm:px-4 text-right tabular-nums">
-                          {row.perConversation === null ? (
-                            <span className="text-slate-400">—</span>
-                          ) : (
-                            <span
-                              className={
-                                row.perConversation > BALLOONS_TARGET
-                                  ? 'font-semibold text-amber-700'
-                                  : ''
-                              }
-                            >
-                              {row.perConversation.toLocaleString('pt-BR')}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
           </Card>
         </div>

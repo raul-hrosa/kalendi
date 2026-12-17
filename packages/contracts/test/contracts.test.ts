@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUSINESS_TEMPLATES,
-  DEFAULT_BOT_MESSAGES,
-  WHATSAPP_LIMITS,
-  botMessagesSchema,
   businessHoursSchema,
-  fillTemplate,
   createContactRequestSchema,
   formatBrPhoneInput,
   normalizeBrPhone,
@@ -13,74 +9,7 @@ import {
   sanitizeNameInput,
   signupRequestSchema,
   publicBookingRequestSchema,
-  inboundInputSchema,
-  outboundContentSchema,
-  outboundToPlainText,
-  vocabularySchema,
 } from '../src/index.js';
-
-describe('outboundContentSchema (limites do WhatsApp)', () => {
-  const button = (n: number) => ({ id: `b${n}`, title: `Opção ${n}` });
-
-  it('aceita até 3 botões', () => {
-    const ok = { type: 'buttons', text: 'Escolha', buttons: [button(1), button(2), button(3)] };
-    expect(outboundContentSchema.safeParse(ok).success).toBe(true);
-  });
-
-  it('recusa 4 botões', () => {
-    const bad = { type: 'buttons', text: 'Escolha', buttons: [1, 2, 3, 4].map(button) };
-    expect(outboundContentSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it('recusa título de botão acima de 20 caracteres', () => {
-    const bad = { type: 'buttons', text: 'Escolha', buttons: [{ id: 'x', title: 'a'.repeat(21) }] };
-    expect(outboundContentSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it('aceita lista com 10 itens e recusa com 11', () => {
-    const items = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ id: `i${i}`, title: `Item ${i}` }));
-    const base = { type: 'list', text: 'Escolha', buttonLabel: 'Ver opções' };
-    expect(outboundContentSchema.safeParse({ ...base, items: items(10) }).success).toBe(true);
-    expect(outboundContentSchema.safeParse({ ...base, items: items(11) }).success).toBe(false);
-  });
-
-  it('recusa IDs repetidos', () => {
-    const bad = { type: 'buttons', text: 'Escolha', buttons: [button(1), button(1)] };
-    expect(outboundContentSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it('recusa corpo acima de 1.024 caracteres', () => {
-    const bad = { type: 'text', text: 'a'.repeat(WHATSAPP_LIMITS.bodyMaxLength + 1) };
-    expect(outboundContentSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it('gera texto legível para o histórico', () => {
-    const text = outboundToPlainText({
-      type: 'list',
-      text: 'Qual especialidade?',
-      buttonLabel: 'Ver',
-      items: [
-        { id: 'a', title: 'Clínica geral' },
-        { id: 'b', title: 'Dermatologia' },
-      ],
-    });
-    expect(text).toBe('Qual especialidade?\n1. Clínica geral\n2. Dermatologia');
-  });
-});
-
-describe('inboundInputSchema', () => {
-  it('aceita texto e opção', () => {
-    expect(inboundInputSchema.safeParse({ kind: 'text', text: 'Oi' }).success).toBe(true);
-    expect(
-      inboundInputSchema.safeParse({ kind: 'option', optionId: 'b1', title: 'Agendar' }).success,
-    ).toBe(true);
-  });
-
-  it('recusa texto vazio', () => {
-    expect(inboundInputSchema.safeParse({ kind: 'text', text: '   ' }).success).toBe(false);
-  });
-});
 
 describe('businessHoursSchema', () => {
   const week = (mon: unknown) => ({ mon, tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] });
@@ -111,39 +40,11 @@ describe('businessHoursSchema', () => {
   });
 });
 
-describe('modelos de ramo', () => {
-  it.each(Object.values(BUSINESS_TEMPLATES))('$label é válido', (template) => {
-    expect(businessHoursSchema.safeParse(template.businessHours).success).toBe(true);
-    expect(vocabularySchema.safeParse(template.vocabulary).success).toBe(true);
-    for (const service of template.services) {
-      expect(service.name.length).toBeLessThanOrEqual(WHATSAPP_LIMITS.listItemTitleMaxLength);
-      expect((service.description ?? '').length).toBeLessThanOrEqual(
-        WHATSAPP_LIMITS.listItemDescriptionMaxLength,
-      );
-    }
-    for (const faq of template.faq) {
-      expect(faq.title.length).toBeLessThanOrEqual(WHATSAPP_LIMITS.listItemTitleMaxLength);
-      expect(faq.answer.length).toBeLessThanOrEqual(WHATSAPP_LIMITS.bodyMaxLength);
-    }
-  });
-});
-
-describe('textos do bot', () => {
-  it('os textos padrão são válidos', () => {
-    expect(botMessagesSchema.safeParse(DEFAULT_BOT_MESSAGES).success).toBe(true);
-  });
-
-  it('preenche placeholders e mantém os desconhecidos', () => {
-    expect(fillTemplate('Olá, {tenantName}! {x}', { tenantName: 'Clínica Saúde' })).toBe(
-      'Olá, Clínica Saúde! {x}',
-    );
-  });
-});
-
-describe('modelo de ramo PSYCHOLOGIST', () => {
+describe('modelo da psicóloga', () => {
   const t = BUSINESS_TEMPLATES.PSYCHOLOGIST;
 
   it('tem a sessão de 50 minutos a R$ 180 e passo de 60 minutos', () => {
+    expect(businessHoursSchema.safeParse(t.businessHours).success).toBe(true);
     expect(t.services).toEqual([{ name: 'Sessão', durationMinutes: 50, price: 180 }]);
     expect(t.slotIntervalMinutes).toBe(60);
   });
@@ -156,16 +57,6 @@ describe('modelo de ramo PSYCHOLOGIST', () => {
     expect(t.businessHours).toMatchObject({ mon: day, tue: day, wed: day, thu: day, fri: day });
     expect(t.businessHours.sat).toEqual([]);
     expect(t.businessHours.sun).toEqual([]);
-  });
-
-  it('liga só o agendamento e usa o vocabulário de paciente e sessão', () => {
-    expect(t.modules).toEqual(['scheduling']);
-    expect(t.vocabulary).toEqual({
-      customer: 'paciente',
-      service: 'sessão',
-      services: 'sessões',
-      appointment: 'sessão',
-    });
   });
 });
 
@@ -201,7 +92,9 @@ describe('publicBookingRequestSchema', () => {
 
   it('recusa nome de 1 caractere e e-mail inválido', () => {
     expect(publicBookingRequestSchema.safeParse({ ...valid, name: 'M' }).success).toBe(false);
-    expect(publicBookingRequestSchema.safeParse({ ...valid, email: 'sem-arroba' }).success).toBe(false);
+    expect(publicBookingRequestSchema.safeParse({ ...valid, email: 'sem-arroba' }).success).toBe(
+      false,
+    );
   });
 
   it('não tem campo de motivo', () => {
@@ -241,10 +134,19 @@ describe('personNameSchema', () => {
     (nome) => expect(personNameSchema().safeParse(nome).success).toBe(true),
   );
 
-  it.each(['asdasd123', '12345', 'A', '   ', 'Maria 2', '<script>', 'Maria@x', '--', "''", '. .', 'M@ria'])(
-    'recusa %j',
-    (nome) => expect(personNameSchema().safeParse(nome).success).toBe(false),
-  );
+  it.each([
+    'asdasd123',
+    '12345',
+    'A',
+    '   ',
+    'Maria 2',
+    '<script>',
+    'Maria@x',
+    '--',
+    "''",
+    '. .',
+    'M@ria',
+  ])('recusa %j', (nome) => expect(personNameSchema().safeParse(nome).success).toBe(false));
 
   it('apara espaços e respeita o tamanho máximo', () => {
     expect(personNameSchema().parse('  Maria Silva  ')).toBe('Maria Silva');
@@ -275,7 +177,9 @@ describe('contratos que recebem nome de pessoa', () => {
     const base = { name: 'Maria Silva', phone: '+5511999990001' };
     expect(createContactRequestSchema.safeParse(base).success).toBe(true);
     expect(createContactRequestSchema.safeParse({ ...base, name: 'Maria123' }).success).toBe(false);
-    expect(createContactRequestSchema.safeParse({ ...base, phone: '+55asdasdasd' }).success).toBe(false);
+    expect(createContactRequestSchema.safeParse({ ...base, phone: '+55asdasdasd' }).success).toBe(
+      false,
+    );
   });
 
   it('cadastro do psicólogo recusa nome com símbolos', () => {

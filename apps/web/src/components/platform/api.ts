@@ -7,25 +7,17 @@ import type {
   CreateInviteRequest,
   CreateTenantRequest,
   CreateTenantResponse,
-  DemoResetResponse,
   InviteLink,
-  PlatformModuleList,
   PlatformOverview,
-  PlatformUsage,
   PublicInvite,
   Session,
-  SettingsView,
   SupportSessionResponse,
-  TemplateList,
-  TenantChannels,
   TenantDetail,
   TenantList,
   TenantListQuery,
   TenantMembers,
   TenantPlanView,
-  UpdateModuleRequest,
   UpdatePlanRequest,
-  UpdatePlatformSettingsRequest,
   UpdateTenantRequest,
 } from '@rhrosa/contracts';
 import { API_URL } from '@/lib/api';
@@ -102,7 +94,6 @@ export const platformApi = {
   logout: () => call<{ ok: true }>('/auth/logout', json('POST')),
 
   overview: () => call<PlatformOverview>('/platform/overview'),
-  templates: () => call<TemplateList>('/platform/templates'),
 
   tenants: (q: TenantListQuery = {}) =>
     call<TenantList>(`/platform/tenants${query({ search: q.search, status: q.status })}`),
@@ -111,14 +102,6 @@ export const platformApi = {
   tenant: (id: string) => call<TenantDetail>(tenantPath(id)),
   updateTenant: (id: string, body: UpdateTenantRequest) =>
     call<TenantDetail>(tenantPath(id), json('PATCH', body)),
-
-  settings: (id: string) => call<SettingsView>(tenantPath(id, '/settings')),
-  updateSettings: (id: string, body: UpdatePlatformSettingsRequest) =>
-    call<SettingsView>(tenantPath(id, '/settings'), json('PATCH', body)),
-
-  modules: (id: string) => call<PlatformModuleList>(tenantPath(id, '/modules')),
-  updateModule: (id: string, key: string, body: UpdateModuleRequest) =>
-    call<PlatformModuleList>(tenantPath(id, `/modules/${key}`), json('PATCH', body)),
 
   members: (id: string) => call<TenantMembers>(tenantPath(id, '/members')),
   invite: (id: string, body: CreateInviteRequest) =>
@@ -130,16 +113,9 @@ export const platformApi = {
   passwordReset: (id: string, userId: string) =>
     call<InviteLink>(tenantPath(id, `/members/${userId}/password-reset`), json('POST')),
 
-  channels: (id: string) => call<TenantChannels>(tenantPath(id, '/channels')),
-  updateChannel: (id: string, channelId: string, active: boolean) =>
-    call<TenantChannels>(tenantPath(id, `/channels/${channelId}`), json('PATCH', { active })),
-
-  usage: (id: string, period?: string) =>
-    call<PlatformUsage>(tenantPath(id, `/usage${query({ period })}`)),
   updatePlan: (id: string, body: UpdatePlanRequest) =>
     call<TenantPlanView>(tenantPath(id, '/plan'), json('PATCH', body)),
 
-  demoReset: (id: string) => call<DemoResetResponse>(tenantPath(id, '/demo-reset'), json('POST')),
   supportSession: (id: string, reason: string) =>
     call<SupportSessionResponse>(tenantPath(id, '/support-session'), json('POST', { reason })),
 

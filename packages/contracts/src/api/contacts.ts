@@ -1,19 +1,16 @@
 import { z } from 'zod';
 import { personNameSchema } from '../person.js';
 import {
+  appointmentStatusSchema,
   cursorQuerySchema,
   isoDateTimeSchema,
   moneyAmountSchema,
   pageSchema,
   paymentRuleSchema,
   phoneSchema,
+  serviceRefSchema,
 } from './common.js';
-import { appointmentModalitySchema } from './appointments.js';
-import {
-  contactAppointmentSchema,
-  conversationModeSchema,
-  conversationStatusSchema,
-} from './conversations.js';
+import { appointmentModalitySchema, appointmentSourceSchema } from './appointments.js';
 
 /** `search` procura no nome, telefone e e-mail. Ordem: mais recentes primeiro. */
 export const listContactsQuerySchema = cursorQuerySchema.extend({
@@ -36,7 +33,6 @@ export const contactSchema = z.object({
 export type ContactView = z.infer<typeof contactSchema>;
 
 export const contactListItemSchema = contactSchema.extend({
-  conversationCount: z.number().int(),
   appointmentCount: z.number().int(),
   /** Próxima sessão confirmada (a partir de agora). */
   nextSessionAt: isoDateTimeSchema.nullable(),
@@ -51,17 +47,18 @@ export type ContactListItem = z.infer<typeof contactListItemSchema>;
 export const contactPageSchema = pageSchema(contactListItemSchema);
 export type ContactPage = z.infer<typeof contactPageSchema>;
 
-export const contactConversationSchema = z.object({
+export const contactAppointmentSchema = z.object({
   id: z.uuid(),
-  status: conversationStatusSchema,
-  mode: conversationModeSchema,
-  lastMessageAt: isoDateTimeSchema,
-  createdAt: isoDateTimeSchema,
+  scheduledAt: isoDateTimeSchema,
+  endsAt: isoDateTimeSchema,
+  status: appointmentStatusSchema,
+  source: appointmentSourceSchema,
+  service: serviceRefSchema,
 });
+export type ContactAppointment = z.infer<typeof contactAppointmentSchema>;
 
-/** Detalhe: conversas e agendamentos mais recentes primeiro (até 20 de cada). */
+/** Detalhe: agendamentos mais recentes primeiro (até 20). */
 export const contactDetailSchema = contactSchema.extend({
-  conversations: z.array(contactConversationSchema),
   appointments: z.array(contactAppointmentSchema),
 });
 export type ContactDetail = z.infer<typeof contactDetailSchema>;

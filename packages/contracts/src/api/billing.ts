@@ -12,7 +12,7 @@ export const TRIAL_DAYS = 14;
 
 /**
  * Planos do psicólogo. `planKind` é o valor gravado em TenantPlan; `includedMessages` é a
- * franquia de WhatsApp (o básico não inclui mensagens).
+ * franquia de mensagens (o básico não inclui mensagens).
  */
 export const PSYCHOLOGIST_PLANS = {
   BASIC: { label: 'Básico', monthlyPriceCents: 1990, planKind: 'ESSENTIAL', includedMessages: 0 },
@@ -46,7 +46,9 @@ export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 /** Corpo dos eventos do Asaas que interessam (o restante é ignorado). */
 export const asaasWebhookSchema = z.looseObject({
   event: z.string().optional(),
-  payment: z.looseObject({ subscription: z.string().optional(), dueDate: z.string().optional() }).optional(),
+  payment: z
+    .looseObject({ subscription: z.string().optional(), dueDate: z.string().optional() })
+    .optional(),
   subscription: z.looseObject({ id: z.string().optional() }).optional(),
 });
 export type AsaasWebhook = z.infer<typeof asaasWebhookSchema>;

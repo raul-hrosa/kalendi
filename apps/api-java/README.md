@@ -6,10 +6,13 @@ guarda), para estudo. Mantém o contrato HTTP (`/api/v1`), então o frontend nã
 
 ## Status
 
-Reescrita concluída: autenticação e sessão, painel (agenda, contatos, conversas, séries, FAQ, serviços, configurações,
-dashboard, automação), motor de automação em Java puro, agendamento público e área do paciente, simulador, canal
-WhatsApp Cloud, cobrança Asaas, cadastro/convites/recuperação de senha, console da plataforma,
-demonstração e seed.
+Somente psicólogo autônomo: autenticação e sessão, painel (agenda, pacientes, séries, serviços, configurações,
+financeiro), agendamento público e área do paciente, cobrança Asaas, cadastro/convites/recuperação de senha, console
+da plataforma, demonstração e seed.
+
+Removido de propósito (ficou no histórico do git): o bot de WhatsApp para clínicas e salões (motor de automação,
+conversas, simulador, FAQ, módulos, canais e medição de uso). As tabelas e colunas dessas funções ficaram no banco,
+sem uso, porque o Flyway não apaga histórico.
 
 Fora do escopo ou adiado, de propósito:
 
@@ -40,7 +43,7 @@ cd apps/api-java
 A API usa a porta **3001** (`API_PORT`, a mesma que o frontend espera) e o banco **rhrosa_java**
 (`JAVA_DATABASE_URL`, formato `postgresql://usuario:senha@host:porta/banco`). As migrations Flyway
 (`src/main/resources/db/migration`, cópia das migrations do Prisma) rodam na subida.
-`JWT_SECRET` e `SIMULATOR_JWT_SECRET` (mínimo 32 caracteres) são obrigatórias; sem elas a aplicação não sobe e
+`JWT_SECRET` (mínimo 32 caracteres) é obrigatória; sem elas a aplicação não sobe e
 lista todos os problemas de configuração.
 
 Documentação OpenAPI: <http://localhost:3001/api/docs> (desligada em produção, a menos que `DOCS_ENABLED=true`).

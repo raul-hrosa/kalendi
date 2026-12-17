@@ -5,24 +5,17 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { platformApi, PlatformApiError } from './api';
 import { AuditList } from './audit-list';
-import {
-  BUSINESS_LABEL,
-  CHANNEL_LABEL,
-  errorMessage,
-  PLAN_LABEL,
-  StatusBadge,
-  useLoader,
-} from './labels';
+import { BUSINESS_LABEL, errorMessage, PLAN_LABEL, StatusBadge, useLoader } from './labels';
 import { PageHeader } from './shell';
 import { TENANT_TABS, type TenantTab } from './tenant-tab-keys';
-import { ChannelsTab, MembersTab, ModulesTab, UsageTab } from './tenant-tabs';
+import { MembersTab, PlanTab } from './tenant-tabs';
 import {
-  Badge,
   Button,
   Card,
   ErrorState,
   Field,
   fmtDate,
+  fmtMoney,
   fmtNumber,
   Input,
   Loading,
@@ -76,8 +69,8 @@ export function TenantDetailPage({ id, initialTab }: { id: string; initialTab: T
       {data.status === 'SUSPENDED' && (
         <div className="mb-4">
           <Notice tone="warn">
-            Empresa suspensa: login no painel e simulador estão bloqueados. Os dados estão
-            preservados.
+            Empresa suspensa: o login no painel e o link público de agendamento estão bloqueados. Os
+            dados estão preservados.
           </Notice>
         </div>
       )}
@@ -89,10 +82,8 @@ export function TenantDetailPage({ id, initialTab }: { id: string; initialTab: T
       <Tabs label="Seções da empresa" tabs={[...TENANT_TABS]} active={tab} onChange={changeTab} />
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-5">
         {tab === 'resumo' && <Summary tenant={data} />}
-        {tab === 'modulos' && <ModulesTab tenantId={id} />}
         {tab === 'usuarios' && <MembersTab tenantId={id} />}
-        {tab === 'canais' && <ChannelsTab tenant={data} onChanged={reload} />}
-        {tab === 'uso' && <UsageTab tenantId={id} />}
+        {tab === 'plano' && <PlanTab tenant={data} onChanged={reload} />}
         {tab === 'acoes' && <ActionsTab tenant={data} onChanged={setData} />}
         {tab === 'auditoria' && <AuditList tenantId={id} />}
       </div>
@@ -101,31 +92,13 @@ export function TenantDetailPage({ id, initialTab }: { id: string; initialTab: T
 }
 
 function Summary({ tenant }: { tenant: TenantDetail }) {
-  const m = tenant.metrics;
-  const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="mb-3 text-sm font-semibold text-slate-700">Últimos 30 dias</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Conversas" value={fmtNumber(m.conversations)} />
-          <Stat label="Abertas agora" value={fmtNumber(m.openConversations)} />
-          <Stat
-            label="Aguardando atendente"
-            value={fmtNumber(m.waitingHuman)}
-            tone={m.waitingHuman > 0 ? 'warn' : 'default'}
-          />
-          <Stat label="Resolvidas pelo bot" value={pct(m.automationRate)} />
-          <Stat label="Conversas com resultado" value={fmtNumber(m.conversationsWithOutcome)} />
-          {m.botAppointments !== null && (
-            <Stat label="Agendamentos pelo bot" value={fmtNumber(m.botAppointments)} />
-          )}
-          {m.upcomingAppointments !== null && (
-            <Stat label="Próximos agendamentos" value={fmtNumber(m.upcomingAppointments)} />
-          )}
-          {m.medianMinutesToBook !== null && (
-            <Stat label="Mediana até agendar" value={`${m.medianMinutesToBook} min`} />
-          )}
+          <Stat label="Sessões marcadas" value={fmtNumber(tenant.counts.appointments30d)} />
+          <Stat label="Pacientes" value={fmtNumber(tenant.counts.contacts)} />
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -143,38 +116,21 @@ function Summary({ tenant }: { tenant: TenantDetail }) {
               <dt className="text-slate-500">Serviços</dt>
               <dd>{tenant.counts.services}</dd>
             </div>
-            <div>
-              <dt className="text-slate-500">Perguntas frequentes</dt>
-              <dd>{tenant.counts.faqEntries}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Contatos</dt>
-              <dd>{fmtNumber(tenant.counts.contacts)}</dd>
+            <div className="col-span-2">
+              <dt className="text-slate-500">Link público de agendamento</dt>
+              <dd className="break-all">{tenant.publicBookingPath}</dd>
             </div>
           </dl>
         </Card>
-        <Card title="Plano e canais">
+        <Card title="Plano">
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt className="text-slate-500">Plano</dt>
               <dd>{tenant.plan ? PLAN_LABEL[tenant.plan.plan] : 'Sem plano'}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Franquia</dt>
-              <dd>
-                {tenant.plan ? `${fmtNumber(tenant.plan.includedMessages)} mensagens/mês` : '—'}
-              </dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-slate-500">Canais</dt>
-              <dd className="mt-1 flex flex-wrap gap-1">
-                {tenant.channels.map((c) => (
-                  <Badge key={c.id} tone={c.active ? 'indigo' : 'slate'}>
-                    {CHANNEL_LABEL[c.channelType]}
-                    {c.active ? '' : ' (desligado)'}
-                  </Badge>
-                ))}
-              </dd>
+              <dt className="text-slate-500">Mensalidade</dt>
+              <dd>{tenant.plan ? fmtMoney(tenant.plan.monthlyPriceCents) : '—'}</dd>
             </div>
           </dl>
         </Card>
@@ -184,7 +140,7 @@ function Summary({ tenant }: { tenant: TenantDetail }) {
 }
 
 type Pending = {
-  kind: 'suspend' | 'reactivate' | 'archive' | 'demo' | 'support' | 'rename';
+  kind: 'suspend' | 'reactivate' | 'archive' | 'support' | 'rename';
 } | null;
 
 function ActionsTab({
@@ -242,14 +198,6 @@ function ActionsTab({
           setNotice('Nome atualizado.');
           break;
         }
-        case 'demo': {
-          const res = await platformApi.demoReset(tenant.id);
-          onChanged(await platformApi.tenant(tenant.id));
-          setNotice(
-            `Dados de demonstração restaurados: ${res.counts['conversations'] ?? 0} conversas e ${res.counts['appointments'] ?? 0} agendamentos.`,
-          );
-          break;
-        }
         case 'support': {
           const res = await platformApi.supportSession(tenant.id, reason.trim());
           window.location.assign(res.redirectTo);
@@ -268,7 +216,6 @@ function ActionsTab({
     suspend: 'Suspender empresa',
     reactivate: 'Reativar empresa',
     archive: 'Arquivar empresa',
-    demo: 'Restaurar dados de demonstração',
     support: 'Abrir painel em modo suporte',
     rename: 'Renomear empresa',
   };
@@ -290,15 +237,7 @@ function ActionsTab({
             Abrir painel
           </Button>
         </ActionCard>
-        <ActionCard
-          title="Restaurar dados de demonstração"
-          text="Apaga contatos, conversas, mensagens e agendamentos e recria o histórico de exemplo. Use só em empresas de demonstração."
-        >
-          <Button variant="secondary" onClick={() => open('demo')}>
-            Restaurar
-          </Button>
-        </ActionCard>
-        <ActionCard title="Renomear" text="Muda o nome exibido no painel e no simulador.">
+        <ActionCard title="Renomear" text="Muda o nome exibido no painel.">
           <Button variant="secondary" onClick={() => open('rename')}>
             Renomear
           </Button>
@@ -306,14 +245,14 @@ function ActionsTab({
         {tenant.status === 'ACTIVE' ? (
           <ActionCard
             title="Suspender"
-            text="Bloqueia o login no painel e o simulador. Os dados ficam preservados."
+            text="Bloqueia o login no painel e o link público. Os dados ficam preservados."
           >
             <Button variant="danger" onClick={() => open('suspend')}>
               Suspender
             </Button>
           </ActionCard>
         ) : (
-          <ActionCard title="Reativar" text="Devolve o acesso ao painel e ao simulador.">
+          <ActionCard title="Reativar" text="Devolve o acesso ao painel e ao link público.">
             <Button onClick={() => open('reactivate')}>Reativar</Button>
           </ActionCard>
         )}
@@ -340,11 +279,7 @@ function ActionsTab({
             </Button>
             <Button
               variant={
-                pending?.kind === 'suspend' ||
-                pending?.kind === 'archive' ||
-                pending?.kind === 'demo'
-                  ? 'danger'
-                  : 'primary'
+                pending?.kind === 'suspend' || pending?.kind === 'archive' ? 'danger' : 'primary'
               }
               loading={busy}
               disabled={!canConfirm}
@@ -370,29 +305,25 @@ function ActionsTab({
           <>
             <p>
               {pending?.kind === 'suspend' &&
-                `${tenant.name} não vai conseguir entrar no painel e o simulador sai do ar.`}
+                `${tenant.name} não vai conseguir entrar no painel e o link público sai do ar.`}
               {pending?.kind === 'archive' && `${tenant.name} sai da lista e perde o acesso.`}
               {pending?.kind === 'reactivate' && `${tenant.name} volta a ter acesso normal.`}
-              {pending?.kind === 'demo' &&
-                `Todo o histórico de atendimento de ${tenant.name} será apagado e recriado. Não dá para desfazer.`}
               {pending?.kind === 'support' &&
                 'O painel desta empresa abre nesta aba, com a faixa de aviso de suporte. Para voltar ao console, use Sair na faixa.'}
             </p>
-            {pending?.kind !== 'demo' && (
-              <Field
-                label={needsReason ? 'Motivo (obrigatório)' : 'Motivo (opcional)'}
-                hint="Fica registrado na auditoria."
-              >
-                {(p) => (
-                  <Input
-                    {...p}
-                    value={reason}
-                    maxLength={300}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                )}
-              </Field>
-            )}
+            <Field
+              label={needsReason ? 'Motivo (obrigatório)' : 'Motivo (opcional)'}
+              hint="Fica registrado na auditoria."
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  value={reason}
+                  maxLength={300}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              )}
+            </Field>
           </>
         )}
         {error && <Notice tone="error">{error}</Notice>}

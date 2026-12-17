@@ -13,29 +13,15 @@ import type {
   ContactPage,
   ContactView,
   EraseContactResult,
-  ConversationDetail,
-  ConversationMode,
-  ConversationPage,
-  ConversationState,
-  ConversationStatus,
-  ConversationSummary,
   CreateAppointmentRequest,
   CreateContactRequest,
-  CreateFaqRequest,
   CreateSeriesRequest,
   CreateServiceRequest,
-  DashboardPeriod,
-  DashboardWidgets,
   EndSeriesResult,
-  FaqEntryView,
-  FaqList,
   LoginRequest,
-  MessageList,
-  ModuleList,
   Overview,
   ApproveAppointmentRequest,
   RescheduleAppointmentRequest,
-  SendMessageResponse,
   SeriesResult,
   ServiceList,
   ServiceView,
@@ -43,7 +29,6 @@ import type {
   SettingsView,
   UpdateAppointmentRequest,
   UpdateContactRequest,
-  UpdateFaqRequest,
   UpdateServiceRequest,
   UpdateSettingsRequest,
 } from '@rhrosa/contracts';
@@ -71,36 +56,6 @@ export const panelApi = {
     get: () => request<Billing>('/billing'),
     checkout: (planKey: PlanKey) =>
       request<CheckoutResponse>('/billing/checkout', { method: 'POST', body: { planKey } }),
-  },
-
-  conversations: {
-    list: (q: {
-      status?: ConversationStatus;
-      mode?: ConversationMode;
-      cursor?: string;
-      limit?: number;
-    }) => request<ConversationPage>('/conversations', { query: q }),
-    summary: () => request<ConversationSummary>('/conversations/summary'),
-    detail: (conversationId: string) =>
-      request<ConversationDetail>(`/conversations/${id(conversationId)}`),
-    messages: (conversationId: string, after?: string) =>
-      request<MessageList>(`/conversations/${id(conversationId)}/messages`, {
-        query: { after },
-      }),
-    send: (conversationId: string, text: string) =>
-      request<SendMessageResponse>(`/conversations/${id(conversationId)}/messages`, {
-        method: 'POST',
-        body: { text },
-      }),
-    setMode: (conversationId: string, mode: ConversationMode) =>
-      request<ConversationState>(`/conversations/${id(conversationId)}/mode`, {
-        method: 'PATCH',
-        body: { mode },
-      }),
-    close: (conversationId: string) =>
-      request<ConversationState>(`/conversations/${id(conversationId)}/close`, {
-        method: 'PATCH',
-      }),
   },
 
   contacts: {
@@ -144,9 +99,15 @@ export const panelApi = {
     update: (appointmentId: string, body: UpdateAppointmentRequest) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}`, { method: 'PATCH', body }),
     approve: (appointmentId: string, body: ApproveAppointmentRequest = {}) =>
-      request<AppointmentView>(`/appointments/${id(appointmentId)}/approve`, { method: 'POST', body }),
+      request<AppointmentView>(`/appointments/${id(appointmentId)}/approve`, {
+        method: 'POST',
+        body,
+      }),
     decline: (appointmentId: string) =>
-      request<AppointmentView>(`/appointments/${id(appointmentId)}/decline`, { method: 'POST', body: {} }),
+      request<AppointmentView>(`/appointments/${id(appointmentId)}/decline`, {
+        method: 'POST',
+        body: {},
+      }),
     cancel: (appointmentId: string, reason?: string) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}/cancel`, {
         method: 'PATCH',
@@ -176,21 +137,6 @@ export const panelApi = {
     get: () => request<SettingsView>('/settings'),
     update: (body: UpdateSettingsRequest) =>
       request<SettingsView>('/settings', { method: 'PATCH', body }),
-  },
-
-  faq: {
-    list: () => request<FaqList>('/faq'),
-    create: (body: CreateFaqRequest) => request<FaqEntryView>('/faq', { method: 'POST', body }),
-    update: (faqId: string, body: UpdateFaqRequest) =>
-      request<FaqEntryView>(`/faq/${id(faqId)}`, { method: 'PATCH', body }),
-    remove: (faqId: string) => request<{ ok: true }>(`/faq/${id(faqId)}`, { method: 'DELETE' }),
-  },
-
-  modules: () => request<ModuleList>('/modules'),
-
-  dashboard: {
-    widgets: (period: DashboardPeriod) =>
-      request<DashboardWidgets>('/dashboard/widgets', { query: { period } }),
   },
 
   demo: {

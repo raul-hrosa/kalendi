@@ -4,17 +4,9 @@ import type { TenantListQuery } from '@rhrosa/contracts';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { platformApi } from './api';
-import {
-  BUSINESS_LABEL,
-  CHANNEL_LABEL,
-  errorMessage,
-  PLAN_LABEL,
-  StatusBadge,
-  useLoader,
-} from './labels';
+import { BUSINESS_LABEL, errorMessage, PLAN_LABEL, StatusBadge, useLoader } from './labels';
 import { PageHeader } from './shell';
 import {
-  Badge,
   cx,
   EmptyState,
   ErrorState,
@@ -116,13 +108,9 @@ export function TenantsListPage() {
                 <p className="mt-0.5 text-xs text-slate-500">
                   {t.slug} · {BUSINESS_LABEL[t.businessType]}
                 </p>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <dt className="text-xs text-slate-500">Conversas</dt>
-                    <dd className="tabular-nums">{fmtNumber(t.conversations30d)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-slate-500">Agend.</dt>
+                    <dt className="text-xs text-slate-500">Sessões</dt>
                     <dd className="tabular-nums">{fmtNumber(t.appointments30d)}</dd>
                   </div>
                   <div>
@@ -150,16 +138,10 @@ export function TenantsListPage() {
                     Status
                   </th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">
-                    Conversas 30d
-                  </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">
-                    Agendamentos 30d
+                    Sessões 30d
                   </th>
                   <th scope="col" className="px-4 py-2 font-medium">
                     Último uso
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Canais ativos
                   </th>
                 </tr>
               </thead>
@@ -182,31 +164,12 @@ export function TenantsListPage() {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         <StatusBadge status={t.status} />
-                        {t.waitingHuman > 0 && (
-                          <Badge tone="amber">{t.waitingHuman} aguardando</Badge>
-                        )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {fmtNumber(t.conversations30d)}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {fmtNumber(t.appointments30d)}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{fmtRelative(t.lastActivityAt)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {t.activeChannels.length === 0 ? (
-                          <span className="text-slate-400">Nenhum</span>
-                        ) : (
-                          t.activeChannels.map((c) => (
-                            <Badge key={c} tone="indigo">
-                              {CHANNEL_LABEL[c]}
-                            </Badge>
-                          ))
-                        )}
-                      </div>
-                    </td>
                   </tr>
                 ))}
               </tbody>

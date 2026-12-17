@@ -1,6 +1,6 @@
 'use client';
 
-import { AUDIT_ACTION_LABELS, MODULE_INFO, type AuditEntryView } from '@rhrosa/contracts';
+import { AUDIT_ACTION_LABELS, type AuditEntryView } from '@rhrosa/contracts';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { platformApi } from './api';
@@ -38,11 +38,6 @@ function summary(metadata: unknown): string {
   const parts: string[] = [];
   if (typeof m['reason'] === 'string') parts.push(`Motivo: ${m['reason']}`);
   if (typeof m['email'] === 'string') parts.push(m['email']);
-  if (typeof m['module'] === 'string') {
-    parts.push(
-      `${MODULE_INFO[m['module'] as keyof typeof MODULE_INFO]?.label ?? m['module']}${typeof m['enabled'] === 'boolean' ? (m['enabled'] ? ' ligado' : ' desligado') : ''}`,
-    );
-  }
   if (m['changes'] && typeof m['changes'] === 'object') {
     parts.push(`Alterou: ${Object.keys(m['changes'] as object).join(', ')}`);
   }

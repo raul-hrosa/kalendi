@@ -51,8 +51,7 @@ Preencha, gerando cada segredo no próprio servidor:
 | Variável | Como gerar / valor |
 |---|---|
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (só letras e números) |
-| `JWT_SECRET` e `SIMULATOR_JWT_SECRET` | `openssl rand -hex 32`, **dois valores diferentes** |
-| `CHANNEL_SECRETS_KEY` | `openssl rand -base64 32` (guarde uma cópia) |
+| `JWT_SECRET` | `openssl rand -hex 32` |
 | `WEB_ORIGIN` | `https://app.visaopsi.com.br` |
 | `PLATFORM_ADMIN_*` | e-mail, nome e senha do primeiro administrador da plataforma |
 | `RESEND_API_KEY`, `MAIL_FROM` | chave do Resend e remetente (o domínio precisa estar verificado lá) |
@@ -111,5 +110,5 @@ migration nova.
 - Logs: `docker compose logs --tail 200 api` (JSON, com `request_id`).
 - Reiniciar: `docker compose restart api`.
 - Espaço: `docker system prune -f` de vez em quando limpa imagens antigas.
-- Webhooks (Asaas, WhatsApp): use `https://api.visaopsi.com.br/api/v1/...`.
+- Webhook do Asaas: use `https://api.visaopsi.com.br/api/v1/...`.
 - Não publique a porta do Postgres. Ele só existe na rede interna do Docker, e o Docker ignora o `ufw` para portas publicadas.

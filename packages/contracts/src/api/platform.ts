@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import { moduleKeySchema } from '../modules.js';
-import { botMessagesSchema, businessHoursSchema, vocabularySchema } from '../tenant.js';
-import { usageSchema } from './automation.js';
 import { businessTypeSchema, membershipRoleSchema, tenantStatusSchema } from './auth.js';
 import { isoDateTimeSchema } from './common.js';
-import { dashboardOverviewSchema } from './dashboard.js';
 import { invitePurposeSchema } from './invites.js';
-import { SETTINGS_LIMITS, settingsSchema } from './settings.js';
 
 // Contratos do console de operação da RHROSA (spec 7.9 e 16). Todas as rotas exigem
 // platform_role ADMIN e recebem o id da empresa na URL.
@@ -23,12 +18,11 @@ export const RESERVED_SLUGS = [
   'login',
   'painel',
   'platform',
-  'simulator',
   'suporte',
   'www',
 ] as const;
 
-/** Slug da empresa: usado na URL do simulador e no ChannelAccount do simulador. */
+/** Slug da empresa: usado na URL pública de agendamento (/agenda/<slug>). */
 export const tenantSlugSchema = z
   .string()
   .trim()
@@ -83,7 +77,6 @@ export const timezoneSchema = z
     }
   }, 'Fuso horário inválido');
 
-export const channelTypeSchema = z.enum(['SIMULATOR', 'WHATSAPP_CLOUD']);
 export const planKindSchema = z.enum(['ESSENTIAL', 'PROFESSIONAL', 'CUSTOM']);
 export const billingCycleSchema = z.enum(['MONTHLY', 'ANNUAL']);
 
@@ -97,14 +90,7 @@ export type TenantRef = z.infer<typeof tenantRefSchema>;
 
 // ───────────── Visão geral ─────────────
 
-export const ATTENTION_KINDS = [
-  'WAITING_HUMAN',
-  'FAILED_EXECUTIONS',
-  'FAILED_MESSAGES',
-  'NO_ACTIVITY',
-  'OVER_QUOTA',
-  'SUSPENDED',
-] as const;
+export const ATTENTION_KINDS = ['NO_ACTIVITY', 'SUSPENDED'] as const;
 export const attentionKindSchema = z.enum(ATTENTION_KINDS);
 export type AttentionKind = z.infer<typeof attentionKindSchema>;
 
@@ -114,19 +100,6 @@ export const attentionItemSchema = z.object({
 });
 export type AttentionItem = z.infer<typeof attentionItemSchema>;
 
-/**
- * "Mensagens por conversa" (spec 5.9): balões do bot ÷ conversas iniciadas nos últimos
- * 30 dias. Ajuda a achar fluxos que gastam demais.
- */
-export const messagesPerConversationSchema = z.object({
-  tenant: tenantRefSchema,
-  conversations: z.number().int(),
-  botMessages: z.number().int(),
-  /** Nulo sem conversas no período. */
-  perConversation: z.number().nullable(),
-});
-export type MessagesPerConversation = z.infer<typeof messagesPerConversationSchema>;
-
 /** GET /platform/overview (spec 16.3, Visão geral). */
 export const platformOverviewSchema = z.object({
   generatedAt: isoDateTimeSchema,
@@ -135,44 +108,11 @@ export const platformOverviewSchema = z.object({
     suspended: z.number().int(),
     archived: z.number().int(),
   }),
-  /** Últimos 30 dias, todas as empresas. */
-  conversations30d: z.number().int(),
-  messages30d: z.number().int(),
+  /** Sessões marcadas nos últimos 30 dias, todas as empresas. */
   appointments30d: z.number().int(),
-  /** Mês corrente (UTC). */
-  conversationsThisMonth: z.number().int(),
-  messagesThisMonth: z.number().int(),
-  failedExecutions24h: z.number().int(),
-  failedMessages24h: z.number().int(),
-  waitingHuman: z.number().int(),
   attention: z.array(attentionItemSchema),
-  messagesPerConversation: z.array(messagesPerConversationSchema),
 });
 export type PlatformOverview = z.infer<typeof platformOverviewSchema>;
-
-// ───────────── Modelos de ramo ─────────────
-
-export const templateServiceSchema = z.object({
-  name: z.string().trim().min(1, 'Informe o nome').max(24, 'Use no máximo 24 caracteres'),
-  description: z.string().trim().max(72).optional(),
-  durationMinutes: z.number().int().min(5).max(600),
-});
-export type TemplateServiceInput = z.infer<typeof templateServiceSchema>;
-
-export const businessTemplateSchema = z.object({
-  businessType: businessTypeSchema,
-  label: z.string(),
-  vocabulary: vocabularySchema,
-  businessHours: businessHoursSchema,
-  modules: z.array(moduleKeySchema),
-  services: z.array(templateServiceSchema),
-  faq: z.array(z.object({ title: z.string(), answer: z.string(), keywords: z.array(z.string()) })),
-  messages: botMessagesSchema,
-});
-export type BusinessTemplateView = z.infer<typeof businessTemplateSchema>;
-
-export const templateListSchema = z.object({ items: z.array(businessTemplateSchema) });
-export type TemplateList = z.infer<typeof templateListSchema>;
 
 // ───────────── Empresas ─────────────
 
@@ -191,12 +131,9 @@ export const tenantListItemSchema = z.object({
   status: tenantStatusSchema,
   plan: planKindSchema.nullable(),
   createdAt: isoDateTimeSchema,
-  conversations30d: z.number().int(),
   appointments30d: z.number().int(),
-  waitingHuman: z.number().int(),
-  /** Última mensagem em qualquer conversa; nulo sem conversas. */
+  /** Última sessão criada; nulo sem sessões. */
   lastActivityAt: isoDateTimeSchema.nullable(),
-  activeChannels: z.array(channelTypeSchema),
 });
 export type TenantListItem = z.infer<typeof tenantListItemSchema>;
 
@@ -207,25 +144,12 @@ export const tenantPlanSchema = z.object({
   plan: planKindSchema,
   monthlyPriceCents: z.number().int(),
   setupFeeCents: z.number().int(),
-  includedMessages: z.number().int(),
-  overagePriceCents: z.number().int(),
   billingCycle: billingCycleSchema,
   startedAt: z.iso.date(),
 });
 export type TenantPlanView = z.infer<typeof tenantPlanSchema>;
 
-export const channelAccountViewSchema = z.object({
-  id: z.uuid(),
-  channelType: channelTypeSchema,
-  externalId: z.string(),
-  active: z.boolean(),
-  /** Número exibido (WhatsApp), quando conhecido. */
-  displayPhone: z.string().nullable(),
-  createdAt: isoDateTimeSchema,
-});
-export type ChannelAccountView = z.infer<typeof channelAccountViewSchema>;
-
-/** GET /platform/tenants/:id. `metrics` são as mesmas do dashboard da empresa (30 dias). */
+/** GET /platform/tenants/:id. */
 export const tenantDetailSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -236,44 +160,25 @@ export const tenantDetailSchema = z.object({
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   plan: tenantPlanSchema.nullable(),
-  channels: z.array(channelAccountViewSchema),
-  simulator: z.object({
-    enabled: z.boolean(),
-    accessCodeRequired: z.boolean(),
-    /** Caminho no site, ex.: /simulator/clinica-exemplo. */
-    path: z.string(),
-  }),
+  /** Caminho público de agendamento, ex.: /agenda/maria-souza. */
+  publicBookingPath: z.string(),
   counts: z.object({
     members: z.number().int(),
     pendingInvites: z.number().int(),
     services: z.number().int(),
-    faqEntries: z.number().int(),
     contacts: z.number().int(),
+    appointments30d: z.number().int(),
   }),
-  metrics: dashboardOverviewSchema,
 });
 export type TenantDetail = z.infer<typeof tenantDetailSchema>;
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email('E-mail inválido'));
 
-/**
- * POST /platform/tenants: cria a empresa a partir do modelo do ramo (spec 16.3, Nova
- * empresa). Os campos de `template` substituem os do modelo antes de criar.
- */
+/** POST /platform/tenants: cria a empresa da psicóloga com a sessão e os horários padrão. */
 export const createTenantRequestSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome').max(80),
   slug: tenantSlugSchema,
-  businessType: businessTypeSchema,
   timezone: timezoneSchema.default('America/Sao_Paulo'),
-  template: z
-    .object({
-      services: z.array(templateServiceSchema).max(30),
-      businessHours: businessHoursSchema,
-      vocabulary: vocabularySchema,
-      messages: botMessagesSchema.partial(),
-    })
-    .partial()
-    .optional(),
   firstAdmin: z
     .object({
       name: z.string().trim().max(80).optional(),
@@ -300,7 +205,8 @@ export type InviteLink = z.infer<typeof inviteLinkSchema>;
 export const createTenantResponseSchema = z.object({
   tenant: tenantDetailSchema,
   invite: inviteLinkSchema.nullable(),
-  simulatorUrl: z.string(),
+  /** Endereço público de agendamento da empresa nova. */
+  publicBookingUrl: z.string(),
 });
 export type CreateTenantResponse = z.infer<typeof createTenantResponseSchema>;
 
@@ -328,8 +234,6 @@ export const updatePlanRequestSchema = z
     plan: planKindSchema,
     monthlyPriceCents: z.number().int().min(0).max(100_000_00),
     setupFeeCents: z.number().int().min(0).max(100_000_00),
-    includedMessages: z.number().int().min(0).max(10_000_000),
-    overagePriceCents: z.number().int().min(0).max(10_000),
     billingCycle: billingCycleSchema,
     startedAt: z.iso.date(),
   })
@@ -338,93 +242,11 @@ export const updatePlanRequestSchema = z
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
 export type UpdatePlanRequest = z.infer<typeof updatePlanRequestSchema>;
 
-/** Valores iniciais sugeridos dos planos (spec 15). */
+/** Valores iniciais sugeridos dos planos. */
 export const PLAN_PRESETS = {
-  ESSENTIAL: { monthlyPriceCents: 24900, setupFeeCents: 80000, includedMessages: 1000 },
-  PROFESSIONAL: { monthlyPriceCents: 44900, setupFeeCents: 150000, includedMessages: 3000 },
+  ESSENTIAL: { monthlyPriceCents: 1990, setupFeeCents: 0 },
+  PROFESSIONAL: { monthlyPriceCents: 4990, setupFeeCents: 0 },
 } as const;
-export const DEFAULT_OVERAGE_PRICE_CENTS = 8;
-
-// ───────────── Configurações ─────────────
-
-const limit = (key: keyof typeof SETTINGS_LIMITS) =>
-  z.number().int().min(SETTINGS_LIMITS[key].min).max(SETTINGS_LIMITS[key].max);
-
-/** GET /platform/tenants/:id/settings: o mesmo formato do painel. */
-export const platformSettingsSchema = settingsSchema;
-
-/**
- * PATCH /platform/tenants/:id/settings: os campos do painel mais vocabulário e simulador.
- * `simulatorAccessCode`: texto define o código (guardado com argon2), `null` remove.
- */
-export const updatePlatformSettingsRequestSchema = z
-  .object({
-    name: z.string().trim().min(2).max(80),
-    businessHours: businessHoursSchema,
-    slotIntervalMinutes: limit('slotIntervalMinutes'),
-    minLeadMinutes: limit('minLeadMinutes'),
-    bookingHorizonDays: limit('bookingHorizonDays'),
-    inactivityTimeoutMinutes: limit('inactivityTimeoutMinutes'),
-    messages: botMessagesSchema.partial(),
-    vocabulary: vocabularySchema,
-    simulatorEnabled: z.boolean(),
-    simulatorAccessCode: z
-      .string()
-      .trim()
-      .min(4, 'Use pelo menos 4 caracteres')
-      .max(40, 'Use no máximo 40 caracteres')
-      .nullable(),
-  })
-  .partial()
-  .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
-export type UpdatePlatformSettingsRequest = z.infer<typeof updatePlatformSettingsRequestSchema>;
-
-// ───────────── Canais ─────────────
-
-export const tenantChannelsSchema = z.object({
-  simulator: z.object({
-    enabled: z.boolean(),
-    accessCodeRequired: z.boolean(),
-    path: z.string(),
-  }),
-  accounts: z.array(channelAccountViewSchema),
-  /** O Embedded Signup do WhatsApp ainda não está disponível (spec 7.10). */
-  whatsappSignupAvailable: z.boolean(),
-});
-export type TenantChannels = z.infer<typeof tenantChannelsSchema>;
-
-export const updateChannelRequestSchema = z.object({ active: z.boolean() }).strict();
-export type UpdateChannelRequest = z.infer<typeof updateChannelRequestSchema>;
-
-// ───────────── Módulos ─────────────
-
-export const platformModuleSchema = z.object({
-  key: moduleKeySchema,
-  label: z.string(),
-  description: z.string(),
-  enabled: z.boolean(),
-  sortOrder: z.number().int(),
-  config: z.unknown(),
-  /** Se a empresa já tem a linha em TenantModule (módulo novo ainda sem configuração). */
-  configured: z.boolean(),
-  updatedAt: isoDateTimeSchema.nullable(),
-});
-export type PlatformModule = z.infer<typeof platformModuleSchema>;
-
-export const platformModuleListSchema = z.object({ items: z.array(platformModuleSchema) });
-export type PlatformModuleList = z.infer<typeof platformModuleListSchema>;
-
-export const updateModuleRequestSchema = z
-  .object({
-    enabled: z.boolean(),
-    sortOrder: z.number().int().min(0).max(1000),
-    config: z.record(z.string(), z.unknown()),
-  })
-  .partial()
-  .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
-export type UpdateModuleRequest = z.infer<typeof updateModuleRequestSchema>;
 
 // ───────────── Usuários e convites ─────────────
 
@@ -468,32 +290,7 @@ export const createInviteRequestSchema = z.object({
 });
 export type CreateInviteRequest = z.input<typeof createInviteRequestSchema>;
 
-// ───────────── Uso e plano ─────────────
-
-/**
- * GET /platform/tenants/:id/usage?period=: consumo medido (UsageCounter, WhatsApp), balões
- * enviados no mês (todos os canais) e o valor a faturar (mensalidade + excedente).
- */
-export const platformUsageSchema = usageSchema.extend({
-  outbound: z.object({
-    bot: z.number().int(),
-    human: z.number().int(),
-    total: z.number().int(),
-  }),
-  planDetails: tenantPlanSchema.nullable(),
-  /** Mensalidade + excedente, em centavos (estimativa; cobrança fora do sistema). */
-  invoiceCents: z.number().int(),
-});
-export type PlatformUsage = z.infer<typeof platformUsageSchema>;
-
 // ───────────── Ações ─────────────
-
-/** Quantidades recriadas (contatos, conversas, mensagens, agendamentos...). */
-export const demoResetResponseSchema = z.object({
-  ok: z.literal(true),
-  counts: z.record(z.string(), z.number().int()),
-});
-export type DemoResetResponse = z.infer<typeof demoResetResponseSchema>;
 
 export const SUPPORT_SESSION_MINUTES = 60;
 
@@ -551,16 +348,12 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'auth.tenant_switched': 'Trocou de empresa',
   'settings.updated': 'Alterou configurações',
   'appointment.cancelled': 'Cancelou agendamento',
-  'faq.deleted': 'Removeu pergunta frequente',
   'tenant.created': 'Criou empresa',
   'tenant.updated': 'Alterou dados da empresa',
   'tenant.suspended': 'Suspendeu empresa',
   'tenant.reactivated': 'Reativou empresa',
   'tenant.archived': 'Arquivou empresa',
-  'tenant.settings_updated': 'Alterou configurações (console)',
   'tenant.plan_updated': 'Alterou plano',
-  'module.updated': 'Alterou módulo',
-  'channel.updated': 'Alterou canal',
   'user.invited': 'Gerou convite',
   'invite.revoked': 'Revogou convite',
   'invite.accepted': 'Aceitou convite',

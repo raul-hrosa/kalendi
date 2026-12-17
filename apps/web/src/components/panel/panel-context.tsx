@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConversationSummary, ModuleView, Session } from '@rhrosa/contracts';
+import type { Session } from '@rhrosa/contracts';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   createContext,
@@ -12,13 +12,10 @@ import {
   type ReactNode,
 } from 'react';
 import { LoadingState, ErrorState } from '@/components/ui/states';
-import { useInterval } from '@/hooks/use-resource';
 import { DEFAULT_TIMEZONE } from '@/lib/format';
 import { ApiRequestError, errorMessage, setUnauthorizedListener } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
 import { homeFor } from '@/lib/session-routing';
-
-const SUMMARY_POLL_MS = 15_000;
 
 type ActiveSession = Session & { activeTenant: NonNullable<Session['activeTenant']> };
 
@@ -27,11 +24,6 @@ interface PanelContextValue {
   tenant: ActiveSession['activeTenant'];
   /** Fuso da empresa ativa (datas e horários do painel). */
   timezone: string;
-  /** Módulos ligados, na ordem do menu (nulo enquanto carrega). */
-  modules: ModuleView[] | null;
-  isModuleEnabled: (key: ModuleView['key']) => boolean;
-  summary: ConversationSummary | null;
-  refreshSummary: () => void;
   switchTenant: (tenantId: string, options?: { stay?: boolean }) => Promise<void>;
   /** Relê /auth/me (ex.: depois de renomear a empresa). */
   refreshSession: () => void;
@@ -53,16 +45,14 @@ type LoadState =
 
 /**
  * Sessão do painel da empresa: confere /auth/me, redireciona quem não tem empresa
- * ativa e carrega o que todas as telas usam (módulos, fuso, contadores).
+ * ativa e carrega o que todas as telas usam (fuso).
  */
 export function PanelProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [modules, setModules] = useState<ModuleView[] | null>(null);
   const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
-  const [summary, setSummary] = useState<ConversationSummary | null>(null);
 
   const toLogin = useCallback(() => {
     const next = typeof window !== 'undefined' ? window.location.pathname : pathname;
@@ -98,19 +88,10 @@ export function PanelProvider({ children }: { children: ReactNode }) {
 
   const tenantId = state.kind === 'ready' ? state.session.activeTenant.tenantId : null;
 
-  // Módulos e fuso da empresa ativa.
+  // Fuso da empresa ativa.
   useEffect(() => {
     if (!tenantId) return;
     let cancelled = false;
-    setModules(null);
-    panelApi
-      .modules()
-      .then((res) => {
-        if (!cancelled) setModules(res.items.filter((m) => m.enabled));
-      })
-      .catch(() => {
-        if (!cancelled) setModules([]);
-      });
     panelApi.settings
       .get()
       .then((s) => {
@@ -121,20 +102,6 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [tenantId]);
-
-  const refreshSummary = useCallback(() => {
-    if (!tenantId) return;
-    panelApi.conversations
-      .summary()
-      .then(setSummary)
-      .catch(() => {});
-  }, [tenantId]);
-
-  useEffect(() => {
-    setSummary(null);
-    refreshSummary();
-  }, [refreshSummary]);
-  useInterval(refreshSummary, tenantId ? SUMMARY_POLL_MS : null);
 
   const switchTenant = useCallback(
     async (id: string, options?: { stay?: boolean }) => {
@@ -166,15 +133,11 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       session: state.session,
       tenant: state.session.activeTenant,
       timezone,
-      modules,
-      isModuleEnabled: (key) => !!modules?.some((m) => m.key === key),
-      summary,
-      refreshSummary,
       switchTenant,
       refreshSession,
       logout,
     };
-  }, [state, timezone, modules, summary, refreshSummary, switchTenant, refreshSession, logout]);
+  }, [state, timezone, switchTenant, refreshSession, logout]);
 
   if (state.kind === 'error') {
     return (

@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { WHATSAPP_LIMITS } from '../channel.js';
 import { isoDateTimeSchema } from './common.js';
 
-/** Serviço (spec 3.6). Nome e descrição seguem os limites de item de lista do WhatsApp. */
+/** Serviço (spec 3.6). */
 export const serviceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -17,16 +16,16 @@ export const serviceSchema = z.object({
 });
 export type ServiceView = z.infer<typeof serviceSchema>;
 
-/** Todos os serviços, ativos e inativos, na ordem do bot. */
+/** Todos os serviços, ativos e inativos, na ordem de exibição. */
 export const serviceListSchema = z.object({ items: z.array(serviceSchema) });
 export type ServiceList = z.infer<typeof serviceListSchema>;
 
 const serviceFields = {
-  name: z.string().trim().min(1, 'Informe o nome').max(WHATSAPP_LIMITS.listItemTitleMaxLength),
+  name: z.string().trim().min(1, 'Informe o nome').max(60),
   description: z
     .string()
     .trim()
-    .max(WHATSAPP_LIMITS.listItemDescriptionMaxLength)
+    .max(200)
     .transform((v) => (v === '' ? null : v))
     .nullable(),
   durationMinutes: z.number().int().min(5).max(480),

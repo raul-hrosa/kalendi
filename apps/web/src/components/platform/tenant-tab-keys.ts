@@ -3,10 +3,8 @@
 
 export const TENANT_TABS = [
   { key: 'resumo', label: 'Visão geral' },
-  { key: 'modulos', label: 'Módulos' },
   { key: 'usuarios', label: 'Usuários' },
-  { key: 'canais', label: 'Canais' },
-  { key: 'uso', label: 'Uso e plano' },
+  { key: 'plano', label: 'Plano' },
   { key: 'acoes', label: 'Ações' },
   { key: 'auditoria', label: 'Auditoria' },
 ] as const;

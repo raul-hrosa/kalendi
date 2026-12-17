@@ -10,7 +10,7 @@ import {
   serviceRefSchema,
 } from './common.js';
 
-export const appointmentSourceSchema = z.enum(['BOT', 'ADMIN', 'PUBLIC_LINK']);
+export const appointmentSourceSchema = z.enum(['ADMIN', 'PUBLIC_LINK']);
 export const appointmentModalitySchema = z.enum(['IN_PERSON', 'ONLINE']);
 
 /** Link de reunião online: só https (nunca javascript: nem texto solto). */
@@ -24,7 +24,6 @@ export const appointmentSchema = z.object({
   endsAt: isoDateTimeSchema,
   notes: z.string().nullable(),
   cancelledAt: isoDateTimeSchema.nullable(),
-  conversationId: z.uuid().nullable(),
   modality: appointmentModalitySchema,
   meetUrl: z.string().nullable(),
   paid: z.boolean(),
