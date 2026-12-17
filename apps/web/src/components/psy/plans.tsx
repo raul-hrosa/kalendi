@@ -23,7 +23,6 @@ const FEATURES: Record<PlanKey, { included: string[]; soon?: string[] }> = {
       'Agenda semanal com atendimentos recorrentes e remarcação',
       'Controle de pagamento por sessão',
       'Link público para o paciente pedir horário',
-      'Google Meet nas sessões online',
     ],
   },
   COMPLETE: {

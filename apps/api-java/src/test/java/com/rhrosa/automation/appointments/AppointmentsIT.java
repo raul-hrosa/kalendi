@@ -157,7 +157,6 @@ class AppointmentsIT extends PostgresIT {
 		book(s, service, at(day, "09:00"), NEW_PATIENT).andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("CONFIRMED")).andExpect(jsonPath("$.source").value("ADMIN"))
 				.andExpect(jsonPath("$.modality").value("IN_PERSON")).andExpect(jsonPath("$.paid").value(false))
-				.andExpect(jsonPath("$.meetAuto").value(false))
 				.andExpect(jsonPath("$.contact.name").value("João Souza"))
 				.andExpect(jsonPath("$.contact.phone").value("+5511999990001"))
 				.andExpect(jsonPath("$.service.durationMinutes").value(50))
@@ -388,8 +387,7 @@ class AppointmentsIT extends PostgresIT {
 		patchAppt(s, id, "", "{\"notes\":\"Trazer exames\",\"modality\":\"ONLINE\",\"meetUrl\":\"https://meet.example.com/abc\"}")
 				.andExpect(status().isOk()).andExpect(jsonPath("$.notes").value("Trazer exames"))
 				.andExpect(jsonPath("$.modality").value("ONLINE"))
-				.andExpect(jsonPath("$.meetUrl").value("https://meet.example.com/abc"))
-				.andExpect(jsonPath("$.meetAuto").value(false));
+				.andExpect(jsonPath("$.meetUrl").value("https://meet.example.com/abc"));
 		patchAppt(s, id, "", "{\"notes\":null,\"meetUrl\":null}").andExpect(jsonPath("$.notes").value(org.hamcrest.Matchers.nullValue()))
 				.andExpect(jsonPath("$.meetUrl").value(org.hamcrest.Matchers.nullValue()));
 	}

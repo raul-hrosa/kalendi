@@ -163,41 +163,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 			@Param("cancelled") AppointmentStatus cancelled, @Param("active") Collection<AppointmentStatus> active,
 			@Param("reason") String reason);
 
-	// ───────────── Google Meet ─────────────
-
-	/** Grava o evento e o link só se ninguém colou um link à mão enquanto o Google respondia. */
-	@Modifying
-	@Query("update Appointment a set a.meetUrl = :url, a.googleEventId = :event where a.id = :id and a.meetUrl is null "
-			+ "and a.googleEventId is null and a.status = :status")
-	int attachMeet(@Param("id") UUID id, @Param("url") String url, @Param("event") String event,
-			@Param("status") AppointmentStatus status);
-
-	/** O evento foi apagado (ou sumiu): deixa de apontar para ele; {@code a.meetUrl} só sai quando o link era o dele. */
-	@Modifying
-	@Query("update Appointment a set a.googleEventId = null, a.meetUrl = null where a.id = :id")
-	int clearMeet(@Param("id") UUID id);
-
-	@Modifying
-	@Query("update Appointment a set a.googleEventId = null where a.id = :id")
-	int clearEventKeepingLink(@Param("id") UUID id);
-
-	/** Sessões online confirmadas, futuras, sem link: o que falta preencher ao conectar a conta. */
-	@Query("select a.id from Appointment a where a.status = :status and a.modality = :modality and a.meetUrl is null "
-			+ "and a.googleEventId is null and a.scheduledAt >= :from order by a.scheduledAt asc")
-	List<UUID> idsMissingMeet(@Param("status") AppointmentStatus status, @Param("modality") AppointmentModality modality,
-			@Param("from") Instant from, Pageable page);
-
-	/** Sessões futuras do paciente que têm evento no Google, antes de serem canceladas. */
-	@Query("select a.id from Appointment a where a.contact.id = :contactId and a.googleEventId is not null "
-			+ "and a.status in :active and a.scheduledAt > :now")
-	List<UUID> idsWithEventOfContact(@Param("contactId") UUID contactId, @Param("now") Instant now,
-			@Param("active") Collection<AppointmentStatus> active);
-
-	@Query("select a.id from Appointment a where a.seriesId = :seriesId and a.googleEventId is not null "
-			+ "and a.status = :status and a.scheduledAt > :now")
-	List<UUID> idsWithEventOfSeries(@Param("seriesId") UUID seriesId, @Param("now") Instant now,
-			@Param("status") AppointmentStatus status);
-
 	@Transactional
 	@Modifying
 	@Query("update Appointment a set a.status = :expired, a.updatedAt = :now where a.status = :pending "

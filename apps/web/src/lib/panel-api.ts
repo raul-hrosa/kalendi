@@ -7,8 +7,6 @@ import type {
   Billing,
   CheckoutResponse,
   ForgotPasswordRequest,
-  GoogleConnectResponse,
-  GoogleStatus,
   PlanKey,
   SignupRequest,
   ContactDetail,
@@ -67,12 +65,6 @@ export const panelApi = {
     switchTenant: (tenantId: string) =>
       request<Session>('/auth/switch-tenant', { method: 'POST', body: { tenantId } }),
     endSupport: () => request<Session>('/auth/support-session/end', { method: 'POST' }),
-  },
-
-  google: {
-    status: () => request<GoogleStatus>('/integrations/google/status'),
-    connect: () => request<GoogleConnectResponse>('/integrations/google/connect', { method: 'POST', body: {} }),
-    disconnect: () => request<{ ok: true }>('/integrations/google', { method: 'DELETE' }),
   },
 
   billing: {
@@ -151,8 +143,6 @@ export const panelApi = {
       request<AppointmentView>('/appointments', { method: 'POST', body }),
     update: (appointmentId: string, body: UpdateAppointmentRequest) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}`, { method: 'PATCH', body }),
-    generateMeet: (appointmentId: string) =>
-      request<AppointmentView>(`/appointments/${id(appointmentId)}/meet`, { method: 'POST', body: {} }),
     approve: (appointmentId: string, body: ApproveAppointmentRequest = {}) =>
       request<AppointmentView>(`/appointments/${id(appointmentId)}/approve`, { method: 'POST', body }),
     decline: (appointmentId: string) =>

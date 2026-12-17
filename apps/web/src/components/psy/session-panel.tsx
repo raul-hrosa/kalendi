@@ -2,7 +2,6 @@
 
 import type { AppointmentView } from '@rhrosa/contracts';
 import { useState } from 'react';
-import { useResource } from '@/hooks/use-resource';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -48,13 +47,6 @@ export function SessionPanel({
   const meetError = check.meetUrl(meetUrl);
   const parsedPrice = parsePrice(priceInput);
   const priceError = Number.isNaN(parsedPrice) ? 'Use um valor como 150 ou 150,00' : null;
-  const canGenerate = a.modality === 'ONLINE' && a.status === 'CONFIRMED' && !a.meetUrl;
-  // Só consulta o Google quando o botão pode aparecer.
-  const google = useResource(
-    () => (canGenerate ? panelApi.google.status() : Promise.resolve(null)),
-    [canGenerate, a.id],
-  );
-  const googleConnected = google.data?.status === 'CONNECTED';
   const confirmed = a.status === 'CONFIRMED';
   const completed = a.status === 'COMPLETED';
   const pending = a.status === 'PENDING';
@@ -201,7 +193,7 @@ export function SessionPanel({
         {a.modality === 'ONLINE' && a.status !== 'CANCELLED' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="meet-url" className="text-sm font-medium text-stone-800">
-              Link da sessão (Meet)
+              Link da sessão online
             </label>
             <div className="flex gap-2">
               <UrlInput
@@ -232,23 +224,6 @@ export function SessionPanel({
               <p id="meet-url-error" className="text-xs font-medium text-red-700">
                 {meetError}
               </p>
-            )}
-            {canGenerate && googleConnected && (
-              <div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={busy}
-                  onClick={() =>
-                    void run(() => panelApi.appointments.generateMeet(a.id), 'Link do Meet gerado.')
-                  }
-                >
-                  Gerar link do Meet
-                </Button>
-              </div>
-            )}
-            {a.meetAuto && a.meetUrl && (
-              <p className="text-xs text-stone-500">Criado automaticamente pelo Google Agenda.</p>
             )}
             {a.meetUrl && (
               <a

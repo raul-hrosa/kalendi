@@ -8,11 +8,14 @@ guarda), para estudo. Mantém o contrato HTTP (`/api/v1`), então o frontend nã
 
 Reescrita concluída: autenticação e sessão, painel (agenda, contatos, conversas, séries, FAQ, serviços, configurações,
 dashboard, automação), motor de automação em Java puro, agendamento público e área do paciente, simulador, canal
-WhatsApp Cloud, Google Agenda/Meet, cobrança Asaas, cadastro/convites/recuperação de senha, console da plataforma,
+WhatsApp Cloud, cobrança Asaas, cadastro/convites/recuperação de senha, console da plataforma,
 demonstração e seed.
 
 Fora do escopo ou adiado, de propósito:
 
+- **Google Agenda/Meet:** removido por enquanto. O psicólogo cola o link da sessão online à mão (`meetUrl`). As tabelas
+  `google_connections` e a coluna `appointments.google_event_id` (migration V13) ficaram no banco, sem uso; o Flyway não
+  apaga histórico, então um dia saem por uma migration nova.
 - **Fila de trabalho no Postgres:** e-mails e avisos saem em thread virtual, sem fila durável. Guardar o corpo dos
   e-mails numa tabela colocaria links de redefinição de senha e de acesso em texto no banco, o que enfraquece
   tokens de uso único. Se a durabilidade passar a importar, a fila deve guardar só o tipo do aviso e o id do

@@ -16,7 +16,7 @@ import {
   type UpdateSettingsRequest,
   type Weekday,
 } from '@rhrosa/contracts';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { PageContainer, PageHeader } from '@/components/panel/panel-shell';
 import { usePanel } from '@/components/panel/panel-context';
 import { Badge } from '@/components/ui/badge';
@@ -432,114 +432,6 @@ function PublicLinkSection({ settings, save }: { settings: Settings; save: Save 
   );
 }
 
-/** Conexão com o Google Agenda: cada sessão online confirmada ganha um evento com link do Meet. */
-function GoogleMeetCard() {
-  const toast = useToast();
-  const res = useResource(() => panelApi.google.status(), []);
-  const [busy, setBusy] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  // Volta do Google: confirma e limpa o parâmetro da URL.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const result = url.searchParams.get('google');
-    if (!result) return;
-    url.searchParams.delete('google');
-    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    if (result === 'conectado') toast.success('Conta Google conectada.');
-    else toast.error('Não foi possível conectar a conta Google. Tente de novo.');
-    res.retry();
-  }, []);
-
-  async function connect() {
-    setBusy(true);
-    try {
-      const { url } = await panelApi.google.connect();
-      window.location.href = url;
-    } catch (e) {
-      toast.error(errorMessage(e));
-      setBusy(false);
-    }
-  }
-
-  async function disconnect() {
-    setBusy(true);
-    try {
-      await panelApi.google.disconnect();
-      toast.success('Conta Google desconectada. Os links já criados continuam valendo.');
-      setConfirmOpen(false);
-      res.retry();
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const g = res.data;
-  return (
-    <Card>
-      <CardHeader
-        title="Google Meet"
-        description="Cada sessão online confirmada vira um evento na sua agenda Google, com o link do Meet. O evento não leva nome nem dados do paciente."
-      />
-      <CardBody>
-        {res.status === 'loading' && <p className="text-sm text-stone-600">Carregando…</p>}
-        {res.status !== 'loading' && !g && (
-          <ErrorState message={res.error ?? ''} onRetry={res.retry} />
-        )}
-        {g && !g.available && (
-          <p className="text-sm text-stone-600">
-            A conexão com o Google não está disponível nesta instalação. Você ainda pode colar o
-            link do Meet em cada sessão.
-          </p>
-        )}
-        {g?.available && g.status === 'NOT_CONNECTED' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => void connect()} loading={busy}>
-              Conectar conta Google
-            </Button>
-            <p className="text-sm text-stone-600">
-              Você autoriza uma vez, e depois o link aparece sozinho.
-            </p>
-          </div>
-        )}
-        {g?.available && g.status === 'CONNECTED' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge tone="success">Conectado</Badge>
-            <span className="text-sm text-stone-800">{g.googleEmail}</span>
-            <Button variant="secondary" size="sm" onClick={() => setConfirmOpen(true)}>
-              Desconectar
-            </Button>
-          </div>
-        )}
-        {g?.available && g.status === 'BROKEN' && (
-          <div className="flex flex-col gap-3">
-            <Alert tone="warning">
-              O Google recusou o acesso{g.googleEmail ? ` de ${g.googleEmail}` : ''}. Reconecte para
-              voltar a gerar links automáticos. Por enquanto, cole o link à mão em cada sessão.
-            </Alert>
-            <div>
-              <Button onClick={() => void connect()} loading={busy}>
-                Reconectar
-              </Button>
-            </div>
-          </div>
-        )}
-      </CardBody>
-      <ConfirmDialog
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        onConfirm={disconnect}
-        title="Desconectar a conta Google?"
-        description="Os eventos e links já criados continuam como estão. As próximas sessões voltam a pedir o link colado à mão."
-        confirmLabel="Desconectar"
-        danger
-      />
-    </Card>
-  );
-}
-
 function PaymentSection({ settings, save }: { settings: Settings; save: Save }) {
   const [rule, setRule] = useState<PaymentRule>(settings.defaultPaymentRule);
   const [saving, setSaving] = useState(false);
@@ -767,7 +659,6 @@ export function SettingsView() {
           {!psychologist && <HoursSection settings={s} save={save} psychologist={psychologist} />}
           {psychologist && <PublicLinkSection settings={s} save={save} />}
           {psychologist && <PaymentSection settings={s} save={save} />}
-          {psychologist && <GoogleMeetCard />}
         </div>
         {psychologist && <HoursSection settings={s} save={save} psychologist={psychologist} />}
       </div>

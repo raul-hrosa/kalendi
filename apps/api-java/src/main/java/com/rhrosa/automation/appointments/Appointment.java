@@ -79,10 +79,6 @@ public class Appointment extends AuditedEntity {
 	@Column(name = "meet_url")
 	private String meetUrl;
 
-	/** Id do evento do Google Agenda, só quando o link foi criado automaticamente. */
-	@Column(name = "google_event_id")
-	private String googleEventId;
-
 	@Column(nullable = false)
 	private boolean paid;
 
@@ -129,7 +125,6 @@ public class Appointment extends AuditedEntity {
 	public Instant getCancelledAt() { return cancelledAt; }
 	public AppointmentModality getModality() { return modality; }
 	public String getMeetUrl() { return meetUrl; }
-	public String getGoogleEventId() { return googleEventId; }
 	public boolean isPaid() { return paid; }
 	public Instant getPaidAt() { return paidAt; }
 	public PaymentOrigin getPaidVia() { return paidVia; }

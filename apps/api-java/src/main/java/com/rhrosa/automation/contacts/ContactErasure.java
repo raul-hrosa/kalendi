@@ -21,7 +21,6 @@ import com.rhrosa.automation.automation.ConversationOutcomeRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.web.IdPath;
-import com.rhrosa.automation.google.MeetService;
 import com.rhrosa.automation.conversations.ConversationRepository;
 import com.rhrosa.automation.conversations.MessageRepository;
 import com.rhrosa.automation.patientaccess.PatientAccessTokenRepository;
@@ -48,13 +47,11 @@ public class ContactErasure {
 	private final ConversationOutcomeRepository outcomes;
 	private final PatientAccessTokenRepository accessTokens;
 	private final AuditService audit;
-	private final MeetService meet;
 
 	ContactErasure(ContactRepository contacts, AppointmentRepository appointments,
 			AppointmentSeriesRepository series, ConversationRepository conversations, MessageRepository messages,
 			AutomationExecutionRepository executions, AutomationEventRepository events,
-			ConversationOutcomeRepository outcomes, PatientAccessTokenRepository accessTokens, AuditService audit,
-			MeetService meet) {
+			ConversationOutcomeRepository outcomes, PatientAccessTokenRepository accessTokens, AuditService audit) {
 		this.contacts = contacts;
 		this.appointments = appointments;
 		this.series = series;
@@ -65,7 +62,6 @@ public class ContactErasure {
 		this.outcomes = outcomes;
 		this.accessTokens = accessTokens;
 		this.audit = audit;
-		this.meet = meet;
 	}
 
 	/** O resultado devolvido ao painel. */
@@ -84,8 +80,6 @@ public class ContactErasure {
 		List<UUID> conversationIds = conversations.idsByContact(id);
 
 		appointments.scrubFreeText(id, now);
-		// os eventos do Google são apagados depois do commit; os ids vêm antes do cancelamento
-		List<UUID> withEvent = appointments.idsWithEventOfContact(id, now, ACTIVE);
 		int cancelled = appointments.cancelFuture(id, now, AppointmentStatus.CANCELLED, ACTIVE, "Paciente removido");
 		series.findActiveByContacts(List.of(id)).forEach(s -> s.end(now));
 		if (!conversationIds.isEmpty()) {
@@ -100,8 +94,6 @@ public class ContactErasure {
 			accessTokens.deleteByEmail(email);
 		}
 		contact.erase(now);
-
-		meet.releaseManyAfterCommit(auth.tenantId(), withEvent);
 
 		// o evento guarda só contagens: nada que identifique o paciente
 		audit.record(AuditEntry.of("contact.erased", auth.userId(), auth.tenantId(), null)

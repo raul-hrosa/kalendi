@@ -41,7 +41,7 @@ import com.rhrosa.automation.tenant.TenantSettingsRepository;
 
 import tools.jackson.databind.JsonNode;
 
-/** Agendamentos do painel (spec 7.6). Meet e e-mail ao paciente entram junto com as integrações. */
+/** Agendamentos do painel (spec 7.6). Os avisos por e-mail ao paciente ficam em {@code PanelAppointments}. */
 @Service
 public class AppointmentsService {
 

@@ -106,13 +106,6 @@ class AppointmentsController {
 		return panel.approve(IdPath.parse(id), body == null ? null : body.meetUrl(), auth);
 	}
 
-	@Operation(summary = "Gera o link do Google Meet de uma sessão online confirmada",
-			description = "Precisa da conta Google conectada (503 sem ela). Sessão que já tem link: 409.")
-	@PostMapping("/{id}/meet")
-	AppointmentView generateMeet(@PathVariable String id) {
-		return panel.generateMeet(IdPath.parse(id));
-	}
-
 	@Operation(summary = "Recusa um pedido do link público (libera o horário)",
 			description = "Só pedido pendente (senão 409).")
 	@PostMapping("/{id}/decline")
