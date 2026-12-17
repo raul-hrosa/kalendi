@@ -1,5 +1,6 @@
 'use client';
 
+import { VisaOpsiLogo } from '@/components/brand/visaopsi-logo';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { invitesApi, PlatformApiError } from './api';
@@ -51,15 +52,9 @@ export function InviteAccept({ token }: { token: string }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-slate-100">
-      <header className="bg-slate-900 px-4 py-3 text-white">
+      <header className="bg-brand-950 px-4 py-3 text-white">
         <div className="mx-auto flex max-w-md items-center gap-2 font-semibold">
-          <span
-            aria-hidden
-            className="grid size-7 place-items-center rounded bg-indigo-500 text-sm"
-          >
-            R
-          </span>
-          RHROSA Automation
+          <VisaOpsiLogo onDark className="h-8" />
         </div>
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-10">
@@ -68,7 +63,7 @@ export function InviteAccept({ token }: { token: string }) {
             <div className="flex flex-col gap-4">
               <h1 className="text-xl font-semibold text-slate-900">Link indisponível</h1>
               <Notice tone="error">{errorMessage(error)}</Notice>
-              <Link href="/login" className="text-sm font-medium text-indigo-700 hover:underline">
+              <Link href="/login" className="text-sm font-medium text-brand-700 hover:underline">
                 Ir para o login
               </Link>
             </div>
@@ -84,7 +79,7 @@ export function InviteAccept({ token }: { token: string }) {
               </Notice>
               <Link
                 href={`/login?email=${encodeURIComponent(done)}`}
-                className="inline-flex justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                className="inline-flex justify-center rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
               >
                 Ir para o login
               </Link>
@@ -119,7 +114,7 @@ export function InviteAccept({ token }: { token: string }) {
               )}
               {confirmExisting && (
                 <Notice tone="info">
-                  Você já tem conta na RHROSA. Informe a sua senha atual para aceitar o convite.
+                  Você já tem conta na Visão Psi. Informe a sua senha atual para aceitar o convite.
                 </Notice>
               )}
               <Field

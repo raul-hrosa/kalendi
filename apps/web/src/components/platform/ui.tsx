@@ -21,7 +21,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300',
   secondary:
     'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-400',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
@@ -48,7 +48,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
         size === 'sm' ? 'px-2.5 py-1.5 text-sm' : 'px-4 py-2 text-sm',
         VARIANTS[variant],
         className,
@@ -146,7 +146,7 @@ const BADGE_TONES = {
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
   red: 'bg-red-50 text-red-800 ring-red-200',
   slate: 'bg-slate-100 text-slate-700 ring-slate-200',
-  indigo: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
+  indigo: 'bg-brand-50 text-brand-800 ring-brand-200',
 } as const;
 
 export function Badge({
@@ -211,7 +211,7 @@ export function Field({
 }
 
 const inputClass =
-  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 aria-[invalid]:border-red-400 disabled:bg-slate-50';
+  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 aria-[invalid]:border-red-400 disabled:bg-slate-50';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputClass, className)} />;
@@ -241,8 +241,8 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cx(
-        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50',
-        checked ? 'bg-indigo-600' : 'bg-slate-300',
+        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50',
+        checked ? 'bg-brand-600' : 'bg-slate-300',
       )}
     >
       <span
@@ -298,7 +298,7 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
-    info: 'border-indigo-200 bg-indigo-50 text-indigo-900',
+    info: 'border-brand-200 bg-brand-50 text-brand-900',
     success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
     warn: 'border-amber-200 bg-amber-50 text-amber-900',
     error: 'border-red-200 bg-red-50 text-red-800',
@@ -440,9 +440,9 @@ export function Tabs<K extends string>({
           tabIndex={t.key === active ? 0 : -1}
           onClick={() => onChange(t.key)}
           className={cx(
-            '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-600',
+            '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand-600',
             t.key === active
-              ? 'border-indigo-600 text-indigo-700'
+              ? 'border-brand-600 text-brand-700'
               : 'border-transparent text-slate-600 hover:text-slate-900',
           )}
         >

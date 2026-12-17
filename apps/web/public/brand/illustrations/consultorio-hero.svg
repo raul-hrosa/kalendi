@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" role="img" aria-label="Ilustração de consultório acolhedor">
+<rect width="720" height="460" rx="28" fill="#F6FBF8"/>
+<circle cx="550" cy="150" r="105" fill="#D7F2E3"/>
+<path d="M0 360 Q180 290 340 370 T720 350 V460 H0Z" fill="#E7F6ED"/>
+<rect x="410" y="190" width="210" height="160" rx="18" fill="#2E7D5B"/>
+<rect x="430" y="210" width="170" height="120" rx="12" fill="#FFFFFF"/>
+<path d="M465 270h100M465 292h70" stroke="#D7F2E3" stroke-width="10" stroke-linecap="round"/>
+<rect x="455" y="350" width="18" height="48" rx="8" fill="#145C43"/><rect x="560" y="350" width="18" height="48" rx="8" fill="#145C43"/>
+<circle cx="230" cy="145" r="56" fill="#66C58F"/>
+<path d="M165 370c4-105 30-165 90-165s87 60 91 165" fill="#145C43"/>
+<circle cx="230" cy="142" r="43" fill="#F2C9A8"/>
+<path d="M187 143c-8-55 25-77 62-67 29 8 39 34 26 67-10-22-25-30-43-30-14 0-29 12-45 30Z" fill="#18352B"/>
+<path d="M205 151h1M253 151h1" stroke="#18352B" stroke-width="5" stroke-linecap="round"/>
+<path d="M215 173q15 12 30 0" fill="none" stroke="#A85E52" stroke-width="4" stroke-linecap="round"/>
+<rect x="280" y="85" width="82" height="62" rx="18" fill="#FFFFFF"/>
+<path d="M300 116h42M321 95v42" stroke="#2E7D5B" stroke-width="6" stroke-linecap="round"/>
+<circle cx="590" cy="80" r="13" fill="#66C58F"/><circle cx="625" cy="110" r="7" fill="#2E7D5B"/>
+</svg>

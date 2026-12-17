@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { InviteAccept } from '@/components/platform/invite-accept';
 
 export const metadata: Metadata = {
-  title: 'Convite | RHROSA Automation',
+  title: 'Convite | Visão Psi',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };

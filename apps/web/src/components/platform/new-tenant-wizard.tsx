@@ -204,7 +204,7 @@ function Done({ result }: { result: CreateTenantResponse }) {
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/platform/empresas/${result.tenant.id}`}
-            className="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="inline-flex items-center rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
           >
             Abrir a empresa
           </Link>

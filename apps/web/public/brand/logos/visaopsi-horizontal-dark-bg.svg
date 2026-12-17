@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-label="VisaOpsi">
+<rect width="520" height="120" rx="18" fill="#064632"/>
+<g transform="translate(8 8) scale(1.05)">
+<g>
+  <path d="M18 18 C28 7 47 7 57 18 L77 52 L58 84 C53 93 40 93 35 84 L8 37 C2 27 8 18 18 18Z" fill="#145C43"/>
+  <path d="M51 18 C61 7 80 7 90 18 L66 61 L52 84 C47 93 34 93 29 84 L18 65 L39 65 L52 45 L42 30Z" fill="#66C58F" opacity=".95"/>
+  <path d="M39 39 V65 M29 39 V47 C29 57 34 62 45 62 C56 62 61 57 61 47 V39 M45 62 V77" fill="none" stroke="#F6FBF8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<text x="118" y="79" font-family="Inter, Arial, sans-serif" font-size="62" font-weight="750" letter-spacing="-2">
+<tspan fill="#F6FBF8">Visa</tspan><tspan fill="#9BE0B8">Opsi</tspan></text></svg>

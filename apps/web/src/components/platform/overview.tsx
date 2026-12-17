@@ -19,7 +19,7 @@ export function PlatformOverviewPage() {
     <>
       <PageHeader
         title="Visão geral"
-        description="Todas as psicólogas atendidas pela RHROSA."
+        description="Todas as psicólogas atendidas pela Visão Psi."
         actions={
           <>
             <Button variant="secondary" onClick={reload} loading={loading && Boolean(data)}>
@@ -27,7 +27,7 @@ export function PlatformOverviewPage() {
             </Button>
             <Link
               href="/platform/empresas/nova"
-              className="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="inline-flex items-center rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
               Nova empresa
             </Link>
@@ -67,7 +67,7 @@ export function PlatformOverviewPage() {
                     <div className="flex min-w-0 items-center gap-2 sm:w-64">
                       <Link
                         href={`/platform/empresas/${item.tenant.id}`}
-                        className="truncate font-medium text-indigo-700 hover:underline"
+                        className="truncate font-medium text-brand-700 hover:underline"
                       >
                         {item.tenant.name}
                       </Link>

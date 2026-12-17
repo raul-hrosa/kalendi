@@ -269,7 +269,7 @@ function MobileNav() {
 }
 
 /**
- * Faixa da sessão de suporte (spec 16.4): o operador da RHROSA está no painel da empresa.
+ * Faixa da sessão de suporte (spec 16.4): o operador da Visão Psi está no painel da empresa.
  * Mostra o motivo e o tempo restante; "Sair do suporte" volta ao console.
  */
 function SupportBanner() {
@@ -305,7 +305,7 @@ function SupportBanner() {
       role="status"
       className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:px-5"
     >
-      <strong className="font-semibold">Modo suporte RHROSA</strong>
+      <strong className="font-semibold">Modo suporte Visão Psi</strong>
       <span className="min-w-0 flex-1 truncate">
         Motivo: {support.reason || 'não informado'} · {minutes} min restantes · ações registradas na
         auditoria

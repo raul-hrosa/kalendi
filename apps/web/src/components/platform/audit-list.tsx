@@ -216,7 +216,7 @@ export function AuditList({ tenantId }: { tenantId?: string }) {
                       {' em '}
                       <Link
                         href={`/platform/empresas/${entry.tenant.id}`}
-                        className="text-indigo-700 hover:underline"
+                        className="text-brand-700 hover:underline"
                       >
                         {entry.tenant.name}
                       </Link>

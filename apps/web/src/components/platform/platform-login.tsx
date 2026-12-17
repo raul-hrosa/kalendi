@@ -1,5 +1,6 @@
 'use client';
 
+import { VisaOpsiLogo } from '@/components/brand/visaopsi-logo';
 import { loginRequestSchema } from '@rhrosa/contracts';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -83,19 +84,14 @@ export function PlatformLogin() {
     <div className="grid min-h-dvh place-items-center bg-slate-100 px-4 text-slate-900">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2 font-semibold tracking-tight">
-          <span
-            aria-hidden
-            className="grid size-8 place-items-center rounded bg-indigo-500 text-sm font-bold text-white"
-          >
-            R
-          </span>
+          <VisaOpsiLogo variant="symbol" className="h-8" />
           <span>
-            RHROSA <span className="font-normal text-slate-500">Operação</span>
+            Visão Psi <span className="font-normal text-slate-500">Operação</span>
           </span>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-lg font-semibold">Entrar no console</h1>
-          <p className="mt-1 text-sm text-slate-600">Acesso restrito à equipe RHROSA.</p>
+          <p className="mt-1 text-sm text-slate-600">Acesso restrito à equipe da Visão Psi.</p>
           <form onSubmit={onSubmit} noValidate className="mt-5 flex flex-col gap-4">
             {error && <Notice tone="error">{error}</Notice>}
             <Field label="E-mail" error={fieldErrors.email}>

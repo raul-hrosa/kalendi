@@ -9,10 +9,10 @@ import org.springframework.web.util.HtmlUtils;
 final class EmailLayout {
 
 	private static final String BRAND = "Visão Psi";
-	private static final String GREEN = "#2f7360";
-	private static final String INK = "#1c1917";
-	private static final String BODY = "#44403c";
-	private static final String MUTED = "#78716c";
+	private static final String GREEN = "#145c43";
+	private static final String INK = "#18352b";
+	private static final String BODY = "#35463e";
+	private static final String MUTED = "#66776f";
 
 	private EmailLayout() {
 	}
@@ -39,9 +39,9 @@ final class EmailLayout {
 				<meta name="viewport" content="width=device-width,initial-scale=1">
 				<title>%s</title>
 				</head>
-				<body style="margin:0;padding:0;background:#f5f5f4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+				<body style="margin:0;padding:0;background:#f6fbf8;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
 				<div style="display:none;max-height:0;overflow:hidden;opacity:0">%s</div>
-				<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f5f5f4">
+				<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f6fbf8">
 				<tr><td align="center" style="padding:32px 16px">
 				<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:560px">
 				<tr><td style="padding:0 4px 20px">
@@ -50,7 +50,7 @@ final class EmailLayout {
 				<td style="padding-left:10px;font-size:18px;font-weight:600;color:%s">%s</td>
 				</tr></table>
 				</td></tr>
-				<tr><td style="background:#ffffff;border-radius:12px;border:1px solid #e7e5e4;padding:32px 28px">
+				<tr><td style="background:#ffffff;border-radius:12px;border:1px solid #e2ece6;padding:32px 28px">
 				<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;font-weight:600;color:%s">%s</h1>
 				%s
 				</td></tr>

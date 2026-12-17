@@ -1,5 +1,6 @@
 'use client';
 
+import { VisaOpsiLogo } from '@/components/brand/visaopsi-logo';
 import type { Session } from '@rhrosa/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -19,7 +20,7 @@ const NAV = [
 ];
 
 /**
- * Moldura do console (spec 8.3 e 16): cabeçalho escuro com a marca RHROSA, para não ser
+ * Moldura do console (spec 8.3 e 16): cabeçalho verde-escuro com a marca Visão Psi, para não ser
  * confundido com o painel de uma empresa. Sem sessão, vai para /platform/entrar; sem
  * platform_role ADMIN, mostra acesso negado.
  */
@@ -66,17 +67,12 @@ export function PlatformShell({ children }: { children: ReactNode }) {
       >
         Pular para o conteúdo
       </a>
-      <header className="bg-slate-900 text-white">
+      <header className="bg-brand-950 text-white">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
           <Link href="/platform" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span
-              aria-hidden
-              className="grid size-7 place-items-center rounded bg-indigo-500 text-sm font-bold"
-            >
-              R
-            </span>
+            <VisaOpsiLogo onDark variant="symbol" className="h-7" />
             <span>
-              RHROSA <span className="font-normal text-slate-400">Operação</span>
+              Visão Psi <span className="font-normal text-slate-400">Operação</span>
             </span>
           </Link>
           <nav aria-label="Console" className="ml-4 hidden gap-1 md:flex">
@@ -88,8 +84,8 @@ export function PlatformShell({ children }: { children: ReactNode }) {
                 className={cx(
                   'rounded-md px-3 py-1.5 text-sm',
                   isActive(item)
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white',
+                    ? 'bg-brand-800 text-white'
+                    : 'text-slate-300 hover:bg-brand-900 hover:text-white',
                 )}
               >
                 {item.label}
@@ -105,14 +101,14 @@ export function PlatformShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={logout}
-              className="rounded-md px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-md px-3 py-1.5 text-sm text-slate-300 hover:bg-brand-900 hover:text-white"
             >
               Sair
             </button>
           </div>
           <button
             type="button"
-            className="ml-auto rounded-md p-2 text-slate-200 hover:bg-slate-800 md:hidden"
+            className="ml-auto rounded-md p-2 text-slate-200 hover:bg-brand-900 md:hidden"
             aria-expanded={menuOpen}
             aria-controls="menu-console"
             onClick={() => setMenuOpen((v) => !v)}
@@ -127,7 +123,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
           <nav
             id="menu-console"
             aria-label="Console"
-            className="flex flex-col gap-1 border-t border-slate-800 px-4 py-3 md:hidden"
+            className="flex flex-col gap-1 border-t border-brand-900 px-4 py-3 md:hidden"
           >
             {NAV.map((item) => (
               <Link
@@ -136,7 +132,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
                 aria-current={isActive(item) ? 'page' : undefined}
                 className={cx(
                   'rounded-md px-3 py-2 text-sm',
-                  isActive(item) ? 'bg-slate-700 text-white' : 'text-slate-300',
+                  isActive(item) ? 'bg-brand-800 text-white' : 'text-slate-300',
                 )}
               >
                 {item.label}
@@ -167,7 +163,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 text-center">
             <h1 className="text-lg font-semibold">Acesso restrito</h1>
             <p className="mt-2 text-sm text-slate-600">
-              O console de operação é só para a equipe RHROSA.
+              O console de operação é só para a equipe da Visão Psi.
             </p>
             <Button className="mt-4" onClick={() => router.replace('/painel')}>
               Ir para o painel
@@ -196,7 +192,7 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {back && (
-          <Link href={back.href} className="text-sm text-indigo-700 hover:underline">
+          <Link href={back.href} className="text-sm text-brand-700 hover:underline">
             ← {back.label}
           </Link>
         )}

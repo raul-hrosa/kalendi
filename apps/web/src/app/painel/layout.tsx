@@ -4,7 +4,7 @@ import { PanelProvider } from '@/components/panel/panel-context';
 import { PanelShell } from '@/components/panel/panel-shell';
 
 export const metadata: Metadata = {
-  title: 'Painel | RHROSA Automation',
+  title: 'Painel | Visão Psi',
   robots: { index: false, follow: false },
 };
 

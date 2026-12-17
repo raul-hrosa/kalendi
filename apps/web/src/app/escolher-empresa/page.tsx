@@ -3,7 +3,7 @@ import { AuthLayout } from '@/components/auth/auth-layout';
 import { TenantChooser } from '@/components/auth/tenant-chooser';
 
 export const metadata: Metadata = {
-  title: 'Escolha a empresa | RHROSA Automation',
+  title: 'Escolha a empresa | Visão Psi',
   robots: { index: false, follow: false },
 };
 

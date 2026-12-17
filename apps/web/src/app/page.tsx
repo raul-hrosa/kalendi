@@ -8,9 +8,9 @@ export default async function Home() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">RHROSA Automation</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Visão Psi</h1>
         <p className="text-stone-600">
-          Atendimento automatizado para pequenos negócios. Ambiente de desenvolvimento.
+          Agenda online para psicólogas e psicólogos. Ambiente de desenvolvimento.
         </p>
       </header>
       <section className="rounded-lg border border-stone-200 bg-white p-4">

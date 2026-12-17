@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { LegalLinks } from '@/components/legal/legal-page';
 import { PsyBrand } from '@/components/panel/brand';
@@ -33,6 +34,14 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
+        <Image
+          src="/brand/illustrations/consultorio-hero.svg"
+          alt=""
+          width={720}
+          height={460}
+          unoptimized
+          className="w-full max-w-sm rounded-2xl"
+        />
         <p className="text-sm text-stone-600">Feito para psicólogos que atendem sozinhos.</p>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">

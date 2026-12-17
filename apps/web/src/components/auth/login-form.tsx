@@ -12,7 +12,7 @@ import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
 import { homeFor, safeNext } from '@/lib/session-routing';
 
-const NO_ACCESS = 'Sua conta não tem acesso a nenhuma empresa. Fale com a equipe RHROSA.';
+const NO_ACCESS = 'Sua conta não tem acesso a nenhuma empresa. Fale com a equipe da Visão Psi.';
 
 export function LoginForm() {
   const router = useRouter();
@@ -81,7 +81,7 @@ export function LoginForm() {
       if (err instanceof ApiRequestError && err.status === 401) {
         setError('E-mail ou senha incorretos. Confira e tente de novo.');
       } else if (err instanceof ApiRequestError && err.code === 'TENANT_SUSPENDED') {
-        setError(`${err.message}. Fale com a equipe RHROSA.`);
+        setError(`${err.message}. Fale com a equipe da Visão Psi.`);
       } else if (err instanceof ApiRequestError && err.code === 'RATE_LIMITED') {
         setError(
           'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo, ou use "Esqueci minha senha".',
