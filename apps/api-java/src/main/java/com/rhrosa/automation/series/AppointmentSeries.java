@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.TenantId;
+import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 import com.rhrosa.automation.appointments.AppointmentModality;
@@ -23,6 +24,7 @@ import jakarta.persistence.Table;
 public class AppointmentSeries {
 
 	@Id
+	@UuidGenerator
 	private UUID id;
 
 	@TenantId
@@ -31,6 +33,9 @@ public class AppointmentSeries {
 
 	@Column(name = "contact_id", nullable = false)
 	private UUID contactId;
+
+	@Column(name = "service_id", nullable = false)
+	private UUID serviceId;
 
 	/** 1 = segunda ... 7 = domingo. */
 	@Column(nullable = false)
@@ -53,14 +58,26 @@ public class AppointmentSeries {
 	@Column(name = "ended_at")
 	private Instant endedAt;
 
-	@Column(name = "created_at", nullable = false)
+	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private Instant createdAt;
 
 	protected AppointmentSeries() {
 	}
 
+	public AppointmentSeries(UUID contactId, UUID serviceId, int weekday, String startTime, AppointmentModality modality,
+			LocalDate startsOn, int sessionCount) {
+		this.contactId = contactId;
+		this.serviceId = serviceId;
+		this.weekday = weekday;
+		this.startTime = startTime;
+		this.modality = modality;
+		this.startsOn = startsOn;
+		this.sessionCount = sessionCount;
+	}
+
 	public UUID getId() { return id; }
 	public UUID getContactId() { return contactId; }
+	public UUID getServiceId() { return serviceId; }
 	public int getWeekday() { return weekday; }
 	public String getStartTime() { return startTime; }
 	public AppointmentModality getModality() { return modality; }

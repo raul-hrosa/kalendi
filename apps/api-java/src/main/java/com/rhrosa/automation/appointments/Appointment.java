@@ -133,6 +133,7 @@ public class Appointment extends AuditedEntity {
 
 	public void setStatus(AppointmentStatus status) { this.status = status; }
 	public void setConversationId(UUID conversationId) { this.conversationId = conversationId; }
+	public void setSeriesId(UUID seriesId) { this.seriesId = seriesId; }
 	public void setNotes(String notes) { this.notes = notes; }
 	public void setModality(AppointmentModality modality) { this.modality = modality; }
 	public void setMeetUrl(String meetUrl) { this.meetUrl = meetUrl; }

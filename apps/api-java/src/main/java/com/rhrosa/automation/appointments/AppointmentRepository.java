@@ -64,6 +64,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 			+ "a.updatedAt = :now where a.contact.id = :contactId")
 	int scrubFreeText(@Param("contactId") UUID contactId, @Param("now") Instant now);
 
+	/** Cancela as sessões futuras e confirmadas de uma série; devolve quantas eram. */
+	@Modifying
+	@Query("update Appointment a set a.status = :cancelled, a.cancelledAt = :now, a.cancelReason = :reason, "
+			+ "a.updatedAt = :now where a.seriesId = :seriesId and a.status = :confirmed and a.scheduledAt > :now")
+	int cancelFutureOfSeries(@Param("seriesId") UUID seriesId, @Param("now") Instant now,
+			@Param("cancelled") AppointmentStatus cancelled, @Param("confirmed") AppointmentStatus confirmed,
+			@Param("reason") String reason);
+
 	/** Cancela as sessões futuras ainda ativas do paciente; devolve quantas eram. */
 	@Modifying
 	@Query("update Appointment a set a.status = :cancelled, a.cancelledAt = :now, a.cancelReason = :reason, "
