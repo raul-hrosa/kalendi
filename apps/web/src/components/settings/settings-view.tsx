@@ -10,6 +10,8 @@ import {
   type BotMessages,
   type BusinessHours,
   type PaymentRule,
+  type ServiceView,
+  updateServiceRequestSchema,
   type SettingsView as Settings,
   type UpdateSettingsRequest,
   type Weekday,
@@ -28,6 +30,7 @@ import { useResource } from '@/hooks/use-resource';
 import { formatDateTime } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
+import { parsePrice, priceText } from '@/lib/price';
 import { BusinessHoursEditor } from './business-hours-editor';
 
 type Save = (body: UpdateSettingsRequest, success: string) => Promise<boolean>;
@@ -129,7 +132,9 @@ function HoursSection({
       id="horarios"
       title="Horário de funcionamento"
       description={`${
-        psychologist ? 'A agenda só oferece horários dentro destes blocos.' : 'Os horários oferecidos pelo bot seguem estes blocos.'
+        psychologist
+          ? 'A agenda só oferece horários dentro destes blocos.'
+          : 'Os horários oferecidos pelo bot seguem estes blocos.'
       } Para pausas (como o almoço), use dois blocos no mesmo dia.`}
       dirty={JSON.stringify(hours) !== JSON.stringify(settings.businessHours)}
       saving={saving}
@@ -188,15 +193,38 @@ const PARAMS = [
 
 type ParamKey = (typeof PARAMS)[number]['key'];
 
+/** Hoje o psicólogo tem uma sessão só: o primeiro serviço ativo (o mesmo que a agenda e o financeiro usam). */
+const primaryService = (items: ServiceView[]) => items.find((s) => s.active) ?? null;
+
+const SESSION_NAME = 'Sessão';
+const SESSION_DURATION = { min: 5, max: 480 };
+type SessionKey = 'durationMinutes' | 'price';
+
+/**
+ * `session` só vale para o psicólogo: `undefined` = não se aplica; `null` = ainda não existe serviço ativo (o primeiro
+ * salvamento cria a "Sessão"). A estrutura continua sendo "serviço"; a tela é que mostra um só por enquanto.
+ */
 function ScheduleSection({
   settings,
   save,
   psychologist,
+  session,
+  onSessionSaved,
 }: {
   settings: Settings;
   save: Save;
   psychologist: boolean;
+  session?: ServiceView | null;
+  onSessionSaved?: () => void;
 }) {
+  const toast = useToast();
+  const hasSession = psychologist && session !== undefined;
+  const initialSession = {
+    durationMinutes: String(session?.durationMinutes ?? 50),
+    price: priceText(session ? session.price : 180),
+  };
+  const [sessionValues, setSessionValues] = useState(initialSession);
+  const [sessionErrors, setSessionErrors] = useState<Partial<Record<SessionKey, string>>>({});
   // O tempo de inatividade é do bot; o psicólogo não o usa.
   const params = PARAMS.filter((p) => !psychologist || p.key !== 'inactivityTimeoutMinutes');
   const initial = Object.fromEntries(params.map((p) => [p.key, String(settings[p.key])])) as Record<
@@ -206,14 +234,50 @@ function ScheduleSection({
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Partial<Record<ParamKey, string>>>({});
   const [saving, setSaving] = useState(false);
+  const paramsDirty = params.some((p) => values[p.key] !== initial[p.key]);
+  // Sem serviço ativo ainda, o primeiro salvamento cria a sessão com o que está na tela.
+  const sessionDirty =
+    hasSession &&
+    (session === null ||
+      sessionValues.durationMinutes !== initialSession.durationMinutes ||
+      sessionValues.price !== initialSession.price);
   return (
     <Section
       id="agenda"
       title="Parâmetros da agenda"
-      dirty={params.some((p) => values[p.key] !== initial[p.key])}
+      description={
+        hasSession ? 'Tempo e valor da sessão, e como a agenda oferece horários.' : undefined
+      }
+      dirty={paramsDirty || sessionDirty}
       saving={saving}
       onSubmit={async () => {
         const body = Object.fromEntries(params.map((p) => [p.key, Number(values[p.key])]));
+        if (hasSession && sessionDirty) {
+          const price = parsePrice(sessionValues.price);
+          const fields = { durationMinutes: Number(sessionValues.durationMinutes), price };
+          const errs: Partial<Record<SessionKey, string>> = {};
+          if (Number.isNaN(price)) errs.price = 'Use um valor como 150 ou 150,00';
+          if (
+            !updateServiceRequestSchema.safeParse({ durationMinutes: fields.durationMinutes })
+              .success
+          )
+            errs.durationMinutes = `Use um número inteiro entre ${SESSION_DURATION.min} e ${SESSION_DURATION.max}`;
+          setSessionErrors(errs);
+          if (Object.keys(errs).length) return;
+          setSaving(true);
+          try {
+            if (session) await panelApi.services.update(session.id, fields);
+            else await panelApi.services.create({ name: SESSION_NAME, ...fields, active: true });
+            onSessionSaved?.();
+            if (!paramsDirty) toast.success('Dados da sessão salvos.');
+          } catch (e) {
+            toast.error(errorMessage(e));
+            setSaving(false);
+            return;
+          }
+          setSaving(false);
+          if (!paramsDirty) return;
+        }
         const r = updateSettingsRequestSchema.safeParse(body);
         if (!r.success) {
           const errs: Partial<Record<ParamKey, string>> = {};
@@ -232,6 +296,43 @@ function ScheduleSection({
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
+        {hasSession && (
+          <>
+            <Field
+              label="Tempo da sessão (min)"
+              error={sessionErrors.durationMinutes}
+              hint={`Quanto dura cada sessão. Entre ${SESSION_DURATION.min} e ${SESSION_DURATION.max}.`}
+            >
+              {(f) => (
+                <Input
+                  {...f}
+                  type="number"
+                  inputMode="numeric"
+                  min={SESSION_DURATION.min}
+                  max={SESSION_DURATION.max}
+                  value={sessionValues.durationMinutes}
+                  onChange={(e) =>
+                    setSessionValues((v) => ({ ...v, durationMinutes: e.target.value }))
+                  }
+                />
+              )}
+            </Field>
+            <Field
+              label="Valor da sessão (R$)"
+              error={sessionErrors.price}
+              hint="Base do financeiro e do que o paciente vê. Ex.: 180,00."
+            >
+              {(f) => (
+                <Input
+                  {...f}
+                  inputMode="decimal"
+                  value={sessionValues.price}
+                  onChange={(e) => setSessionValues((v) => ({ ...v, price: e.target.value }))}
+                />
+              )}
+            </Field>
+          </>
+        )}
         {params.map((p) => (
           <Field
             key={p.key}
@@ -323,7 +424,9 @@ function PublicLinkSection({ settings, save }: { settings: Settings; save: Save 
         </Button>
       </div>
       {!settings.publicBookingEnabled && (
-        <p className="text-sm text-stone-600">Enquanto estiver desligado, o link mostra “agenda indisponível”.</p>
+        <p className="text-sm text-stone-600">
+          Enquanto estiver desligado, o link mostra “agenda indisponível”.
+        </p>
       )}
     </Section>
   );
@@ -382,10 +485,13 @@ function GoogleMeetCard() {
       />
       <CardBody>
         {res.status === 'loading' && <p className="text-sm text-stone-600">Carregando…</p>}
-        {res.status !== 'loading' && !g && <ErrorState message={res.error ?? ''} onRetry={res.retry} />}
+        {res.status !== 'loading' && !g && (
+          <ErrorState message={res.error ?? ''} onRetry={res.retry} />
+        )}
         {g && !g.available && (
           <p className="text-sm text-stone-600">
-            A conexão com o Google não está disponível nesta instalação. Você ainda pode colar o link do Meet em cada sessão.
+            A conexão com o Google não está disponível nesta instalação. Você ainda pode colar o
+            link do Meet em cada sessão.
           </p>
         )}
         {g?.available && g.status === 'NOT_CONNECTED' && (
@@ -393,7 +499,9 @@ function GoogleMeetCard() {
             <Button onClick={() => void connect()} loading={busy}>
               Conectar conta Google
             </Button>
-            <p className="text-sm text-stone-600">Você autoriza uma vez, e depois o link aparece sozinho.</p>
+            <p className="text-sm text-stone-600">
+              Você autoriza uma vez, e depois o link aparece sozinho.
+            </p>
           </div>
         )}
         {g?.available && g.status === 'CONNECTED' && (
@@ -408,8 +516,8 @@ function GoogleMeetCard() {
         {g?.available && g.status === 'BROKEN' && (
           <div className="flex flex-col gap-3">
             <Alert tone="warning">
-              O Google recusou o acesso{g.googleEmail ? ` de ${g.googleEmail}` : ''}. Reconecte para voltar a gerar links
-              automáticos. Por enquanto, cole o link à mão em cada sessão.
+              O Google recusou o acesso{g.googleEmail ? ` de ${g.googleEmail}` : ''}. Reconecte para
+              voltar a gerar links automáticos. Por enquanto, cole o link à mão em cada sessão.
             </Alert>
             <div>
               <Button onClick={() => void connect()} loading={busy}>
@@ -617,6 +725,11 @@ export function SettingsView() {
   const psychologist = tenant.businessType === 'PSYCHOLOGIST';
   const toast = useToast();
   const res = useResource(() => panelApi.settings.get(), []);
+  // A sessão do psicólogo é o primeiro serviço ativo; as demais empresas não usam isto aqui.
+  const services = useResource(
+    () => (psychologist ? panelApi.services.list() : Promise.resolve(null)),
+    [psychologist],
+  );
   const [version, setVersion] = useState(0);
 
   const save: Save = async (body, success) => {
@@ -636,7 +749,8 @@ export function SettingsView() {
     }
   };
 
-  if (res.status === 'loading') return <LoadingState />;
+  if (res.status === 'loading' || (psychologist && services.status === 'loading'))
+    return <LoadingState />;
   if (!res.data) return <ErrorState message={res.error ?? ''} onRetry={res.retry} />;
   const s = res.data;
 
@@ -657,40 +771,47 @@ export function SettingsView() {
         </div>
         {psychologist && <HoursSection settings={s} save={save} psychologist={psychologist} />}
       </div>
-      <ScheduleSection settings={s} save={save} psychologist={psychologist} />
+      <ScheduleSection
+        key={`a${services.data ? (primaryService(services.data.items)?.updatedAt ?? 'novo') : ''}`}
+        settings={s}
+        save={save}
+        psychologist={psychologist}
+        session={psychologist && services.data ? primaryService(services.data.items) : undefined}
+        onSessionSaved={() => void services.reload()}
+      />
       {!psychologist && <MessagesSection settings={s} save={save} />}
       {!psychologist && (
-      <Card>
-        <CardHeader
-          title="Definido pela equipe RHROSA"
-          description="Somente leitura. Para mudar, fale com a operação."
-        />
-        <CardBody>
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs font-medium text-stone-500">Vocabulário</dt>
-              <dd className="mt-0.5 text-stone-900">
-                {s.vocabulary.customer} · {s.vocabulary.service} · {s.vocabulary.appointment}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-stone-500">Simulador</dt>
-              <dd className="mt-0.5">
-                <Badge tone={s.simulatorEnabled ? 'success' : 'neutral'}>
-                  {s.simulatorEnabled ? 'Ligado' : 'Desligado'}
-                </Badge>
-                {s.simulatorEnabled && s.simulatorAccessCodeRequired && (
-                  <span className="ml-2 text-xs text-stone-600">com código de acesso</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-stone-500">Endereço do simulador</dt>
-              <dd className="mt-0.5 break-all text-stone-900">/simulator/{s.tenant.slug}</dd>
-            </div>
-          </dl>
-        </CardBody>
-      </Card>
+        <Card>
+          <CardHeader
+            title="Definido pela equipe RHROSA"
+            description="Somente leitura. Para mudar, fale com a operação."
+          />
+          <CardBody>
+            <dl className="grid gap-4 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs font-medium text-stone-500">Vocabulário</dt>
+                <dd className="mt-0.5 text-stone-900">
+                  {s.vocabulary.customer} · {s.vocabulary.service} · {s.vocabulary.appointment}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-stone-500">Simulador</dt>
+                <dd className="mt-0.5">
+                  <Badge tone={s.simulatorEnabled ? 'success' : 'neutral'}>
+                    {s.simulatorEnabled ? 'Ligado' : 'Desligado'}
+                  </Badge>
+                  {s.simulatorEnabled && s.simulatorAccessCodeRequired && (
+                    <span className="ml-2 text-xs text-stone-600">com código de acesso</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-stone-500">Endereço do simulador</dt>
+                <dd className="mt-0.5 break-all text-stone-900">/simulator/{s.tenant.slug}</dd>
+              </div>
+            </dl>
+          </CardBody>
+        </Card>
       )}
       {!psychologist && <DemoResetCard />}
     </PageContainer>

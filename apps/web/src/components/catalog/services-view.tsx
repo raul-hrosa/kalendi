@@ -16,19 +16,7 @@ import { useResource } from '@/hooks/use-resource';
 import { formatCurrency } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/lib/http';
 import { panelApi } from '@/lib/panel-api';
-
-/** "1.250,50" ou "250.5" → 1250.5; vazio → null; inválido → NaN. */
-function parsePrice(text: string): number | null {
-  const t = text.trim().replace(/^R\$\s*/, '');
-  if (!t) return null;
-  const normalized = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
-  return /^\d+(\.\d{1,2})?$/.test(normalized) ? Number(normalized) : NaN;
-}
-
-const priceText = (n: number | null) =>
-  n == null
-    ? ''
-    : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { parsePrice, priceText } from '@/lib/price';
 
 function ServiceDialog({
   service,
