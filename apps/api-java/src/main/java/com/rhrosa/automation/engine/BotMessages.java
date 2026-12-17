@@ -19,6 +19,20 @@ public record BotMessages(String welcome, String handoff, String handback, Strin
 
 	private static final int MAX_LENGTH = 500;
 
+	/** Os textos padrão como mapa, na ordem do contrato (gravados em tenant_settings.messages). */
+	public static Map<String, String> defaultsAsMap() {
+		Map<String, String> m = new java.util.LinkedHashMap<>();
+		m.put("welcome", DEFAULT.welcome());
+		m.put("handoff", DEFAULT.handoff());
+		m.put("handback", DEFAULT.handback());
+		m.put("invalid", DEFAULT.invalid());
+		m.put("invalidOfferHuman", DEFAULT.invalidOfferHuman());
+		m.put("expired", DEFAULT.expired());
+		m.put("unsupportedMedia", DEFAULT.unsupportedMedia());
+		m.put("error", DEFAULT.error());
+		return m;
+	}
+
 	/**
 	 * Textos da empresa sobre os padrões. Qualquer texto vazio ou longo demais invalida o conjunto inteiro, e vale o
 	 * padrão (um texto estragado no banco não pode calar o bot).

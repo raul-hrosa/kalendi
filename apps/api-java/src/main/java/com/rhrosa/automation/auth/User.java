@@ -62,6 +62,11 @@ public class User {
 	}
 
 	public UUID getId() { return id; }
+	public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+
+	/** Senha nova (já com hash); o nome só entra quando a conta ainda não tinha senha. */
+	public void changePassword(String passwordHash) { this.passwordHash = passwordHash; }
+	public void rename(String name) { this.name = name; }
 	public String getName() { return name; }
 	public String getEmail() { return email; }
 	public String getPasswordHash() { return passwordHash; }

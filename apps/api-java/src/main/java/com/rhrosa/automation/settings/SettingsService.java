@@ -162,17 +162,7 @@ public class SettingsService {
 	}
 
 	private static Map<String, String> defaults() {
-		BotMessages d = BotMessages.DEFAULT;
-		Map<String, String> m = new LinkedHashMap<>();
-		m.put("welcome", d.welcome());
-		m.put("handoff", d.handoff());
-		m.put("handback", d.handback());
-		m.put("invalid", d.invalid());
-		m.put("invalidOfferHuman", d.invalidOfferHuman());
-		m.put("expired", d.expired());
-		m.put("unsupportedMedia", d.unsupportedMedia());
-		m.put("error", d.error());
-		return m;
+		return BotMessages.defaultsAsMap();
 	}
 
 	private SettingsView view(UUID tenantId) {

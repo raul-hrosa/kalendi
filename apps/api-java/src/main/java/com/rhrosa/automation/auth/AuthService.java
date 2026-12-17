@@ -166,6 +166,11 @@ public class AuthService {
 		audit.record(AuditEntry.of("auth.logout", c.userId(), c.tenantId(), null));
 	}
 
+	/** Abre a sessão de quem acabou de se cadastrar (sem passar pela tela de login). */
+	public IssuedSession startSession(UUID userId, UUID tenantId) {
+		return issue(userId, tenantId);
+	}
+
 	private IssuedSession issue(UUID userId, UUID tenantId) {
 		TokenService.Issued issued = tokens.sign(userId, tenantId);
 		return new IssuedSession(session(userId, tenantId, issued.expiresAt(), null), issued.token(),

@@ -19,6 +19,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 	@Query("update User u set u.lastLoginAt = :at where u.id = :id")
 	void touchLogin(@Param("id") UUID id, @Param("at") Instant at);
 
+	@Transactional
+	@Modifying
+	@Query("update User u set u.emailVerifiedAt = :at where u.id = :id")
+	void markEmailVerified(@Param("id") UUID id, @Param("at") Instant at);
+
 	/** Invalida todos os tokens emitidos antes de {@code at} (sair, redefinir a senha). */
 	@Transactional
 	@Modifying

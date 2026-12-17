@@ -12,6 +12,8 @@ import jakarta.persistence.LockModeType;
 
 public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
+	boolean existsBySlug(String slug);
+
 	/**
 	 * Trava a empresa até o fim da transação. A agenda é única por empresa: quem reserva um horário trava aqui para a
 	 * checagem de conflito e a gravação serem uma coisa só, sem depender do erro da constraint do banco.

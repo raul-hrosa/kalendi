@@ -33,10 +33,11 @@ final class ArchitectureRules {
 	/**
 	 * Todo acesso a dados passa por repositórios Spring Data: só eles herdam o filtro @TenantId. JdbcTemplate,
 	 * sessões do Hibernate e EntityManager ignoram o isolamento por empresa. A sonda do health (SELECT 1,
-	 * sem dados de empresa) é a única exceção fora de common.
+	 * sem dados de empresa) e o provisionamento de empresa nova (TenantProvisioner: a empresa ainda não existe) são as únicas exceções fora de common.
 	 */
 	static final ArchRule LOW_LEVEL_DATA_ACCESS_ONLY_IN_COMMON = noClasses().that()
-			.resideOutsideOfPackage("..common..").and().doNotHaveSimpleName("JdbcDatabaseProbe").should()
+			.resideOutsideOfPackage("..common..").and().doNotHaveSimpleName("JdbcDatabaseProbe").and()
+			.doNotHaveSimpleName("TenantProvisioner").should()
 			.dependOnClassesThat()
 			.areAssignableTo(EntityManager.class).orShould().dependOnClassesThat()
 			.areAssignableTo(EntityManagerFactory.class).orShould().dependOnClassesThat()

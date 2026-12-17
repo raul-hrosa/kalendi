@@ -53,4 +53,6 @@ public class Membership {
 	public MembershipId getId() { return id; }
 	public Tenant getTenant() { return tenant; }
 	public MembershipRole getRole() { return role; }
+	public Instant getCreatedAt() { return createdAt; }
+	public void changeRole(MembershipRole role) { this.role = role; }
 }

@@ -13,7 +13,7 @@ import com.rhrosa.automation.TestcontainersConfiguration;
  */
 @AutoConfigureMockMvc
 @SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET })
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, RecordingMailer.Config.class })
 public abstract class PostgresIT {
 
 	public static final String JWT_SECRET = "app.jwt-secret=test-jwt-secret-0123456789abcdef-aaaa";
