@@ -1,13 +1,25 @@
 # API Java (Spring Boot)
 
-Reescrita do backend NestJS (`apps/api`) em Java, para estudo. Mesmo contrato HTTP (`/api/v1`), de modo que o
-frontend continua funcionando sem mudanças. Desenho: `docs/superpowers/specs/2026-12-16-backend-java-design.md`.
+Backend da plataforma, escrito em Java/Spring Boot como reescrita do antigo NestJS (removido; o histórico do git o
+guarda), para estudo. Mantém o contrato HTTP (`/api/v1`), então o frontend não mudou. Desenho:
+`docs/superpowers/specs/2026-12-16-backend-java-design.md`.
 
 ## Status
 
-Fatia 1 (base) concluída: configuração, banco (Flyway), formato de erro, filtros de segurança, health, isolamento
-por tenant e documentação OpenAPI. Próximas fatias: 2 autenticação, 3 painel, 4 agendamento público,
-5 integrações, 6 mensageria/automação, 7 plataforma, 8 remoção do NestJS.
+Reescrita concluída: autenticação e sessão, painel (agenda, contatos, conversas, séries, FAQ, serviços, configurações,
+dashboard, automação), motor de automação em Java puro, agendamento público e área do paciente, simulador, canal
+WhatsApp Cloud, Google Agenda/Meet, cobrança Asaas, cadastro/convites/recuperação de senha, console da plataforma,
+demonstração e seed.
+
+Fora do escopo ou adiado, de propósito:
+
+- **Fila de trabalho no Postgres:** e-mails e avisos saem em thread virtual, sem fila durável. Guardar o corpo dos
+  e-mails numa tabela colocaria links de redefinição de senha e de acesso em texto no banco, o que enfraquece
+  tokens de uso único. Se a durabilidade passar a importar, a fila deve guardar só o tipo do aviso e o id do
+  registro, e remontar o e-mail ao enviar.
+- **Medição de desempenho (k6) contra o NestJS:** não foi feita antes da remoção do NestJS, então não há linha de
+  base para comparar. O desempenho está coberto por testes de contagem de consultas (sem N+1) nas listas principais.
+- **Métricas (Micrometer) e porta de gestão separada.**
 
 ## Requisitos
 
@@ -46,7 +58,7 @@ Spring: não use `@Container static` por classe, porque o contexto é reaproveit
   de `TenantContext` (ThreadLocal; use `TenantContext.runAs(...)` em webhooks e tarefas). Sem tenant, o Hibernate
   usa um UUID zerado: leituras vêm vazias e escritas falham na FK. Consultas nativas são proibidas
   (`ArchitectureTest`), e só o pacote `common` pode usar `EntityManager`.
-- **Sessão:** sem cookie de sessão do Servlet. A autenticação por JWT (cookie `httpOnly` ou Bearer) entra na fatia 2.
+- **Sessão:** sem cookie de sessão do Servlet. A autenticação é por JWT (cookie `httpOnly` ou Bearer).
 - **CSRF:** o CSRF do Spring está desligado; a defesa é `SameSite=Lax` + `OriginCheckFilter` + CORS restrito a `WEB_ORIGIN`.
 - **Corpo:** máximo de 100 KB (413); sem `Content-Length`, o filtro lê no máximo 100 KB + 1 byte.
 - **Actuator:** nenhum endpoint exposto; métricas entram numa fatia de desempenho, em porta de gestão separada.
