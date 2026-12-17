@@ -1,0 +1,115 @@
+# Deploy da API na DigitalOcean
+
+A API roda num Droplet com Docker Compose: **Postgres + API + Caddy** (o Caddy cuida do HTTPS). O frontend fica à
+parte (Vercel) em `app.visaopsi.com.br`, e a API em `api.visaopsi.com.br`.
+
+Arquivos: `apps/api-java/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`.
+
+## 1. Droplet
+
+- Ubuntu 24.04 LTS, **2 GB de RAM no mínimo** (1 GB aperta com o Java e o Postgres juntos).
+- Autenticação por **chave SSH** (sem senha de root).
+- Ative o **Firewall** da DigitalOcean (Networking → Firewalls): entrada só nas portas 22, 80 e 443.
+- Ative os **Backups** do Droplet (semanais) se quiser uma rede de segurança, além do `pg_dump` do passo 7.
+
+## 2. DNS (Registro.br)
+
+Crie o registro do tipo **A**: nome `api`, valor o **IP do Droplet**. O Caddy só consegue o certificado HTTPS depois
+que esse registro propagar. Confira com `nslookup api.visaopsi.com.br`.
+
+## 3. Preparar o servidor
+
+```bash
+ssh root@IP_DO_DROPLET
+apt update && apt -y upgrade
+curl -fsSL https://get.docker.com | sh          # instala o Docker e o plugin do Compose
+adduser --disabled-password --gecos "" deploy && usermod -aG docker deploy
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy   # mesma chave SSH para o usuário deploy
+```
+
+Daqui em diante entre como `deploy` (`ssh deploy@IP_DO_DROPLET`).
+
+## 4. Código
+
+```bash
+git clone <URL_DO_SEU_REPOSITORIO> automatiza
+cd automatiza/deploy
+```
+
+(Repositório privado: use uma *deploy key* só de leitura.)
+
+## 5. Configuração
+
+```bash
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Preencha, gerando cada segredo no próprio servidor:
+
+| Variável | Como gerar / valor |
+|---|---|
+| `POSTGRES_PASSWORD` | `openssl rand -hex 24` (só letras e números) |
+| `JWT_SECRET` e `SIMULATOR_JWT_SECRET` | `openssl rand -hex 32`, **dois valores diferentes** |
+| `CHANNEL_SECRETS_KEY` | `openssl rand -base64 32` (guarde uma cópia) |
+| `WEB_ORIGIN` | `https://app.visaopsi.com.br` |
+| `PLATFORM_ADMIN_*` | e-mail, nome e senha do primeiro administrador da plataforma |
+| `RESEND_API_KEY`, `MAIL_FROM` | chave do Resend e remetente (o domínio precisa estar verificado lá) |
+| `ASAAS_*` | só quando for ligar a cobrança |
+
+A API **não sobe** com segredo fraco ou igual entre si, e isso é proposital.
+
+## 6. Subir
+
+```bash
+docker compose up -d --build
+docker compose logs -f api        # espere o "Started AutomationApplication"
+curl https://api.visaopsi.com.br/api/v1/health
+# {"status":"ok","database":"ok"}
+```
+
+O Flyway aplica as migrations sozinho na primeira subida. O usuário `PLATFORM_ADMIN_EMAIL` é criado na subida e é o
+seu login no console (`/platform`). Depois do primeiro acesso, tire `PLATFORM_ADMIN_PASSWORD` do `.env`.
+
+## 7. Backup do banco
+
+```bash
+mkdir -p ~/backups
+# crontab -e   (todo dia às 3h, guarda 14 dias)
+0 3 * * * cd ~/automatiza/deploy && docker compose exec -T postgres pg_dump -U rhrosa rhrosa_java | gzip > ~/backups/rhrosa_$(date +\%F).sql.gz && find ~/backups -mtime +14 -delete
+```
+
+Copie os arquivos para fora do servidor de vez em quando (um Space da DigitalOcean serve). Um backup que só existe no
+mesmo Droplet some junto com ele.
+
+Restaurar: `gunzip -c arquivo.sql.gz | docker compose exec -T postgres psql -U rhrosa rhrosa_java`.
+
+## 8. Frontend (Vercel)
+
+No projeto do frontend:
+
+- **Root Directory:** `apps/web`
+- **Variável:** `NEXT_PUBLIC_API_URL=https://api.visaopsi.com.br/api/v1` (é gravada **no build**: mudou, faça novo deploy)
+- **Domain:** `app.visaopsi.com.br`, e crie o CNAME que a Vercel indicar no Registro.br.
+
+Se o monorepo precisar de ajuste (pnpm e pacote `@rhrosa/contracts`), o comando de build é
+`pnpm --filter @rhrosa/contracts build && pnpm --filter @rhrosa/web build`.
+
+## 9. Atualizar a versão
+
+```bash
+cd ~/automatiza && git pull
+cd deploy && docker compose up -d --build
+```
+
+A API reinicia em poucos segundos. As migrations novas rodam na subida. **Faça um backup antes** de uma versão com
+migration nova.
+
+## Operação
+
+- Logs: `docker compose logs --tail 200 api` (JSON, com `request_id`).
+- Reiniciar: `docker compose restart api`.
+- Espaço: `docker system prune -f` de vez em quando limpa imagens antigas.
+- Webhooks (Asaas, WhatsApp): use `https://api.visaopsi.com.br/api/v1/...`.
+- Não publique a porta do Postgres. Ele só existe na rede interna do Docker, e o Docker ignora o `ufw` para portas publicadas.
