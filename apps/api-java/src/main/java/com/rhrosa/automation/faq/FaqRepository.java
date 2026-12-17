@@ -10,6 +10,9 @@ public interface FaqRepository extends JpaRepository<FaqEntry, UUID> {
 
 	List<FaqEntry> findAllByOrderBySortOrderAscTitleAsc();
 
+	/** O que o bot enxerga: só as perguntas ativas, na ordem da lista. */
+	List<FaqEntry> findAllByActiveTrueOrderBySortOrderAscTitleAsc();
+
 	@Query("select max(f.sortOrder) from FaqEntry f")
 	Integer maxSortOrder();
 }
