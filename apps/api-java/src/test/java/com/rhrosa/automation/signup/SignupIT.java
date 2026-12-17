@@ -110,6 +110,17 @@ class SignupIT extends PostgresIT {
 	}
 
 	@Test
+	void theFreeTrialLastsThirtyDays() throws Exception {
+		String email = "trial." + unique() + "@exemplo.com";
+		mvc.perform(signup(body("Helena Souza", email, PASSWORD, null))).andExpect(status().isCreated());
+		java.time.Instant ends = jdbc.queryForObject("SELECT s.trial_ends_at FROM subscriptions s JOIN tenant_memberships m "
+				+ "ON m.tenant_id = s.tenant_id JOIN users u ON u.id = m.user_id WHERE u.email = ?",
+				java.sql.Timestamp.class, email).toInstant();
+		assertThat(ends).isBetween(java.time.Instant.now().plus(30, java.time.temporal.ChronoUnit.DAYS).minusSeconds(120),
+				java.time.Instant.now().plus(30, java.time.temporal.ChronoUnit.DAYS).plusSeconds(120));
+	}
+
+	@Test
 	void createsUserCompanyAdminLinkSessionAndTheVerificationMail() throws Exception {
 		String email = "helena." + unique() + "@exemplo.com";
 		MvcResult result = mvc.perform(signup(body("Helena Souza", email, PASSWORD, null))).andExpect(status().isCreated())
@@ -164,7 +175,7 @@ class SignupIT extends PostgresIT {
 		assertThat(plan).containsEntry("plan", "ESSENTIAL").containsEntry("monthly_price_cents", 1990)
 				.containsEntry("included_messages", 0).containsEntry("setup_fee_cents", 0);
 		Map<String, Object> sub = jdbc.queryForMap("SELECT status::text AS status, plan_key::text AS plan_key, "
-				+ "trial_ends_at > now() + interval '13 days' AS far, trial_ends_at < now() + interval '15 days' AS near "
+				+ "trial_ends_at > now() + interval '29 days' AS far, trial_ends_at < now() + interval '31 days' AS near "
 				+ "FROM subscriptions WHERE tenant_id = ?", tenantId);
 		assertThat(sub).containsEntry("status", "TRIAL").containsEntry("plan_key", "BASIC").containsEntry("far", true)
 				.containsEntry("near", true);

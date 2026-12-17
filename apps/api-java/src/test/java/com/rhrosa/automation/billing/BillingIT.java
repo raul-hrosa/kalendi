@@ -50,7 +50,7 @@ class BillingIT extends PostgresIT {
 				+ "ON CONFLICT DO NOTHING");
 	}
 
-	/** Conta com teste grátis (como no cadastro real): assinatura TRIAL por 14 dias e plano essencial. */
+	/** Conta com teste grátis (como no cadastro real): assinatura TRIAL por 14 dias (a duração real vem do cadastro, testada em SignupIT). */
 	private Session trial() {
 		Session s = fx.sessionWithSettings();
 		jdbc.update("INSERT INTO subscriptions (tenant_id, trial_ends_at, updated_at) VALUES (?, ?, now())",

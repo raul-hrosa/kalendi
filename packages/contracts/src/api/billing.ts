@@ -9,7 +9,7 @@ export const subscriptionStatusSchema = z.enum(['TRIAL', 'ACTIVE', 'PAST_DUE', '
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 
 /** Dias de teste grátis no cadastro. */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30;
 
 /** Complemento que um plano aceita. */
 export const availableAddonSchema = z.object({

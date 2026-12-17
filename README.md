@@ -51,7 +51,7 @@ Todos os dados do seed são fictícios. O seed não roda em produção.
 | Endereço                  | O que é                                                    |
 | ------------------------- | ---------------------------------------------------------- |
 | `/login`                  | Entrada do painel e do console                             |
-| `/cadastro`               | Cadastro de psicóloga (14 dias de teste grátis)            |
+| `/cadastro`               | Cadastro de psicóloga (30 dias de teste grátis)            |
 | `/painel`                 | Painel: visão geral, agenda, pedidos, pacientes, financeiro |
 | `/agenda/<slug>`          | Agendamento público do psicólogo e área do paciente        |
 | `/platform/entrar`        | Entrada própria do console de operação (só operadores)     |
@@ -65,7 +65,7 @@ pagamento por sessão e assinatura (R$ 19,90 no plano Básico; o Completo, com l
 - **Entrar na demonstração:** `helena@demo.local` (senha em `SEED_ADMIN_PASSWORD`), empresa
   `helena-souza`. O botão "Restaurar demonstração" do painel recria pacientes, atendimentos recorrentes e cinco semanas de histórico
   (uma falta e dois pagamentos pendentes), sempre relativos ao dia atual.
-- **Criar conta de verdade:** `/cadastro` abre a conta, a sessão e 14 dias de teste grátis.
+- **Criar conta de verdade:** `/cadastro` abre a conta, a sessão e 30 dias de teste grátis.
   Depois do teste, a conta vira somente leitura até a assinatura (`/painel/assinatura`).
 - **Variáveis do `.env`:**
   - `RESEND_API_KEY` e `MAIL_FROM`: e-mail de verificação. Sem a chave, o e-mail só aparece no log da API.

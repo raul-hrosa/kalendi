@@ -24,7 +24,7 @@ export function slugFromName(name: string): string {
     .replace(/-+$/g, '');
 }
 
-/** Cadastro do psicólogo: cria a conta, abre a sessão e leva ao painel com 14 dias de teste. */
+/** Cadastro do psicólogo: cria a conta, abre a sessão e leva ao painel com o teste grátis. */
 export function SignupForm() {
   const router = useRouter();
   const [name, setName] = useState('');

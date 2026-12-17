@@ -43,7 +43,7 @@ public class SignupService {
 
 	/** Cadastros por IP (rota pública que cria conta e empresa): 5 por hora. */
 	static final RateLimit SIGNUPS_PER_IP = new RateLimit(5, Duration.ofHours(1));
-	static final int TRIAL_DAYS = 14;
+	static final int TRIAL_DAYS = 30;
 	private static final int VERIFICATION_TTL_HOURS = 24;
 	private static final int MAX_SLUG_ATTEMPTS = 20;
 	private static final String FALLBACK_SLUG = "psicologo";
