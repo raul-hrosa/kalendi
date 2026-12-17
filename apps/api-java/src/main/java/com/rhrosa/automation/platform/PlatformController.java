@@ -3,6 +3,7 @@ package com.rhrosa.automation.platform;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,6 +26,8 @@ import com.rhrosa.automation.auth.SessionCookie;
 import com.rhrosa.automation.auth.TokenService;
 import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.web.IdPath;
+import com.rhrosa.automation.common.web.JsonFields;
+import com.rhrosa.automation.engine.ModuleKey;
 import com.rhrosa.automation.common.web.QueryParams;
 import com.rhrosa.automation.invites.InviteLink;
 
@@ -32,6 +36,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Console de operação da RHROSA (spec 7.9 e 16). Todas as rotas exigem platform_role ADMIN (o filtro de
@@ -45,13 +50,17 @@ class PlatformController {
 	private static final int AUDIT_DEFAULT_LIMIT = 50;
 	private static final int AUDIT_MAX_LIMIT = 100;
 
+	private final PlatformTenantsService tenantsService;
+	private final PlatformConfigService config;
 	private final PlatformMembersService members;
 	private final PlatformAuditService audit;
 	private final AuthService auth;
 	private final SessionCookie cookie;
 
-	PlatformController(PlatformMembersService members, PlatformAuditService audit, AuthService auth,
-			SessionCookie cookie) {
+	PlatformController(PlatformTenantsService tenantsService, PlatformConfigService config,
+			PlatformMembersService members, PlatformAuditService audit, AuthService auth, SessionCookie cookie) {
+		this.tenantsService = tenantsService;
+		this.config = config;
 		this.members = members;
 		this.audit = audit;
 		this.auth = auth;
@@ -60,6 +69,76 @@ class PlatformController {
 
 	private static Actor actor(AuthInfo me, HttpServletRequest request) {
 		return new Actor(me.userId(), request.getRemoteAddr());
+	}
+
+	@Operation(summary = "Modelos de ramo (spec 16.5)")
+	@GetMapping("/templates")
+	Map<String, Object> templates() {
+		return tenantsService.templates();
+	}
+
+	@Operation(summary = "Empresas, com métricas de uso",
+			description = "Busca por nome ou slug. Sem `status`, as arquivadas ficam ocultas.")
+	@GetMapping("/tenants")
+	Map<String, Object> list(@RequestParam(required = false) String search,
+			@RequestParam(required = false) String status) {
+		FieldErrors errors = new FieldErrors();
+		if (status != null && !List.of("ACTIVE", "SUSPENDED", "ARCHIVED", "ALL").contains(status)) {
+			errors.add("status", "Use ACTIVE, SUSPENDED, ARCHIVED ou ALL");
+		}
+		if (search != null && search.trim().length() > 80) {
+			errors.add("search", "Use no máximo 80 caracteres");
+		}
+		errors.throwIfAny();
+		return tenantsService.list(search, status);
+	}
+
+	@Operation(summary = "Detalhes da empresa, métricas (30 dias) e canais")
+	@GetMapping("/tenants/{id}")
+	Map<String, Object> detail(@PathVariable String id) {
+		return tenantsService.detail(IdPath.parse(id));
+	}
+
+	@Operation(summary = "Nome, slug, fuso e status",
+			description = "Status: ACTIVE (reativar), SUSPENDED (suspender: bloqueia login e simulador) ou "
+					+ "ARCHIVED (arquivar). `reason` vai para a auditoria.")
+	@PatchMapping("/tenants/{id}")
+	Map<String, Object> update(@PathVariable String id, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		return tenantsService.update(IdPath.parse(id), body, actor(me, request));
+	}
+
+	@Operation(summary = "Canais da empresa e estado do simulador")
+	@GetMapping("/tenants/{id}/channels")
+	Map<String, Object> channels(@PathVariable String id) {
+		return config.channels(IdPath.parse(id));
+	}
+
+	@Operation(summary = "Liga ou desliga um canal")
+	@PatchMapping("/tenants/{id}/channels/{channelId}")
+	Map<String, Object> updateChannel(@PathVariable String id, @PathVariable String channelId,
+			@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		FieldErrors errors = new FieldErrors();
+		PlatformInputs.rejectUnknown(body, java.util.Set.of("active"), errors);
+		errors.throwIfAny();
+		Boolean active = new JsonFields(body, errors).bool("active");
+		errors.throwIfAny();
+		return config.updateChannel(IdPath.parse(id), IdPath.parse(channelId), active, actor(me, request));
+	}
+
+	@Operation(summary = "Módulos e configuração")
+	@GetMapping("/tenants/{id}/modules")
+	Map<String, Object> modules(@PathVariable String id) {
+		return config.modules(IdPath.parse(id));
+	}
+
+	@Operation(summary = "Liga, desliga, reordena ou configura um módulo")
+	@PatchMapping("/tenants/{id}/modules/{key}")
+	Map<String, Object> updateModule(@PathVariable String id, @PathVariable String key, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		ModuleKey module = java.util.Arrays.stream(ModuleKey.values()).filter(k -> k.key().equals(key)).findFirst()
+				.orElseThrow(() -> IdPath.notFound("Módulo"));
+		return config.updateModule(IdPath.parse(id), module, PlatformInputs.moduleChange(body), actor(me, request));
 	}
 
 	@Operation(summary = "Usuários e convites (pendentes primeiro)")

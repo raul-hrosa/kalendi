@@ -28,6 +28,9 @@ interface InviteRepository extends JpaRepository<Invite, UUID> {
 			+ "where i.tenantId = :tenantId order by i.createdAt desc")
 	List<InviteRow> findRows(@Param("tenantId") UUID tenantId, Pageable page);
 
+	@Query("select count(i) from Invite i where i.tenantId = :tenantId and i.usedAt is null and i.expiresAt > :now")
+	long countPending(@Param("tenantId") UUID tenantId, @Param("now") Instant now);
+
 	/** Vence agora o link que ainda vale: de duas revogações simultâneas, só uma devolve 1. */
 	@Modifying
 	@Query("update Invite i set i.expiresAt = :now where i.id = :id and i.usedAt is null and i.expiresAt > :now")

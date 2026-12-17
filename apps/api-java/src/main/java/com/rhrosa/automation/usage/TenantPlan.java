@@ -37,6 +37,17 @@ public class TenantPlan {
 	@Column(name = "overage_price_cents", nullable = false)
 	private int overagePriceCents;
 
+	@Column(name = "setup_fee_cents", nullable = false)
+	private int setupFeeCents;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
+	@Column(name = "billing_cycle", nullable = false, columnDefinition = "\"BillingCycle\"")
+	private BillingCycle billingCycle;
+
+	@Column(name = "started_at", nullable = false)
+	private java.time.LocalDate startedAt;
+
 	protected TenantPlan() {
 	}
 
@@ -45,4 +56,7 @@ public class TenantPlan {
 	public int getMonthlyPriceCents() { return monthlyPriceCents; }
 	public int getIncludedMessages() { return includedMessages; }
 	public int getOveragePriceCents() { return overagePriceCents; }
+	public int getSetupFeeCents() { return setupFeeCents; }
+	public BillingCycle getBillingCycle() { return billingCycle; }
+	public java.time.LocalDate getStartedAt() { return startedAt; }
 }

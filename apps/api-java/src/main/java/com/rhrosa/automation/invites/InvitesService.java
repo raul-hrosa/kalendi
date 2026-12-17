@@ -77,6 +77,11 @@ public class InvitesService {
 				webOrigin + "/convite/" + token);
 	}
 
+	/** Quantos convites e links de redefinição da empresa ainda valem. */
+	public long pendingCount(UUID tenantId) {
+		return invites.countPending(tenantId, Instant.now());
+	}
+
 	/** Os últimos {@code limit} convites da empresa, mais novos primeiro. */
 	public List<InviteRow> rows(UUID tenantId, int limit) {
 		return invites.findRows(tenantId, PageRequest.of(0, limit));

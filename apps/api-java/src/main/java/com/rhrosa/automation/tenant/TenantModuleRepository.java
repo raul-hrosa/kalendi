@@ -13,6 +13,9 @@ public interface TenantModuleRepository extends JpaRepository<TenantModule, Tena
 	@Query("select m from TenantModule m where m.id.tenantId = :tenantId")
 	List<TenantModule> findOf(@Param("tenantId") UUID tenantId);
 
+	@Query("select m from TenantModule m where m.id.tenantId = :tenantId and m.id.moduleKey = :key")
+	java.util.Optional<TenantModule> findOne(@Param("tenantId") UUID tenantId, @Param("key") String key);
+
 	@Query("select m from TenantModule m where m.id.tenantId = :tenantId and m.enabled = true order by m.sortOrder")
 	List<TenantModule> findEnabled(@Param("tenantId") UUID tenantId);
 }

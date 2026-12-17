@@ -63,4 +63,7 @@ public class Tenant extends AuditedEntity {
 	public Status getStatus() { return status; }
 
 	public void rename(String name) { this.name = name; }
+	public void changeSlug(String slug) { this.slug = slug; }
+	public void changeTimezone(String timezone) { this.timezone = timezone; }
+	public void changeStatus(Status status) { this.status = status; }
 }

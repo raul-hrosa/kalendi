@@ -25,6 +25,9 @@ public interface MembershipRepository extends JpaRepository<Membership, Membersh
 			+ "order by m.createdAt asc")
 	List<MemberRow> findMembers(@Param("tenantId") UUID tenantId);
 
+	@Query("select count(m) from Membership m where m.id.tenantId = :tenantId")
+	long countByTenant(@Param("tenantId") UUID tenantId);
+
 	@Query("select count(m) > 0 from Membership m, User u where u.id = m.id.userId and m.id.tenantId = :tenantId "
 			+ "and lower(u.email) = lower(:email)")
 	boolean hasMemberWithEmail(@Param("tenantId") UUID tenantId, @Param("email") String email);
