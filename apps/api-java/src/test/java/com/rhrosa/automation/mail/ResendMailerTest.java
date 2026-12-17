@@ -67,8 +67,24 @@ class ResendMailerTest {
 	}
 
 	@Test
+	void theHtmlPartTravelsNextToTheTextWhenTheMessageHasOne() throws Exception {
+		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo", "<p>Corpo</p>", null));
+
+		JsonNode json = JsonMapper.builder().build().readTree(body.get());
+		assertThat(json.get("html").asString()).isEqualTo("<p>Corpo</p>");
+		assertThat(json.get("text").asString()).isEqualTo("Corpo");
+	}
+
+	@Test
+	void withoutAnHtmlPartTheJsonHasNoHtmlField() throws Exception {
+		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo"));
+
+		assertThat(JsonMapper.builder().build().readTree(body.get()).has("html")).isFalse();
+	}
+
+	@Test
 	void theHiddenCopyGoesInTheBccFieldWhenTheMessageHasOne() throws Exception {
-		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo", "dono@exemplo.com"));
+		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo").withBcc("dono@exemplo.com"));
 
 		JsonNode json = JsonMapper.builder().build().readTree(body.get());
 		assertThat(json.get("bcc").size()).isEqualTo(1);

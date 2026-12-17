@@ -11,7 +11,9 @@ FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 --no-create-home app
 USER app
 COPY --from=build /app.jar /app/app.jar
-ENV NODE_ENV=production \
+# UTF-8 também nas variáveis de ambiente (nomes com acento, como em MAIL_FROM).
+ENV LC_ALL=C.UTF-8 \
+    NODE_ENV=production \
     API_PORT=3001 \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 3001

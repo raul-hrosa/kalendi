@@ -1,9 +1,6 @@
 spring:
   application:
     name: automation
-  config:
-    # Em desenvolvimento lê o .env da raiz do monorepo (mesmas variáveis do NestJS).
-    import: optional:file:../../.env[.properties]
   profiles:
     active: ${NODE_ENV:development}
   datasource:

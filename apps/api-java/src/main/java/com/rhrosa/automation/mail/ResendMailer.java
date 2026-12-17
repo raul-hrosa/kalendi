@@ -44,6 +44,9 @@ public class ResendMailer implements Mailer {
 		}
 		payload.put("subject", message.subject());
 		payload.put("text", message.text());
+		if (message.html() != null) {
+			payload.put("html", message.html());
+		}
 		String json = JSON.writeValueAsString(payload);
 		HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(timeout)
 				.header("Authorization", "Bearer " + apiKey).header("Content-Type", "application/json")
