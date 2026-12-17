@@ -13,7 +13,7 @@ public final class MailTemplates {
 
 	/** Depois de confirmar o e-mail. Sem senha, sem link de acesso: só o endereço do painel. */
 	public static MailMessage welcome(String to, String name, String panelLink) {
-		return new MailMessage(to, "Bem-vindo(a) à Visão Psi", "Olá, " + name + "!\n\nSeu e-mail foi confirmado e a sua conta está ativa.\n"
+		return new MailMessage(to, "Bem-vindo(a) à Visão Psi", "Olá, " + name + "!\n\nSua conta na Visão Psi está ativa.\n"
 				+ "Acesse o painel quando quiser:\n" + panelLink + "\n\nSe precisar de ajuda, é só responder esta mensagem.");
 	}
 

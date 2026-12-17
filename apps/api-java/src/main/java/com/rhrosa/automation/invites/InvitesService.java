@@ -28,6 +28,9 @@ import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.security.OpaqueToken;
 import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.config.AppProperties;
+import com.rhrosa.automation.mail.MailDispatcher;
+import com.rhrosa.automation.mail.MailProperties;
+import com.rhrosa.automation.mail.MailTemplates;
 import com.rhrosa.automation.tenant.Tenant;
 import com.rhrosa.automation.tenant.TenantRepository;
 
@@ -49,10 +52,12 @@ public class InvitesService {
 	private final PasswordEncoder encoder;
 	private final TransactionTemplate tx;
 	private final String webOrigin;
+	private final MailDispatcher mail;
+	private final String welcomeCopyTo;
 
 	InvitesService(InviteRepository invites, UserRepository users, MembershipRepository memberships,
 			TenantRepository tenants, AuditService audit, PasswordEncoder encoder, PlatformTransactionManager txManager,
-			AppProperties props) {
+			AppProperties props, MailDispatcher mail, MailProperties mailProps) {
 		this.invites = invites;
 		this.users = users;
 		this.memberships = memberships;
@@ -61,6 +66,8 @@ public class InvitesService {
 		this.encoder = encoder;
 		this.tx = new TransactionTemplate(txManager);
 		this.webOrigin = props.webOrigin().toString().replaceAll("/+$", "");
+		this.mail = mail;
+		this.welcomeCopyTo = mailProps.bcc();
 	}
 
 	/** Gera um link novo; os pendentes do mesmo e-mail, empresa e propósito vencem na hora. */
@@ -154,6 +161,12 @@ public class InvitesService {
 				.of(invite.getPurpose() == InvitePurpose.INVITE ? "invite.accepted" : "user.password_reset", userId,
 						invite.getTenantId(), ip)
 				.withMetadata(Map.of("inviteId", invite.getId().toString(), "role", invite.getRole().name())));
+		// Quem define a primeira senha ativa a conta agora: é o mesmo boas-vindas de quem se cadastra sozinho (com a cópia
+		// oculta). Conta que já tinha senha, entrando em outra empresa, e redefinição de senha não recebem.
+		if (invite.getPurpose() == InvitePurpose.INVITE && !hasPassword) {
+			users.findById(userId).ifPresent(user -> mail
+					.send(MailTemplates.welcome(user.getEmail(), user.getName(), webOrigin + "/painel").withBcc(welcomeCopyTo)));
+		}
 		return new AcceptInviteResponse(true, invite.getEmail(), invite.getPurpose());
 	}
 

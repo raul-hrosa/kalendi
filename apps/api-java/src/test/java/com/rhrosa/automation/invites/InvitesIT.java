@@ -1,6 +1,7 @@
 package com.rhrosa.automation.invites;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,7 +25,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.rhrosa.automation.auth.MembershipRole;
 import com.rhrosa.automation.support.AuthFixtures;
 import com.rhrosa.automation.support.AuthFixtures.Session;
+import com.rhrosa.automation.mail.MailMessage;
 import com.rhrosa.automation.support.PostgresIT;
+import com.rhrosa.automation.support.RecordingMailer;
 
 class InvitesIT extends PostgresIT {
 
@@ -40,6 +43,8 @@ class InvitesIT extends PostgresIT {
 	JdbcTemplate jdbc;
 	@Autowired
 	PasswordEncoder encoder;
+	@Autowired
+	RecordingMailer mailer;
 
 	private static String email() {
 		return "conv." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com";
@@ -103,6 +108,68 @@ class InvitesIT extends PostgresIT {
 		mvc.perform(get("/api/v1/auth/invites/" + link.token())).andExpect(status().isGone());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action = 'invite.accepted' AND tenant_id = ?",
 				Integer.class, admin.tenant().getId())).isEqualTo(1);
+	}
+
+	@Test
+	void aFirstInviteSendsTheWelcomeMailWithTheHiddenCopyToTheOwner() throws Exception {
+		mailer.reset();
+		Session admin = fx.session();
+		String email = email();
+		InviteLink link = invite(admin, email, MembershipRole.ADMIN, InvitePurpose.INVITE);
+
+		mvc.perform(accept(link.token(), "{\"name\":\"Carla Dias\",\"password\":\"" + NEW_PASSWORD + "\"}")).andExpect(status().isOk());
+
+		await().atMost(java.time.Duration.ofSeconds(5)).until(() -> !mailer.sentTo(email).isEmpty());
+		MailMessage welcome = mailer.sentTo(email).get(0);
+		assertThat(welcome.subject()).startsWith("Bem-vind");
+		assertThat(welcome.bcc()).isEqualTo(PostgresIT.MAIL_BCC);
+		assertThat(welcome.text()).contains("Carla Dias").contains("/painel").doesNotContain(NEW_PASSWORD)
+				.doesNotContain(link.token());
+	}
+
+	@Test
+	void anAdminCreatedByTheConsoleWithoutPasswordGetsTheWelcomeWhenItSetsThePassword() throws Exception {
+		mailer.reset();
+		Session admin = fx.session();
+		String email = email();
+		jdbc.update("INSERT INTO users (id, name, email) VALUES (?, 'Marina Reis', ?)", UUID.randomUUID(), email);
+		InviteLink link = invite(admin, email, MembershipRole.ADMIN, InvitePurpose.INVITE);
+
+		mvc.perform(accept(link.token(), pass(NEW_PASSWORD))).andExpect(status().isOk());
+
+		await().atMost(java.time.Duration.ofSeconds(5)).until(() -> !mailer.sentTo(email).isEmpty());
+		assertThat(mailer.sentTo(email).get(0).bcc()).isEqualTo(PostgresIT.MAIL_BCC);
+		assertThat(mailer.sentTo(email).get(0).text()).contains("Marina Reis");
+	}
+
+	@Test
+	void anExistingAccountJoiningAnotherCompanyOrResettingThePasswordGetsNoWelcome() throws Exception {
+		mailer.reset();
+		Session admin = fx.session();
+		Session other = fx.session();
+		InviteLink join = invite(admin, other.user().getEmail(), MembershipRole.AGENT, InvitePurpose.INVITE);
+		mvc.perform(accept(join.token(), pass(AuthFixtures.PASSWORD))).andExpect(status().isOk());
+		InviteLink reset = invite(other, other.user().getEmail(), MembershipRole.ADMIN, InvitePurpose.PASSWORD_RESET);
+		mvc.perform(accept(reset.token(), pass(NEW_PASSWORD))).andExpect(status().isOk());
+		Thread.sleep(400);
+
+		assertThat(mailer.sentTo(other.user().getEmail())).isEmpty();
+	}
+
+	@Test
+	void aWelcomeMailFailureDoesNotUndoTheInvite() throws Exception {
+		Session admin = fx.session();
+		String email = email();
+		InviteLink link = invite(admin, email, MembershipRole.AGENT, InvitePurpose.INVITE);
+
+		mailer.failSends(true);
+		try {
+			mvc.perform(accept(link.token(), "{\"name\":\"Rita Melo\",\"password\":\"" + NEW_PASSWORD + "\"}")).andExpect(status().isOk());
+		} finally {
+			mailer.failSends(false);
+		}
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email)).isEqualTo(1);
 	}
 
 	@Test
