@@ -28,6 +28,69 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 	List<Appointment> findWindow(@Param("from") Instant from, @Param("to") Instant to,
 			@Param("statuses") List<AppointmentStatus> statuses, @Param("paid") Boolean paid, Pageable page);
 
+	// ───────────── indicadores (visão geral e dashboard) ─────────────
+
+	/** Quantas sessões de cada estado, numa consulta só. */
+	interface StatusCount {
+		AppointmentStatus getStatus();
+
+		long getTotal();
+	}
+
+	/** Horário e estado de uma sessão, sem carregar o resto (para agrupar por semana). */
+	interface Slot {
+		Instant getAt();
+
+		AppointmentStatus getStatus();
+	}
+
+	/** Quantidade e soma dos preços, para o financeiro. */
+	interface Money {
+		long getTotal();
+
+		java.math.BigDecimal getAmount();
+	}
+
+	/** Sessões de verdade no período: fora as inativas e os pedidos ainda pendentes. */
+	@Query("select count(a) from Appointment a where a.scheduledAt >= :from and a.scheduledAt < :to "
+			+ "and a.status not in :excluded")
+	long countExcluding(@Param("from") Instant from, @Param("to") Instant to,
+			@Param("excluded") Collection<AppointmentStatus> excluded);
+
+	@Query("select a.status as status, count(a) as total from Appointment a where a.status in :statuses "
+			+ "and a.scheduledAt >= :from and a.scheduledAt <= :to group by a.status")
+	List<StatusCount> countByStatus(@Param("statuses") Collection<AppointmentStatus> statuses,
+			@Param("from") Instant from, @Param("to") Instant to);
+
+	@Query("select a.scheduledAt as at, a.status as status from Appointment a where a.status in :statuses "
+			+ "and a.scheduledAt >= :from and a.scheduledAt < :to")
+	List<Slot> findSlots(@Param("statuses") Collection<AppointmentStatus> statuses, @Param("from") Instant from,
+			@Param("to") Instant to);
+
+	/** Próximas sessões de um estado a partir de um instante, em ordem de horário. */
+	@Query(VIEW + "where a.status = :status and a.scheduledAt >= :from order by a.scheduledAt asc, a.id asc")
+	List<Appointment> findFrom(@Param("status") AppointmentStatus status, @Param("from") Instant from,
+			Pageable page);
+
+	@Query(VIEW + "where a.status = :status order by a.createdAt asc, a.id asc")
+	List<Appointment> findOldestByStatus(@Param("status") AppointmentStatus status, Pageable page);
+
+	long countByStatus(AppointmentStatus status);
+
+	long countByStatusAndScheduledAtAfter(AppointmentStatus status, Instant after);
+
+	long countBySourceAndCreatedAtBetween(AppointmentSource source, Instant from, Instant to);
+
+	/**
+	 * Valor e quantidade de um estado, com filtros opcionais de pagamento e período. Os filtros vêm com um indicador
+	 * (em vez de parâmetro nulo) para o Postgres sempre saber o tipo.
+	 */
+	@Query("select count(a) as total, coalesce(sum(coalesce(s.price, 0)), 0) as amount from Appointment a "
+			+ "join a.service s where a.status = :status and (:byPaid = false or a.paid = :paid) "
+			+ "and a.scheduledAt >= :from and a.scheduledAt < :to")
+	Money sumOf(@Param("status") AppointmentStatus status, @Param("byPaid") boolean byPaid,
+			@Param("paid") boolean paid, @Param("from") Instant from, @Param("to") Instant to);
+
 	/** Agendamentos ativos que encostam em [from, to): a agenda é única por empresa. */
 	@Query("select a from Appointment a where a.status not in :inactive and a.scheduledAt < :to and a.endsAt > :from")
 	List<Appointment> findBusy(@Param("from") Instant from, @Param("to") Instant to,
