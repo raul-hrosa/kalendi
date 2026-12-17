@@ -67,6 +67,24 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 			+ "where m.id = :id")
 	Optional<Message> findForDelivery(@Param("id") UUID id);
 
+	/** A mensagem enviada com esse id no provedor (wamid), para atualizar o status que o webhook informa. */
+	@Query("select m from Message m join fetch m.conversation c where m.externalId = :externalId "
+			+ "and m.direction = :direction")
+	Optional<Message> findByExternalId(@Param("externalId") String externalId,
+			@Param("direction") MessageDirection direction);
+
+	/** Compare-and-set: só muda se o status ainda é o lido, para dois webhooks não se sobrescreverem. */
+	@Modifying
+	@Query("update Message m set m.deliveryStatus = :to where m.id = :id and m.deliveryStatus = :from")
+	int transition(@Param("id") UUID id, @Param("from") DeliveryStatus from, @Param("to") DeliveryStatus to);
+
+	/** Igual a {@link #transition}, e grava a categoria de cobrança da primeira entrega. */
+	@Modifying
+	@Query("update Message m set m.deliveryStatus = :to, m.billableCategory = :category "
+			+ "where m.id = :id and m.deliveryStatus = :from")
+	int transitionBilled(@Param("id") UUID id, @Param("from") DeliveryStatus from, @Param("to") DeliveryStatus to,
+			@Param("category") com.rhrosa.automation.usage.BillableCategory category);
+
 	@Modifying
 	@Query("delete from Message m where m.conversation.id in :ids")
 	int deleteByConversations(@Param("ids") Collection<UUID> conversationIds);

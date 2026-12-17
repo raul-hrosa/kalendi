@@ -31,6 +31,14 @@ app:
   docs-enabled: ${DOCS_ENABLED:}
   database-url: ${JAVA_DATABASE_URL:postgresql://rhrosa:rhrosa_dev@localhost:54329/rhrosa_java}
 
+whatsapp:
+  api-version: ${WHATSAPP_API_VERSION:v23.0}
+  graph-url: ${WHATSAPP_GRAPH_URL:https://graph.facebook.com}
+  app-secret: ${WHATSAPP_APP_SECRET:}
+  verify-token: ${WHATSAPP_VERIFY_TOKEN:}
+  access-token: ${WHATSAPP_ACCESS_TOKEN:}
+  secrets-key: ${CHANNEL_SECRETS_KEY:}
+
 logging:
   pattern:
     level: "%5p [%X{request_id:-}]"

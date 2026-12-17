@@ -103,8 +103,9 @@ class WebFiltersIT extends PostgresIT {
 
 	@Test
 	void webhookPrefixesAreExempt() throws Exception {
+		// passa pela checagem de origem; quem recusa, sem assinatura, é o próprio webhook
 		mvc.perform(post("/api/v1/channels/whatsapp/webhook").header("Origin", "https://graph.facebook.com"))
-				.andExpect(status().isOk());
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.error.message").value("Assinatura inválida"));
 		mvc.perform(post("/api/v1/billing/webhook").header("Origin", "https://asaas.example"))
 				.andExpect(status().isOk());
 	}

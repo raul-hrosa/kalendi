@@ -80,7 +80,7 @@ public class TestRoutes {
 		return "ok";
 	}
 
-	@PostMapping({ "/api/v1/_t/ok", "/api/v1/channels/whatsapp/webhook", "/api/v1/billing/webhook" })
+	@PostMapping({ "/api/v1/_t/ok", "/api/v1/billing/webhook" })
 	String okPost() {
 		return "ok";
 	}

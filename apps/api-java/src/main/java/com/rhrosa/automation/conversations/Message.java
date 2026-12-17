@@ -10,6 +10,7 @@ import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
 
 import com.rhrosa.automation.auth.User;
+import com.rhrosa.automation.usage.BillableCategory;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -77,6 +78,12 @@ public class Message {
 	@Column(name = "delivery_status", nullable = false, columnDefinition = "\"DeliveryStatus\"")
 	private DeliveryStatus deliveryStatus;
 
+	/** Categoria de cobrança da Meta, definida na primeira entrega confirmada (spec 4.5, custos). */
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
+	@Column(name = "billable_category", columnDefinition = "\"BillableCategory\"")
+	private BillableCategory billableCategory;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -109,6 +116,7 @@ public class Message {
 	public Map<String, Object> getPayload() { return payload; }
 	public String getExternalId() { return externalId; }
 	public DeliveryStatus getDeliveryStatus() { return deliveryStatus; }
+	public BillableCategory getBillableCategory() { return billableCategory; }
 	public Instant getCreatedAt() { return createdAt; }
 
 	public void setDeliveryStatus(DeliveryStatus deliveryStatus) { this.deliveryStatus = deliveryStatus; }

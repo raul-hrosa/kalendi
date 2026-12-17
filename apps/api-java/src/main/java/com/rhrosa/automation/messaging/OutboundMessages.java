@@ -53,7 +53,8 @@ public class OutboundMessages {
 		this.transactions = transactions;
 	}
 
-	void setRetryDelaysMs(long... delays) {
+	/** Esperas entre tentativas de envio (os testes usam zero). */
+	public void setRetryDelaysMs(long... delays) {
 		this.retryDelaysMs = delays;
 	}
 
