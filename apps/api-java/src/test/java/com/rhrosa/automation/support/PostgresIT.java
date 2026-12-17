@@ -15,7 +15,8 @@ import com.rhrosa.automation.TestcontainersConfiguration;
 @SpringBootTest(properties = { PostgresIT.JWT_SECRET, PostgresIT.SIMULATOR_SECRET, PostgresIT.WHATSAPP_APP_SECRET_PROP,
 		PostgresIT.WHATSAPP_VERIFY_TOKEN_PROP, PostgresIT.WHATSAPP_ACCESS_TOKEN_PROP, PostgresIT.CHANNEL_SECRETS_KEY_PROP,
 		"demo.tenant-slugs=clinica-saude,studio-bella,demo-it",
-		"billing.asaas-api-key=test-asaas-key", "billing.webhook-token=test-asaas-webhook-token" })
+		"billing.asaas-api-key=test-asaas-key", "billing.webhook-token=test-asaas-webhook-token",
+		PostgresIT.MAIL_BCC_PROP })
 @Import({ TestcontainersConfiguration.class, RecordingMailer.Config.class })
 public abstract class PostgresIT {
 
@@ -28,6 +29,8 @@ public abstract class PostgresIT {
 	/** 32 bytes (0x01) em base64. */
 	public static final String CHANNEL_SECRETS_KEY = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 	static final String WHATSAPP_APP_SECRET_PROP = "whatsapp.app-secret=" + WHATSAPP_APP_SECRET;
+	public static final String MAIL_BCC = "copia@visaopsi.test";
+	static final String MAIL_BCC_PROP = "mail.bcc=" + MAIL_BCC;
 	static final String WHATSAPP_VERIFY_TOKEN_PROP = "whatsapp.verify-token=" + WHATSAPP_VERIFY_TOKEN;
 	static final String WHATSAPP_ACCESS_TOKEN_PROP = "whatsapp.access-token=" + WHATSAPP_ACCESS_TOKEN;
 	static final String CHANNEL_SECRETS_KEY_PROP = "whatsapp.secrets-key=" + CHANNEL_SECRETS_KEY;

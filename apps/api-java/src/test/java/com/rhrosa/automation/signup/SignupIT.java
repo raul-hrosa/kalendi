@@ -89,6 +89,11 @@ class SignupIT extends PostgresIT {
 		return mailer.sentTo(email);
 	}
 
+	private List<MailMessage> awaitMails(String email, int count) {
+		await().atMost(java.time.Duration.ofSeconds(5)).until(() -> mailer.sentTo(email).size() >= count);
+		return mailer.sentTo(email);
+	}
+
 	private static String tokenIn(MailMessage message) {
 		Matcher m = TOKEN.matcher(message.text());
 		assertThat(m.find()).as("link no e-mail: " + message.text()).isTrue();
@@ -287,6 +292,48 @@ class SignupIT extends PostgresIT {
 		} finally {
 			pool.shutdownNow();
 		}
+	}
+
+	@Test
+	void theWelcomeMailComesOnlyAfterTheEmailIsConfirmedWithTheHiddenCopyToTheOwner() throws Exception {
+		String email = "w." + unique() + "@exemplo.com";
+		mvc.perform(signup(body("Wanda Lima", email, PASSWORD, null))).andExpect(status().isCreated());
+		MailMessage confirmation = awaitMail(email).get(0);
+		assertThat(confirmation.bcc()).as("o e-mail de confirmação nunca leva a cópia (tem um link de acesso)").isNull();
+
+		mvc.perform(verify(tokenIn(confirmation))).andExpect(status().isOk());
+
+		MailMessage welcome = awaitMails(email, 2).get(1);
+		assertThat(welcome.subject()).startsWith("Bem-vind");
+		assertThat(welcome.bcc()).isEqualTo(PostgresIT.MAIL_BCC);
+		assertThat(welcome.text()).contains("Wanda Lima").contains("/painel").doesNotContain(PASSWORD)
+				.doesNotContain("verificar-email");
+	}
+
+	@Test
+	void confirmingTheSameLinkTwiceSendsOnlyOneWelcome() throws Exception {
+		String email = "d." + unique() + "@exemplo.com";
+		mvc.perform(signup(body("Dora Lima", email, PASSWORD, null))).andExpect(status().isCreated());
+		String token = tokenIn(awaitMail(email).get(0));
+
+		mvc.perform(verify(token)).andExpect(status().isOk());
+		awaitMails(email, 2);
+		mvc.perform(verify(token)).andExpect(status().isGone());
+		Thread.sleep(400);
+
+		assertThat(mailer.sentTo(email)).hasSize(2);
+	}
+
+	@Test
+	void aWelcomeMailFailureDoesNotUndoTheConfirmation() throws Exception {
+		String email = "g." + unique() + "@exemplo.com";
+		mvc.perform(signup(body("Gabi Lima", email, PASSWORD, null))).andExpect(status().isCreated());
+		String token = tokenIn(awaitMail(email).get(0));
+
+		mailer.failSends(true);
+		mvc.perform(verify(token)).andExpect(status().isOk());
+
+		assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM users WHERE email = ?", Boolean.class, email)).isTrue();
 	}
 
 	@Test

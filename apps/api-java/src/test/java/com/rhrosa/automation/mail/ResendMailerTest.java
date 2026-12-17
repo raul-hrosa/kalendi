@@ -67,6 +67,23 @@ class ResendMailerTest {
 	}
 
 	@Test
+	void theHiddenCopyGoesInTheBccFieldWhenTheMessageHasOne() throws Exception {
+		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo", "dono@exemplo.com"));
+
+		JsonNode json = JsonMapper.builder().build().readTree(body.get());
+		assertThat(json.get("bcc").size()).isEqualTo(1);
+		assertThat(json.get("bcc").get(0).asString()).isEqualTo("dono@exemplo.com");
+		assertThat(json.get("to").get(0).asString()).isEqualTo("ana@exemplo.com");
+	}
+
+	@Test
+	void withoutACopyTheJsonHasNoBccField() throws Exception {
+		mailer(Duration.ofSeconds(5)).send(new MailMessage("ana@exemplo.com", "Assunto", "Corpo"));
+
+		assertThat(JsonMapper.builder().build().readTree(body.get()).has("bcc")).isFalse();
+	}
+
+	@Test
 	void aRefusalFromTheProviderIsAnException() {
 		status = 422;
 		assertThatThrownBy(() -> mailer(Duration.ofSeconds(5)).send(new MailMessage("a@b.co", "x", "y")))

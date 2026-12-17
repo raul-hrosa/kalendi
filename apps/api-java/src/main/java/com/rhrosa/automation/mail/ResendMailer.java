@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,8 +36,15 @@ public class ResendMailer implements Mailer {
 
 	@Override
 	public void send(MailMessage message) {
-		String json = JSON.writeValueAsString(Map.of("from", from, "to", List.of(message.to()), "subject",
-				message.subject(), "text", message.text()));
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("from", from);
+		payload.put("to", List.of(message.to()));
+		if (message.bcc() != null) {
+			payload.put("bcc", List.of(message.bcc()));
+		}
+		payload.put("subject", message.subject());
+		payload.put("text", message.text());
+		String json = JSON.writeValueAsString(payload);
 		HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(timeout)
 				.header("Authorization", "Bearer " + apiKey).header("Content-Type", "application/json")
 				.POST(HttpRequest.BodyPublishers.ofString(json)).build();

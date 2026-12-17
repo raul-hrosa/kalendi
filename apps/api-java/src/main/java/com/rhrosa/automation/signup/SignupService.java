@@ -30,6 +30,7 @@ import com.rhrosa.automation.common.ratelimit.RateLimiter;
 import com.rhrosa.automation.common.security.OpaqueToken;
 import com.rhrosa.automation.config.AppProperties;
 import com.rhrosa.automation.mail.MailDispatcher;
+import com.rhrosa.automation.mail.MailProperties;
 import com.rhrosa.automation.mail.MailTemplates;
 import com.rhrosa.automation.tenant.Slugs;
 import com.rhrosa.automation.tenant.Tenant;
@@ -59,11 +60,12 @@ public class SignupService {
 	private final MailDispatcher mail;
 	private final TransactionTemplate tx;
 	private final String webOrigin;
+	private final String welcomeCopyTo;
 
 	SignupService(UserRepository users, MembershipRepository memberships, TenantRepository tenants,
 			EmailVerificationRepository verifications, TenantProvisioner provisioner, AuthService auth,
 			AuditService audit, RateLimiter limiter, PasswordEncoder encoder, MailDispatcher mail,
-			PlatformTransactionManager txManager, AppProperties props) {
+			PlatformTransactionManager txManager, AppProperties props, MailProperties mailProps) {
 		this.users = users;
 		this.memberships = memberships;
 		this.tenants = tenants;
@@ -76,6 +78,7 @@ public class SignupService {
 		this.mail = mail;
 		this.tx = new TransactionTemplate(txManager);
 		this.webOrigin = props.webOrigin().toString().replaceAll("/+$", "");
+		this.welcomeCopyTo = mailProps.bcc();
 	}
 
 	public IssuedSession signup(SignupRequest body, String ip) {
@@ -164,6 +167,9 @@ public class SignupService {
 			}
 			users.markEmailVerified(row.getUserId(), now);
 		});
+		// Só chega aqui quem ganhou o claim: o link vale uma vez, então o boas-vindas sai uma vez. Cópia oculta só neste e-mail.
+		users.findById(row.getUserId()).ifPresent(user -> mail
+				.send(MailTemplates.welcome(user.getEmail(), user.getName(), webOrigin + "/painel").withBcc(welcomeCopyTo)));
 		return Map.of("ok", true);
 	}
 

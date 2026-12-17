@@ -10,6 +10,7 @@ public class ConsoleMailer implements Mailer {
 
 	@Override
 	public void send(MailMessage message) {
-		log.info("E-mail para {}: {}\n{}", message.to(), message.subject(), message.text());
+		log.info("E-mail para {}{}: {}\n{}", message.to(), message.bcc() == null ? "" : " (cópia oculta para " + message.bcc() + ")",
+				message.subject(), message.text());
 	}
 }

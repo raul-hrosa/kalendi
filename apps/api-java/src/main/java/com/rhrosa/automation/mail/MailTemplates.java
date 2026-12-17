@@ -11,6 +11,12 @@ public final class MailTemplates {
 				+ link + "\n\nO link vale por 24 horas. Se não foi você, ignore esta mensagem.");
 	}
 
+	/** Depois de confirmar o e-mail. Sem senha, sem link de acesso: só o endereço do painel. */
+	public static MailMessage welcome(String to, String name, String panelLink) {
+		return new MailMessage(to, "Bem-vindo(a) à Visão Psi", "Olá, " + name + "!\n\nSeu e-mail foi confirmado e a sua conta está ativa.\n"
+				+ "Acesse o painel quando quiser:\n" + panelLink + "\n\nSe precisar de ajuda, é só responder esta mensagem.");
+	}
+
 	public static MailMessage passwordReset(String to, String link) {
 		return new MailMessage(to, "Redefinir a sua senha", "Use este link para escolher uma senha nova:\n" + link
 				+ "\n\nO link vale por 1 hora e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta "
