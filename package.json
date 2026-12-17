@@ -16,8 +16,8 @@
     "test": "pnpm -r --workspace-concurrency=1 run --if-present test",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "api": "cd apps/api-java && ./mvnw spring-boot:run",
-    "api:test": "cd apps/api-java && ./mvnw verify"
+    "api": "node scripts/mvnw.mjs spring-boot:run",
+    "api:test": "node scripts/mvnw.mjs verify"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
