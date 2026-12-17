@@ -37,36 +37,38 @@ function Showcase() {
       {/* Escurece o alto da foto, onde fica o texto, e deixa a poltrona e a planta à vista embaixo. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-b from-brand-950/80 via-brand-950/55 via-55% to-transparent to-85%"
+        className="absolute inset-0 bg-linear-to-b from-brand-950/80 via-brand-950/60 via-60% to-brand-950/10"
       />
-      <div className="relative flex flex-col px-10 pt-10 xl:px-16 xl:pt-14">
-        <VisaOpsiLogo onDark className="h-11 w-fit" />
-        <span aria-hidden="true" className="mt-8 block h-1 w-12 rounded-full bg-brand-400" />
-        <h1 className="mt-6 max-w-lg text-4xl leading-[1.1] font-bold tracking-tight xl:text-5xl">
-          Gestão completa para o seu consultório psicológico
-        </h1>
-        <p className="mt-5 max-w-md text-lg leading-snug text-white/85">
-          Organize sua agenda, atenda seus pacientes e gerencie seu consultório em um só lugar.
-        </p>
-        <ul className="mt-8 flex max-w-md flex-col gap-3">
-          {POINTS.map(({ icon: Icon, title, text }) => (
-            <li
-              key={title}
-              className="flex items-center gap-4 rounded-2xl bg-brand-950/60 p-2.5 pr-4 ring-1 ring-white/10 backdrop-blur-sm"
-            >
-              <span
-                aria-hidden="true"
-                className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/12 text-brand-200 ring-1 ring-white/15"
+      <div className="relative flex h-full flex-col justify-center px-10 py-10 xl:px-16">
+        <div className="mx-auto w-full max-w-lg">
+          <VisaOpsiLogo onDark className="h-11 w-fit" />
+          <span aria-hidden="true" className="mt-8 block h-1 w-12 rounded-full bg-brand-400" />
+          <h1 className="mt-6 max-w-lg text-4xl leading-[1.1] font-bold tracking-tight xl:text-5xl">
+            Gestão completa para o seu consultório psicológico
+          </h1>
+          <p className="mt-5 max-w-md text-lg leading-snug text-white/85">
+            Organize sua agenda, atenda seus pacientes e gerencie seu consultório em um só lugar.
+          </p>
+          <ul className="mt-8 flex max-w-md flex-col gap-3">
+            {POINTS.map(({ icon: Icon, title, text }) => (
+              <li
+                key={title}
+                className="flex items-center gap-4 rounded-2xl bg-brand-950/60 p-2.5 pr-4 ring-1 ring-white/10 backdrop-blur-sm"
               >
-                <Icon className="size-6" />
-              </span>
-              <span>
-                <span className="block font-semibold">{title}</span>
-                <span className="block text-sm text-white/80">{text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/12 text-brand-200 ring-1 ring-white/15"
+                >
+                  <Icon className="size-6" />
+                </span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm text-white/80">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </aside>
   );
