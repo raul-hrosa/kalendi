@@ -4,6 +4,9 @@ import type {
   ApiError,
   AuditPage,
   AuditQuery,
+  Catalog,
+  CatalogAddon,
+  CatalogPlan,
   CreateInviteRequest,
   CreateTenantRequest,
   CreateTenantResponse,
@@ -89,6 +92,8 @@ function query(params: Record<string, string | number | undefined | null>) {
   return text ? `?${text}` : '';
 }
 
+type CatalogBody = Record<string, unknown>;
+
 const tenantPath = (id: string, rest = '') => `/platform/tenants/${encodeURIComponent(id)}${rest}`;
 
 /** Rotas do console de operação (spec 7.9). Cookie httpOnly enviado com credentials. */
@@ -121,6 +126,16 @@ export const platformApi = {
     call<TenantPlanView>(tenantPath(id, '/plan'), json('PATCH', body)),
   grantCourtesy: (id: string, body: GrantCourtesyRequest) =>
     call<TenantSubscriptionView>(tenantPath(id, '/courtesy'), json('POST', body)),
+
+  catalog: () => call<Catalog>('/platform/catalog'),
+  catalogCreatePlan: (body: CatalogBody) =>
+    call<CatalogPlan>('/platform/catalog/plans', json('POST', body)),
+  catalogUpdatePlan: (key: string, body: CatalogBody) =>
+    call<CatalogPlan>(`/platform/catalog/plans/${encodeURIComponent(key)}`, json('PATCH', body)),
+  catalogCreateAddon: (body: CatalogBody) =>
+    call<CatalogAddon>('/platform/catalog/addons', json('POST', body)),
+  catalogUpdateAddon: (key: string, body: CatalogBody) =>
+    call<CatalogAddon>(`/platform/catalog/addons/${encodeURIComponent(key)}`, json('PATCH', body)),
 
   supportSession: (id: string, reason: string) =>
     call<SupportSessionResponse>(tenantPath(id, '/support-session'), json('POST', { reason })),

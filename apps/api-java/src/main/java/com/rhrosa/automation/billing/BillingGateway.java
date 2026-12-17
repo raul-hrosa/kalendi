@@ -5,7 +5,8 @@ import java.util.UUID;
 /** Porta do provedor de cobrança recorrente (hoje o Asaas). */
 public interface BillingGateway {
 
-	record NewSubscription(String name, String email, PlanKey planKey, UUID tenantId) {
+	/** {@code planName} e {@code priceCents} já vêm do catálogo: o provedor não conhece os planos. */
+	record NewSubscription(String name, String email, String planName, int priceCents, UUID tenantId) {
 	}
 
 	/** {@code checkoutUrl} é a página onde a pessoa escolhe Pix, boleto ou cartão. */

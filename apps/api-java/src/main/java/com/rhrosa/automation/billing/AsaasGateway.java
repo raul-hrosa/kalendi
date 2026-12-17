@@ -42,14 +42,13 @@ public class AsaasGateway implements BillingGateway {
 		customerBody.put("notificationDisabled", false);
 		String customerId = id(call("POST", "/customers", customerBody));
 
-		PlanKey plan = input.planKey();
 		Map<String, Object> subscriptionBody = new LinkedHashMap<>();
 		subscriptionBody.put("customer", customerId);
 		subscriptionBody.put("billingType", "UNDEFINED");
-		subscriptionBody.put("value", plan.monthlyPriceCents() / 100.0);
+		subscriptionBody.put("value", input.priceCents() / 100.0);
 		subscriptionBody.put("nextDueDate", LocalDate.now(ZoneOffset.UTC).toString());
 		subscriptionBody.put("cycle", "MONTHLY");
-		subscriptionBody.put("description", "Agenda Psi — plano " + plan.label());
+		subscriptionBody.put("description", "Agenda Psi — plano " + input.planName());
 		subscriptionBody.put("externalReference", input.tenantId().toString());
 		String subscriptionId = id(call("POST", "/subscriptions", subscriptionBody));
 

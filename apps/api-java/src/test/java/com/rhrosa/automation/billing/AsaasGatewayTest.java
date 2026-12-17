@@ -30,14 +30,14 @@ class AsaasGatewayTest {
 		return new AsaasGateway("chave-secreta", AsaasStub.url());
 	}
 
-	private static BillingGateway.NewSubscription input(PlanKey plan, UUID tenant) {
-		return new BillingGateway.NewSubscription("Helena", "h@exemplo.com", plan, tenant);
+	private static BillingGateway.NewSubscription input(String planName, int priceCents, UUID tenant) {
+		return new BillingGateway.NewSubscription("Helena", "h@exemplo.com", planName, priceCents, tenant);
 	}
 
 	@Test
 	void createsTheCustomerAndAMonthlySubscriptionWithThePlanPriceAndReturnsTheCheckoutPage() throws Exception {
 		UUID tenant = UUID.randomUUID();
-		var created = gateway().createSubscription(input(PlanKey.COMPLETE, tenant));
+		var created = gateway().createSubscription(input("Completo", 4990, tenant));
 		assertThat(created.customerId()).startsWith("cus_");
 		assertThat(created.subscriptionId()).startsWith("sub_");
 		assertThat(created.checkoutUrl()).startsWith("https://asaas.test/i/");
@@ -62,14 +62,14 @@ class AsaasGatewayTest {
 
 	@Test
 	void theBasicPlanCosts1990() throws Exception {
-		gateway().createSubscription(input(PlanKey.BASIC, UUID.randomUUID()));
+		gateway().createSubscription(input("Básico", 1990, UUID.randomUUID()));
 		assertThat(JSON.readTree(AsaasStub.calls("POST", "/subscriptions").get(0).body()).get("value").asDouble()).isEqualTo(19.9);
 	}
 
 	@Test
 	void aProviderErrorBecomes503WithoutLeakingTheKey() {
 		AsaasStub.script("POST", "/customers", 400, "{\"errors\":[]}");
-		assertThatThrownBy(() -> gateway().createSubscription(input(PlanKey.BASIC, UUID.randomUUID())))
+		assertThatThrownBy(() -> gateway().createSubscription(input("Básico", 1990, UUID.randomUUID())))
 				.isInstanceOfSatisfying(AppException.class, e -> {
 					assertThat(e.status().value()).isEqualTo(503);
 					assertThat(e.getMessage()).isEqualTo(UNAVAILABLE).doesNotContain("chave-secreta");
@@ -79,14 +79,14 @@ class AsaasGatewayTest {
 	@Test
 	void aSubscriptionWithoutAnInvoiceUrlIs503() {
 		AsaasStub.script("GET", "/subscriptions/", 200, "{\"data\":[]}");
-		assertThatThrownBy(() -> gateway().createSubscription(input(PlanKey.BASIC, UUID.randomUUID())))
+		assertThatThrownBy(() -> gateway().createSubscription(input("Básico", 1990, UUID.randomUUID())))
 				.isInstanceOfSatisfying(AppException.class, e -> assertThat(e.status().value()).isEqualTo(503));
 	}
 
 	@Test
 	void anUnreachableProviderIs503() {
 		var down = new AsaasGateway("chave-secreta", "http://127.0.0.1:1/v3");
-		assertThatThrownBy(() -> down.createSubscription(input(PlanKey.BASIC, UUID.randomUUID())))
+		assertThatThrownBy(() -> down.createSubscription(input("Básico", 1990, UUID.randomUUID())))
 				.isInstanceOfSatisfying(AppException.class, e -> assertThat(e.status().value()).isEqualTo(503));
 	}
 
@@ -99,7 +99,7 @@ class AsaasGatewayTest {
 	@Test
 	void withoutAKeyThePaymentIsUnavailable() {
 		var none = new UnconfiguredBillingGateway();
-		assertThatThrownBy(() -> none.createSubscription(input(PlanKey.BASIC, UUID.randomUUID()))).isInstanceOf(AppException.class)
+		assertThatThrownBy(() -> none.createSubscription(input("Básico", 1990, UUID.randomUUID()))).isInstanceOf(AppException.class)
 				.hasMessage(UNAVAILABLE);
 		assertThatThrownBy(() -> none.cancel("sub_1")).isInstanceOf(AppException.class);
 	}

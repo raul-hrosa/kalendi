@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -13,11 +15,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.rhrosa.automation.catalog.Addon;
+import com.rhrosa.automation.catalog.AddonRepository;
+import com.rhrosa.automation.catalog.Feature;
+import com.rhrosa.automation.catalog.Plan;
+import com.rhrosa.automation.catalog.PlanRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
+import com.rhrosa.automation.common.error.FieldErrors;
 import com.rhrosa.automation.common.time.Iso;
 import com.rhrosa.automation.common.web.IdPath;
 import com.rhrosa.automation.usage.BillingCycle;
+import com.rhrosa.automation.usage.PlanKind;
 import com.rhrosa.automation.usage.TenantPlan;
 import com.rhrosa.automation.usage.TenantPlanRepository;
 
@@ -32,15 +41,19 @@ public class BillingService {
 	}
 
 	private final SubscriptionRepository subscriptions;
-	private final TenantPlanRepository plans;
+	private final TenantPlanRepository tenantPlans;
+	private final PlanRepository catalog;
+	private final AddonRepository addons;
 	private final BillingGateway gateway;
 	private final BillingProperties props;
 	private final TransactionTemplate transactions;
 
-	BillingService(SubscriptionRepository subscriptions, TenantPlanRepository plans, BillingGateway gateway,
-			BillingProperties props, TransactionTemplate transactions) {
+	BillingService(SubscriptionRepository subscriptions, TenantPlanRepository tenantPlans, PlanRepository catalog,
+			AddonRepository addons, BillingGateway gateway, BillingProperties props, TransactionTemplate transactions) {
 		this.subscriptions = subscriptions;
-		this.plans = plans;
+		this.tenantPlans = tenantPlans;
+		this.catalog = catalog;
+		this.addons = addons;
 		this.gateway = gateway;
 		this.props = props;
 		this.transactions = transactions;
@@ -61,14 +74,17 @@ public class BillingService {
 	}
 
 	/** Abre a cobrança no provedor (fora de transação: é uma chamada externa) e só depois grava os ids e o plano. */
-	public String checkout(UUID tenantId, String name, String email, PlanKey plan) {
+	public String checkout(UUID tenantId, String name, String email, String planKey) {
 		Subscription sub = subscriptions.findById(tenantId).orElseThrow(() -> IdPath.notFound("Assinatura"));
 		if (sub.getStatus() == SubscriptionStatus.ACTIVE) {
 			throw new AppException(ErrorCode.CONFLICT,
 					"Sua assinatura já está ativa. Para trocar de plano, fale com o suporte.", HttpStatus.CONFLICT, null);
 		}
-		BillingGateway.Created created = gateway
-				.createSubscription(new BillingGateway.NewSubscription(name, email, plan, tenantId));
+		// O preço e o nome vêm do catálogo agora: o provedor cobra o que o plano custa na hora da contratação.
+		Plan plan = catalog.findById(planKey == null ? "" : planKey).filter(Plan::isActive)
+				.orElseThrow(() -> new FieldErrors().add("planKey", "Escolha um plano disponível").throwNow());
+		BillingGateway.Created created = gateway.createSubscription(
+				new BillingGateway.NewSubscription(name, email, plan.getName(), plan.getMonthlyPriceCents(), tenantId));
 		// O provedor antigo, se havia, deixa de cobrar: o novo passa a valer.
 		String previous = sub.getGatewaySubscriptionId();
 		transactions.executeWithoutResult(status -> store(tenantId, plan, created));
@@ -83,19 +99,45 @@ public class BillingService {
 		return created.checkoutUrl();
 	}
 
-	private void store(UUID tenantId, PlanKey plan, BillingGateway.Created created) {
+	private void store(UUID tenantId, Plan plan, BillingGateway.Created created) {
 		Subscription sub = subscriptions.findById(tenantId).orElseThrow(() -> IdPath.notFound("Assinatura"));
-		sub.attachGateway(plan, created.customerId(), created.subscriptionId());
+		sub.attachGateway(plan.getKey(), created.customerId(), created.subscriptionId());
 		LocalDate today = LocalDate.now(ZoneOffset.UTC);
-		TenantPlan current = plans.findById(tenantId).orElse(null);
+		TenantPlan current = tenantPlans.findById(tenantId).orElse(null);
+		PlanKind kind = legacyKind(plan.getKey());
+		int included = plan.quotaOf(Feature.WHATSAPP_MESSAGES);
 		if (current == null) {
-			plans.save(new TenantPlan(tenantId, plan.planKind(), plan.monthlyPriceCents(), 0, plan.includedMessages(),
+			tenantPlans.save(new TenantPlan(tenantId, kind, plan.getMonthlyPriceCents(), 0, included,
 					TenantPlan.DEFAULT_OVERAGE_PRICE_CENTS, BillingCycle.MONTHLY, today));
 		}
 		else {
-			current.change(plan.planKind(), plan.monthlyPriceCents(), 0, plan.includedMessages(),
-					TenantPlan.DEFAULT_OVERAGE_PRICE_CENTS, current.getBillingCycle(), current.getStartedAt());
+			current.change(kind, plan.getMonthlyPriceCents(), 0, included, TenantPlan.DEFAULT_OVERAGE_PRICE_CENTS,
+					current.getBillingCycle(), current.getStartedAt());
 		}
+	}
+
+	/** O console ainda classifica o plano pelos dois tipos de antes; o resto do catálogo é "personalizado". */
+	private static PlanKind legacyKind(String planKey) {
+		return switch (planKey) {
+			case "BASIC" -> PlanKind.ESSENTIAL;
+			case "COMPLETE" -> PlanKind.PROFESSIONAL;
+			default -> PlanKind.CUSTOM;
+		};
+	}
+
+	/** Planos ativos que a psicóloga pode contratar, cada um com os complementos ativos que ele aceita. */
+	@Transactional(readOnly = true)
+	public List<AvailablePlan> availablePlans() {
+		return catalog.findAllByActiveTrueOrderBySortOrderAscKeyAsc().stream().map(plan -> {
+			List<AvailablePlan.AvailableAddon> offered = addons.findAllById(plan.getAddonKeys()).stream()
+					.filter(Addon::isActive)
+					.sorted(Comparator.comparingInt(Addon::getSortOrder).thenComparing(Addon::getKey))
+					.map(a -> new AvailablePlan.AvailableAddon(a.getKey(), a.getName(), a.getDescription(),
+							a.getMonthlyPriceCents()))
+					.toList();
+			return new AvailablePlan(plan.getKey(), plan.getName(), plan.getDescription(), plan.getMonthlyPriceCents(),
+					offered);
+		}).toList();
 	}
 
 	/** O token do webhook confere em tempo constante; sem token configurado, nada entra. */

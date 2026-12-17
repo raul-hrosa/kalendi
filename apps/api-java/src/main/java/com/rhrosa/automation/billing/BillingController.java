@@ -1,5 +1,6 @@
 package com.rhrosa.automation.billing;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -39,13 +40,18 @@ class BillingController {
 		return billing.get(auth.tenantId());
 	}
 
+	@Operation(summary = "Planos que podem ser contratados hoje, com os complementos que cada um aceita")
+	@GetMapping("/plans")
+	List<AvailablePlan> plans() {
+		return billing.availablePlans();
+	}
+
 	@Operation(summary = "Abre a cobrança do plano escolhido",
 			description = "Devolve a página de pagamento do provedor. Assinatura ativa: 409.")
 	@PostMapping("/checkout")
 	@ResponseStatus(HttpStatus.CREATED)
 	Map<String, String> checkout(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth) {
-		PlanKey plan = plan(body);
-		return Map.of("checkoutUrl", billing.checkout(auth.tenantId(), auth.name(), auth.email(), plan));
+		return Map.of("checkoutUrl", billing.checkout(auth.tenantId(), auth.name(), auth.email(), planKey(body)));
 	}
 
 	@Operation(summary = "Eventos de cobrança do Asaas",
@@ -63,16 +69,13 @@ class BillingController {
 		return Map.of("ok", true);
 	}
 
-	private static PlanKey plan(JsonNode body) {
+	/** A chave só é conferida contra o catálogo no serviço; aqui basta ser um texto. */
+	private static String planKey(JsonNode body) {
 		JsonNode node = body.path("planKey");
-		if (node.isString()) {
-			for (PlanKey key : PlanKey.values()) {
-				if (key.name().equals(node.asString())) {
-					return key;
-				}
-			}
+		if (node.isString() && !node.asString().isBlank()) {
+			return node.asString();
 		}
-		throw new FieldErrors().add("planKey", "Escolha o plano Básico ou o Completo").throwNow();
+		throw new FieldErrors().add("planKey", "Escolha um plano disponível").throwNow();
 	}
 
 	/** A assinatura vem em {@code payment.subscription} (cobranças) ou em {@code subscription.id} (cancelamento). */

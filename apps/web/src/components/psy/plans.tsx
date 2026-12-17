@@ -1,6 +1,6 @@
 'use client';
 
-import { PSYCHOLOGIST_PLANS, type Billing, type PlanKey } from '@rhrosa/contracts';
+import type { Billing } from '@rhrosa/contracts';
 import { useState } from 'react';
 import { PageContainer, PageHeader } from '@/components/panel/panel-shell';
 import { Badge } from '@/components/ui/badge';
@@ -16,25 +16,6 @@ import { panelApi } from '@/lib/panel-api';
 import { formatCents } from './money';
 import { usePanel } from '@/components/panel/panel-context';
 
-const FEATURES: Record<PlanKey, { included: string[]; soon?: string[] }> = {
-  BASIC: {
-    included: [
-      'Cadastro de pacientes',
-      'Agenda semanal com atendimentos recorrentes e remarcação',
-      'Controle de pagamento por sessão',
-      'Link público para o paciente pedir horário',
-    ],
-  },
-  COMPLETE: {
-    included: [
-      'Tudo do plano Básico',
-      'Lembretes e avisos por WhatsApp',
-      `${PSYCHOLOGIST_PLANS.COMPLETE.includedMessages} mensagens por mês incluídas`,
-    ],
-    soon: ['Disponível em breve: o WhatsApp entra na próxima entrega.'],
-  },
-};
-
 const STATUS_LABEL: Record<Billing['status'], string> = {
   TRIAL: 'Em teste grátis',
   ACTIVE: 'Ativa',
@@ -47,9 +28,10 @@ export function PlansView() {
   const { timezone } = usePanel();
   const toast = useToast();
   const billing = useResource(() => panelApi.billing.get(), []);
-  const [busy, setBusy] = useState<PlanKey | null>(null);
+  const catalog = useResource(() => panelApi.billing.plans(), []);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  async function choose(planKey: PlanKey) {
+  async function choose(planKey: string) {
     setBusy(planKey);
     try {
       const { checkoutUrl } = await panelApi.billing.checkout(planKey);
@@ -94,16 +76,17 @@ export function PlansView() {
             {b.readOnly && ' Você ainda vê seus dados, mas só poderá alterar depois de assinar.'}
           </Alert>
 
+          {catalog.status === 'error' && !catalog.data && (
+            <ErrorState message={catalog.error} onRetry={catalog.retry} />
+          )}
           <div className="grid gap-6 md:grid-cols-2">
-            {(['BASIC', 'COMPLETE'] as const).map((key) => {
-              const plan = PSYCHOLOGIST_PLANS[key];
-              const current = b.planKey === key && b.status === 'ACTIVE';
-              const unavailable = key === 'COMPLETE';
+            {(catalog.data ?? []).map((plan) => {
+              const current = b.planKey === plan.key && b.status === 'ACTIVE';
               return (
-                <Card key={key} className={current ? 'ring-2 ring-brand-600' : undefined}>
+                <Card key={plan.key} className={current ? 'ring-2 ring-brand-600' : undefined}>
                   <CardBody className="flex h-full flex-col gap-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-lg font-semibold text-stone-900">{plan.label}</h2>
+                      <h2 className="text-lg font-semibold text-stone-900">{plan.name}</h2>
                       {current && <Badge tone="brand">Seu plano</Badge>}
                     </div>
                     <p>
@@ -112,26 +95,19 @@ export function PlansView() {
                       </span>
                       <span className="text-sm text-stone-500"> /mês</span>
                     </p>
-                    <ul className="flex flex-1 flex-col gap-2 text-sm text-stone-700">
-                      {FEATURES[key].included.map((f) => (
-                        <li key={f} className="flex gap-2">
-                          <IconCheck className="mt-0.5 size-4 shrink-0 text-brand-600" />
-                          {f}
-                        </li>
-                      ))}
-                      {FEATURES[key].soon?.map((f) => (
-                        <li key={f} className="text-xs text-stone-500">
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
+                    {plan.description && (
+                      <p className="flex flex-1 gap-2 text-sm text-stone-700">
+                        <IconCheck className="mt-0.5 size-4 shrink-0 text-brand-600" />
+                        {plan.description}
+                      </p>
+                    )}
                     <Button
                       variant={current ? 'secondary' : 'primary'}
-                      disabled={current || unavailable}
-                      loading={busy === key}
-                      onClick={() => void choose(key)}
+                      disabled={current}
+                      loading={busy === plan.key}
+                      onClick={() => void choose(plan.key)}
                     >
-                      {current ? 'Plano atual' : unavailable ? 'Em breve' : 'Assinar'}
+                      {current ? 'Plano atual' : 'Assinar'}
                     </Button>
                   </CardBody>
                 </Card>

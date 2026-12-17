@@ -30,10 +30,9 @@ public class Subscription {
 	@Column(nullable = false, columnDefinition = "\"SubscriptionStatus\"")
 	private SubscriptionStatus status;
 
-	@Enumerated(EnumType.STRING)
-	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
-	@Column(name = "plan_key", nullable = false, columnDefinition = "\"SubscriptionPlanKey\"")
-	private PlanKey planKey;
+	/** Chave do plano no catálogo (tabela plans). */
+	@Column(name = "plan_key", nullable = false)
+	private String planKey;
 
 	@Column(name = "trial_ends_at", nullable = false)
 	private Instant trialEndsAt;
@@ -53,6 +52,9 @@ public class Subscription {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
+	/** Plano em que a empresa nasce (o do teste grátis). */
+	public static final String DEFAULT_PLAN_KEY = "BASIC";
+
 	protected Subscription() {
 	}
 
@@ -60,14 +62,14 @@ public class Subscription {
 	public Subscription(UUID tenantId) {
 		this.tenantId = tenantId;
 		this.status = SubscriptionStatus.TRIAL;
-		this.planKey = PlanKey.BASIC;
+		this.planKey = DEFAULT_PLAN_KEY;
 		this.trialEndsAt = Instant.now();
 		this.updatedAt = this.trialEndsAt;
 	}
 
 	public UUID getTenantId() { return tenantId; }
 	public SubscriptionStatus getStatus() { return status; }
-	public PlanKey getPlanKey() { return planKey; }
+	public String getPlanKey() { return planKey; }
 	public Instant getTrialEndsAt() { return trialEndsAt; }
 	public String getGatewaySubscriptionId() { return gatewaySubscriptionId; }
 	public Instant getCurrentPeriodEnd() { return currentPeriodEnd; }
@@ -91,7 +93,7 @@ public class Subscription {
 	}
 
 	/** O checkout abriu uma cobrança nova: guarda os ids do provedor e o plano escolhido (o estado não muda). */
-	public void attachGateway(PlanKey plan, String customerId, String subscriptionId) {
+	public void attachGateway(String plan, String customerId, String subscriptionId) {
 		this.planKey = plan;
 		this.gatewayCustomerId = customerId;
 		this.gatewaySubscriptionId = subscriptionId;

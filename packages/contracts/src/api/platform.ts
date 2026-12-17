@@ -363,6 +363,80 @@ export const auditPageSchema = z.object({
 });
 export type AuditPage = z.infer<typeof auditPageSchema>;
 
+// ───────────── catálogo de planos e complementos ─────────────
+
+export const catalogFeatureKindSchema = z.enum(['QUOTA', 'FLAG']);
+
+/** Recurso conhecido pelo sistema: QUOTA tem quantidade, FLAG só liga ou desliga. */
+export const catalogFeatureSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  kind: catalogFeatureKindSchema,
+});
+export type CatalogFeature = z.infer<typeof catalogFeatureSchema>;
+
+export const featureGrantSchema = z.object({
+  key: z.string(),
+  quota: z.number().int().nullable(),
+});
+export type FeatureGrantView = z.infer<typeof featureGrantSchema>;
+
+const catalogItemBase = {
+  key: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  monthlyPriceCents: z.number().int().min(0),
+  active: z.boolean(),
+  sortOrder: z.number().int(),
+  features: z.array(featureGrantSchema),
+};
+
+export const catalogPlanSchema = z.object({ ...catalogItemBase, addonKeys: z.array(z.string()) });
+export type CatalogPlan = z.infer<typeof catalogPlanSchema>;
+
+export const catalogAddonSchema = z.object(catalogItemBase);
+export type CatalogAddon = z.infer<typeof catalogAddonSchema>;
+
+export const catalogSchema = z.object({
+  plans: z.array(catalogPlanSchema),
+  addons: z.array(catalogAddonSchema),
+  features: z.array(catalogFeatureSchema),
+});
+export type Catalog = z.infer<typeof catalogSchema>;
+
+/** Chave de plano ou complemento: maiúsculas, números e _, de 2 a 30 caracteres. */
+export const CATALOG_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,29}$/;
+/** Os recursos que têm quantidade; os demais só ligam ou desligam. */
+export const QUOTA_FEATURES = ['WHATSAPP_MESSAGES'] as const;
+
+const featureInputSchema = z
+  .object({ key: z.string(), quota: z.number().int().min(1).max(1_000_000).optional() })
+  .strict()
+  .superRefine((f, ctx) => {
+    const hasQuota = (QUOTA_FEATURES as readonly string[]).includes(f.key);
+    if (hasQuota && f.quota === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['quota'], message: 'Informe a quantidade' });
+    }
+    if (!hasQuota && f.quota !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['quota'], message: 'Este recurso só liga ou desliga' });
+    }
+  });
+
+/** Corpo de criar (com `key`) ou editar plano/complemento; `addonKeys` só vale em plano. */
+export const catalogItemRequestSchema = z
+  .object({
+    key: z.string().regex(CATALOG_KEY_PATTERN, 'Use letras maiúsculas, números e _'),
+    name: z.string().trim().min(1, 'Informe o nome').max(60),
+    description: z.string().trim().max(200).nullable().optional(),
+    monthlyPriceCents: z.number().int().min(0).max(1_000_000),
+    active: z.boolean().optional(),
+    sortOrder: z.number().int().min(0).max(10_000).optional(),
+    addonKeys: z.array(z.string()).optional(),
+    features: z.array(featureInputSchema).optional(),
+  })
+  .strict();
+export type CatalogItemRequest = z.infer<typeof catalogItemRequestSchema>;
+
 /** Rótulos das ações da auditoria, para exibição. */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Entrou no sistema',
@@ -376,6 +450,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tenant.reactivated': 'Reativou empresa',
   'tenant.archived': 'Arquivou empresa',
   'tenant.plan_updated': 'Alterou plano',
+  'subscription.courtesy_granted': 'Concedeu cortesia',
+  'catalog.plan_created': 'Criou plano',
+  'catalog.plan_updated': 'Alterou plano do catálogo',
+  'catalog.addon_created': 'Criou complemento',
+  'catalog.addon_updated': 'Alterou complemento',
   'user.invited': 'Gerou convite',
   'invite.revoked': 'Revogou convite',
   'invite.accepted': 'Aceitou convite',

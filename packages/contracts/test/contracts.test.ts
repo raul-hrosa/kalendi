@@ -4,6 +4,8 @@ import {
   businessHoursSchema,
   createContactRequestSchema,
   formatBrPhoneInput,
+  catalogItemRequestSchema,
+  checkoutRequestSchema,
   grantCourtesyRequestSchema,
   normalizeBrPhone,
   personNameSchema,
@@ -221,5 +223,44 @@ describe('grantCourtesyRequestSchema', () => {
     expect(grantCourtesyRequestSchema.safeParse({ months: 1 }).success).toBe(false);
     expect(grantCourtesyRequestSchema.safeParse({ ...ok, reason: 'ok' }).success).toBe(false);
     expect(grantCourtesyRequestSchema.safeParse({ ...ok, extra: true }).success).toBe(false);
+  });
+});
+
+describe('catalogItemRequestSchema', () => {
+  const base = { key: 'PRO', name: 'Profissional', monthlyPriceCents: 3990 };
+
+  it('aceita plano com complemento e recursos', () => {
+    const r = catalogItemRequestSchema.safeParse({
+      ...base,
+      addonKeys: ['VIDEO'],
+      features: [{ key: 'WHATSAPP_MESSAGES', quota: 150 }, { key: 'VIDEO_ROOM' }],
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it('recusa chave fora do formato, preço negativo e nome vazio', () => {
+    expect(catalogItemRequestSchema.safeParse({ ...base, key: 'pro' }).success).toBe(false);
+    expect(catalogItemRequestSchema.safeParse({ ...base, monthlyPriceCents: -1 }).success).toBe(
+      false,
+    );
+    expect(catalogItemRequestSchema.safeParse({ ...base, name: ' ' }).success).toBe(false);
+  });
+
+  it('exige cota nos recursos com quantidade e recusa nos que só ligam', () => {
+    expect(
+      catalogItemRequestSchema.safeParse({ ...base, features: [{ key: 'WHATSAPP_MESSAGES' }] })
+        .success,
+    ).toBe(false);
+    expect(
+      catalogItemRequestSchema.safeParse({ ...base, features: [{ key: 'VIDEO_ROOM', quota: 2 }] })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('checkoutRequestSchema', () => {
+  it('aceita a chave de qualquer plano do catálogo, não só dois', () => {
+    expect(checkoutRequestSchema.safeParse({ planKey: 'PRO' }).success).toBe(true);
+    expect(checkoutRequestSchema.safeParse({ planKey: '' }).success).toBe(false);
   });
 });

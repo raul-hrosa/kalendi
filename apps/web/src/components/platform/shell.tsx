@@ -14,6 +14,7 @@ export const usePlatformSession = () => useContext(SessionContext);
 const NAV = [
   { href: '/platform', label: 'Visão geral', exact: true },
   { href: '/platform/empresas', label: 'Empresas' },
+  { href: '/platform/planos', label: 'Planos' },
   { href: '/platform/auditoria', label: 'Auditoria' },
 ];
 

@@ -1,4 +1,5 @@
 import type {
+  AvailablePlan,
   AppointmentList,
   AppointmentStatus,
   AppointmentView,
@@ -54,6 +55,7 @@ export const panelApi = {
 
   billing: {
     get: () => request<Billing>('/billing'),
+    plans: () => request<AvailablePlan[]>('/billing/plans'),
     checkout: (planKey: PlanKey) =>
       request<CheckoutResponse>('/billing/checkout', { method: 'POST', body: { planKey } }),
   },
