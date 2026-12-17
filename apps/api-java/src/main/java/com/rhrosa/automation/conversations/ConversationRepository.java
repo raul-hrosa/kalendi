@@ -35,6 +35,12 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 	@Query("select c from Conversation c where c.id = :id")
 	Optional<Conversation> lockById(@Param("id") UUID id);
 
+	/** A conversa mais recente do contato no canal, aberta ou não. */
+	@Query("select c from Conversation c where c.contact.id = :contactId and c.channelAccount.id = :channelId "
+			+ "order by c.createdAt desc")
+	List<Conversation> findLatestOf(@Param("contactId") UUID contactId, @Param("channelId") UUID channelId,
+			Pageable page);
+
 	@Query("select c from Conversation c where c.contact.id = :contactId and c.channelAccount.id = :channelId "
 			+ "and c.status = :open")
 	Optional<Conversation> findOpen(@Param("contactId") UUID contactId, @Param("channelId") UUID channelId,

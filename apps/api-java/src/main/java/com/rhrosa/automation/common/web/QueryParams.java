@@ -22,6 +22,11 @@ public final class QueryParams {
 		}
 	}
 
+	/** Parâmetro opcional: ausente é válido (devolve {@code null}), presente e malformado é erro. */
+	public static UUID optionalUuid(String path, String value, FieldErrors errors) {
+		return value == null ? null : uuid(path, value, errors);
+	}
+
 	public static LocalDate localDate(String path, String value, FieldErrors errors) {
 		try {
 			return LocalDate.parse(value);

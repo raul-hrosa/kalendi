@@ -1,5 +1,6 @@
 package com.rhrosa.automation.conversations;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,30 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 	/** A seq de uma mensagem da conversa (o cursor do polling), se ela existir ali. */
 	@Query("select m.seq from Message m where m.id = :id and m.conversation.id = :conversationId")
 	Optional<Long> findSeq(@Param("id") UUID id, @Param("conversationId") UUID conversationId);
+
+	/** O cursor do simulador: a mensagem só vale se for de uma conversa do próprio contato naquele canal. */
+	@Query("select m from Message m where m.id = :id and m.conversation.contact.id = :contactId "
+			+ "and m.conversation.channelAccount.id = :channelId")
+	Optional<Message> findCursor(@Param("id") UUID id, @Param("contactId") UUID contactId,
+			@Param("channelId") UUID channelId);
+
+	/**
+	 * O que o visitante do simulador ainda não viu, em qualquer conversa dele no canal (a anotação do sistema fica
+	 * só no painel). Com {@code lookback}, também reenvia o que chegou a partir de {@code since}: o cliente
+	 * deduplica pelo id, e uma mensagem gravada fora de ordem não se perde.
+	 */
+	@Query("select m from Message m where m.conversation.contact.id = :contactId "
+			+ "and m.conversation.channelAccount.id = :channelId and m.senderType <> :system and m.id <> :after "
+			+ "and (m.seq > :seq or (:lookback = true and m.createdAt >= :since)) order by m.seq asc")
+	List<Message> findVisibleAfter(@Param("contactId") UUID contactId, @Param("channelId") UUID channelId,
+			@Param("system") SenderType system, @Param("after") UUID after, @Param("seq") long seq,
+			@Param("lookback") boolean lookback, @Param("since") Instant since, Pageable page);
+
+	/** As últimas mensagens da conversa que o visitante vê, da mais nova para a mais antiga. */
+	@Query("select m from Message m where m.conversation.id = :conversationId and m.senderType <> :system "
+			+ "order by m.seq desc")
+	List<Message> findVisibleLatest(@Param("conversationId") UUID conversationId,
+			@Param("system") SenderType system, Pageable page);
 
 	boolean existsByConversationIdAndExternalId(UUID conversationId, String externalId);
 

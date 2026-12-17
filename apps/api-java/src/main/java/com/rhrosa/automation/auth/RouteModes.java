@@ -18,6 +18,8 @@ public final class RouteModes {
 			new Rule(HttpMethod.POST, API + "/auth/login", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/logout", AuthMode.PUBLIC),
 			new Rule(null, API + "/public/**", AuthMode.PUBLIC),
+			// o simulador tem token e segredo próprios (SimulatorService.authenticate), não o JWT do painel
+			new Rule(null, API + "/simulator/**", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/signup", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/verify-email", AuthMode.PUBLIC),
 			new Rule(HttpMethod.POST, API + "/auth/forgot-password", AuthMode.PUBLIC),

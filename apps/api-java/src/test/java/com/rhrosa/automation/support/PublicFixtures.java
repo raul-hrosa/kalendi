@@ -35,6 +35,8 @@ public class PublicFixtures {
 	@Autowired
 	JdbcTemplate jdbc;
 	@Autowired
+	com.rhrosa.automation.auth.TokenService tokens;
+	@Autowired
 	TransactionTemplate tx;
 
 	public record Psychologist(UUID tenantId, String slug, String name, UUID serviceId, String adminEmail) {
@@ -56,6 +58,13 @@ public class PublicFixtures {
 		memberships.save(new Membership(admin, tenants.findById(tenantId).orElseThrow(), MembershipRole.ADMIN));
 		UUID serviceId = jdbc.queryForObject("SELECT id FROM services WHERE tenant_id = ? LIMIT 1", UUID.class, tenantId);
 		return new Psychologist(tenantId, slug, "Psi " + id, serviceId, admin.getEmail());
+	}
+
+	/** JWT do painel (usuário ADMIN) da empresa, para provar que ele não abre rotas de outro tipo de sessão. */
+	public String panelToken(UUID tenantId) {
+		User user = auth.user();
+		memberships.save(new Membership(user, tenants.findById(tenantId).orElseThrow(), MembershipRole.ADMIN));
+		return tokens.sign(user.getId(), tenantId).token();
 	}
 
 	public static String phone() {
