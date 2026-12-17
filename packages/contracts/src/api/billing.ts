@@ -32,6 +32,8 @@ export const billingSchema = z.object({
   /** Dias que faltam do teste grátis (0 depois dele ou fora do teste). */
   daysLeft: z.number().int().min(0),
   currentPeriodEnd: isoDateTimeSchema.nullable(),
+  /** Fim da cortesia concedida pelo console; vale mesmo com o teste acabado. */
+  courtesyUntil: isoDateTimeSchema.nullable(),
   /** Gravações bloqueadas até o pagamento. */
   readOnly: z.boolean(),
 });

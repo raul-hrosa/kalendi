@@ -6,6 +6,12 @@ import { Badge } from './ui';
 
 export const STATUS_LABEL = { ACTIVE: 'Ativa', SUSPENDED: 'Suspensa', ARCHIVED: 'Arquivada' };
 export const BUSINESS_LABEL = { PSYCHOLOGIST: 'Psicólogo' };
+export const SUBSCRIPTION_LABEL = {
+  TRIAL: 'Em teste',
+  ACTIVE: 'Ativa',
+  PAST_DUE: 'Em atraso',
+  CANCELLED: 'Cancelada',
+};
 export const PLAN_LABEL = {
   ESSENTIAL: 'Essencial',
   PROFESSIONAL: 'Profissional',

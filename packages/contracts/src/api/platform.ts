@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { businessTypeSchema, membershipRoleSchema, tenantStatusSchema } from './auth.js';
+import { subscriptionStatusSchema } from './billing.js';
 import { isoDateTimeSchema } from './common.js';
 import { invitePurposeSchema } from './invites.js';
 
@@ -149,6 +150,16 @@ export const tenantPlanSchema = z.object({
 });
 export type TenantPlanView = z.infer<typeof tenantPlanSchema>;
 
+/** Situação da assinatura no console. `readOnly`: o painel da empresa está só para leitura. */
+export const tenantSubscriptionSchema = z.object({
+  status: subscriptionStatusSchema,
+  trialEndsAt: isoDateTimeSchema,
+  courtesyUntil: isoDateTimeSchema.nullable(),
+  currentPeriodEnd: isoDateTimeSchema.nullable(),
+  readOnly: z.boolean(),
+});
+export type TenantSubscriptionView = z.infer<typeof tenantSubscriptionSchema>;
+
 /** GET /platform/tenants/:id. */
 export const tenantDetailSchema = z.object({
   id: z.uuid(),
@@ -160,6 +171,8 @@ export const tenantDetailSchema = z.object({
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   plan: tenantPlanSchema.nullable(),
+  /** Nulo na empresa criada pelo console que nunca teve assinatura (acesso sem prazo). */
+  subscription: tenantSubscriptionSchema.nullable(),
   /** Caminho público de agendamento, ex.: /agenda/maria-souza. */
   publicBookingPath: z.string(),
   counts: z.object({
@@ -241,6 +254,15 @@ export const updatePlanRequestSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo');
 export type UpdatePlanRequest = z.infer<typeof updatePlanRequestSchema>;
+
+/** POST /platform/tenants/:id/courtesy: de 1 a 12 meses de acesso grátis, com motivo (auditoria). */
+export const grantCourtesyRequestSchema = z
+  .object({
+    months: z.number().int().min(1).max(12),
+    reason: z.string().trim().min(5, 'Informe o motivo').max(300),
+  })
+  .strict();
+export type GrantCourtesyRequest = z.infer<typeof grantCourtesyRequestSchema>;
 
 /** Valores iniciais sugeridos dos planos. */
 export const PLAN_PRESETS = {

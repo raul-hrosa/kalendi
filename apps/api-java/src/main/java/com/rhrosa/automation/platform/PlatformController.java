@@ -54,6 +54,7 @@ class PlatformController {
 	private final PlatformOverviewService overviewService;
 	private final PlatformCreateService createService;
 	private final PlatformPlanService planService;
+	private final PlatformCourtesyService courtesyService;
 	private final PlatformTenantsService tenantsService;
 	private final PlatformMembersService members;
 	private final PlatformAuditService audit;
@@ -61,11 +62,12 @@ class PlatformController {
 	private final SessionCookie cookie;
 
 	PlatformController(PlatformOverviewService overviewService, PlatformCreateService createService,
-			PlatformPlanService planService, PlatformTenantsService tenantsService,
+			PlatformPlanService planService, PlatformCourtesyService courtesyService, PlatformTenantsService tenantsService,
 			PlatformMembersService members, PlatformAuditService audit, AuthService auth, SessionCookie cookie) {
 		this.overviewService = overviewService;
 		this.createService = createService;
 		this.planService = planService;
+		this.courtesyService = courtesyService;
 		this.tenantsService = tenantsService;
 		this.members = members;
 		this.audit = audit;
@@ -100,6 +102,16 @@ class PlatformController {
 			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
 		UUID tenantId = IdPath.parse(id);
 		return planService.update(tenantId, PlatformInputs.planChange(body), actor(me, request));
+	}
+
+	@Operation(summary = "Concede meses de acesso grátis (cortesia)",
+			description = "De 1 a 12 meses, contados do fim do teste ou da cortesia anterior, com motivo. Não passa pelo "
+					+ "provedor de cobrança. Assinatura paga e ativa: 409. Fica na auditoria.")
+	@PostMapping("/tenants/{id}/courtesy")
+	Map<String, Object> grantCourtesy(@PathVariable String id, @RequestBody JsonNode body,
+			@AuthenticationPrincipal AuthInfo me, HttpServletRequest request) {
+		UUID tenantId = IdPath.parse(id);
+		return courtesyService.grant(tenantId, PlatformInputs.courtesy(body), actor(me, request));
 	}
 
 	@Operation(summary = "Empresas, com métricas de uso",

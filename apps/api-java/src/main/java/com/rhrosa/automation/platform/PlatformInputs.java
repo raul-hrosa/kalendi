@@ -38,8 +38,22 @@ final class PlatformInputs {
 
 	// ───────────── plano ─────────────
 
+	record Courtesy(int months, String reason) {
+	}
+
 	record PlanChange(PlanKind plan, Integer monthlyPriceCents, Integer setupFeeCents, BillingCycle billingCycle,
 			java.time.LocalDate startedAt) {
+	}
+
+	/** Cortesia: de 1 a 12 meses e um motivo (fica na auditoria). */
+	static Courtesy courtesy(JsonNode body) {
+		FieldErrors errors = new FieldErrors();
+		rejectUnknown(body, Set.of("months", "reason"), errors);
+		JsonFields f = new JsonFields(body, errors);
+		Integer months = f.integer("months", 1, 12, "Use de 1 a 12 meses");
+		String reason = f.text("reason", 5, 300, "Informe o motivo (mínimo de 5 caracteres)");
+		errors.throwIfAny();
+		return new Courtesy(months, reason);
 	}
 
 	static PlanChange planChange(JsonNode body) {

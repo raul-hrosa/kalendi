@@ -56,7 +56,11 @@ export function PlansView() {
       if (!checkoutUrl.startsWith('https://')) throw new Error('invalid');
       window.location.assign(checkoutUrl);
     } catch (e) {
-      toast.error(e instanceof Error && e.message === 'invalid' ? 'Link de pagamento inválido.' : errorMessage(e));
+      toast.error(
+        e instanceof Error && e.message === 'invalid'
+          ? 'Link de pagamento inválido.'
+          : errorMessage(e),
+      );
       setBusy(null);
     }
   }
@@ -68,7 +72,9 @@ export function PlansView() {
       <PageHeader title="Assinatura" description="Escolha o plano e acompanhe o teste grátis." />
 
       {billing.status === 'loading' && <LoadingState />}
-      {billing.status === 'error' && !b && <ErrorState message={billing.error} onRetry={billing.retry} />}
+      {billing.status === 'error' && !b && (
+        <ErrorState message={billing.error} onRetry={billing.retry} />
+      )}
 
       {b && (
         <>
@@ -81,6 +87,10 @@ export function PlansView() {
             {b.status === 'ACTIVE' &&
               b.currentPeriodEnd &&
               `Próxima renovação em ${formatDate(b.currentPeriodEnd, timezone)}.`}
+            {b.status !== 'ACTIVE' &&
+              b.courtesyUntil &&
+              new Date(b.courtesyUntil).getTime() > Date.now() &&
+              ` Acesso de cortesia até ${formatDate(b.courtesyUntil, timezone)}.`}
             {b.readOnly && ' Você ainda vê seus dados, mas só poderá alterar depois de assinar.'}
           </Alert>
 

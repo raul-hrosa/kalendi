@@ -56,7 +56,8 @@ public class BillingService {
 			daysLeft = (int) Math.max(0, Math.ceil(millis / (double) DAY_MILLIS));
 		}
 		return new BillingView(sub.getStatus(), sub.getPlanKey(), Iso.format(sub.getTrialEndsAt()), daysLeft,
-				sub.getCurrentPeriodEnd() == null ? null : Iso.format(sub.getCurrentPeriodEnd()), sub.readOnly(now));
+				sub.getCurrentPeriodEnd() == null ? null : Iso.format(sub.getCurrentPeriodEnd()),
+				sub.getCourtesyUntil() == null ? null : Iso.format(sub.getCourtesyUntil()), sub.readOnly(now));
 	}
 
 	/** Abre a cobrança no provedor (fora de transação: é uma chamada externa) e só depois grava os ids e o plano. */

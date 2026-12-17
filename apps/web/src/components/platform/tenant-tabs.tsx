@@ -1,15 +1,16 @@
 'use client';
 
-import type {
-  InviteLink,
-  MemberView,
-  TenantDetail,
-  TenantPlanView,
-  UpdatePlanRequest,
+import {
+  grantCourtesyRequestSchema,
+  type InviteLink,
+  type MemberView,
+  type TenantDetail,
+  type TenantPlanView,
+  type UpdatePlanRequest,
 } from '@rhrosa/contracts';
 import { useState, type FormEvent } from 'react';
 import { platformApi, PlatformApiError } from './api';
-import { errorMessage, PLAN_LABEL, useLoader } from './labels';
+import { errorMessage, PLAN_LABEL, SUBSCRIPTION_LABEL, useLoader } from './labels';
 import {
   Badge,
   Button,
@@ -18,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  fmtDate,
   fmtDateTime,
   fmtMoney,
   fmtRelative,
@@ -247,9 +249,54 @@ export function MembersTab({ tenantId }: { tenantId: string }) {
 
 export function PlanTab({ tenant, onChanged }: { tenant: TenantDetail; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
+  const [granting, setGranting] = useState(false);
   const plan = tenant.plan;
+  const sub = tenant.subscription;
   return (
     <div className="flex flex-col gap-4">
+      <Card
+        title="Assinatura"
+        description="Situação do acesso ao painel. A cortesia libera o acesso sem cobrar e não passa pelo Asaas."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setGranting(true)}
+            disabled={sub?.status === 'ACTIVE'}
+          >
+            Conceder cortesia
+          </Button>
+        }
+      >
+        {sub ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            <div>
+              <dt className="text-slate-500">Situação</dt>
+              <dd className="font-medium">
+                {SUBSCRIPTION_LABEL[sub.status]}
+                {sub.readOnly && <Badge tone="amber"> só leitura</Badge>}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Teste até</dt>
+              <dd>{fmtDate(sub.trialEndsAt)}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Cortesia até</dt>
+              <dd>{sub.courtesyUntil ? fmtDate(sub.courtesyUntil) : '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Paga até</dt>
+              <dd>{sub.currentPeriodEnd ? fmtDate(sub.currentPeriodEnd) : '—'}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-sm text-slate-600">
+            Sem assinatura: criada pelo console, a empresa tem acesso sem prazo. Conceder uma
+            cortesia passa a contar um prazo.
+          </p>
+        )}
+      </Card>
       <Card
         title="Plano contratado"
         description="A cobrança é feita fora do sistema; aqui fica o valor combinado com a psicóloga."
@@ -286,6 +333,16 @@ export function PlanTab({ tenant, onChanged }: { tenant: TenantDetail; onChanged
           <EmptyState title="Sem plano cadastrado" />
         )}
       </Card>
+      {granting && (
+        <CourtesyModal
+          tenantId={tenant.id}
+          onClose={() => setGranting(false)}
+          onSaved={() => {
+            setGranting(false);
+            onChanged();
+          }}
+        />
+      )}
       {editing && (
         <PlanModal
           tenantId={tenant.id}
@@ -298,6 +355,87 @@ export function PlanTab({ tenant, onChanged }: { tenant: TenantDetail; onChanged
         />
       )}
     </div>
+  );
+}
+
+function CourtesyModal({
+  tenantId,
+  onClose,
+  onSaved,
+}: {
+  tenantId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [months, setMonths] = useState('1');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    const parsed = grantCourtesyRequestSchema.safeParse({ months: Number(months), reason });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Confira os dados.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await platformApi.grantCourtesy(tenantId, parsed.data);
+      onSaved();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title="Conceder cortesia"
+      onClose={() => !busy && onClose()}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button loading={busy} onClick={save}>
+            Conceder
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">
+        Libera o acesso sem cobrança. Os meses contam a partir do fim do teste ou da cortesia
+        anterior, e o motivo fica na auditoria.
+      </p>
+      <div className="mt-3 grid gap-3">
+        <Field label="Meses">
+          {(f) => (
+            <Select {...f} value={months} onChange={(e) => setMonths(e.target.value)}>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  {m} {m === 1 ? 'mês' : 'meses'}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Motivo (obrigatório)">
+          {(f) => (
+            <Input
+              {...f}
+              value={reason}
+              maxLength={300}
+              placeholder="Ex.: cliente piloto"
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+    </Modal>
   );
 }
 

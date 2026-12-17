@@ -47,10 +47,22 @@ public class Subscription {
 	@Column(name = "current_period_end")
 	private Instant currentPeriodEnd;
 
+	@Column(name = "courtesy_until")
+	private Instant courtesyUntil;
+
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
 	protected Subscription() {
+	}
+
+	/** Empresa criada pelo console, que ainda não tinha assinatura: nasce com o teste já encerrado. */
+	public Subscription(UUID tenantId) {
+		this.tenantId = tenantId;
+		this.status = SubscriptionStatus.TRIAL;
+		this.planKey = PlanKey.BASIC;
+		this.trialEndsAt = Instant.now();
+		this.updatedAt = this.trialEndsAt;
 	}
 
 	public UUID getTenantId() { return tenantId; }
@@ -59,6 +71,24 @@ public class Subscription {
 	public Instant getTrialEndsAt() { return trialEndsAt; }
 	public String getGatewaySubscriptionId() { return gatewaySubscriptionId; }
 	public Instant getCurrentPeriodEnd() { return currentPeriodEnd; }
+	public Instant getCourtesyUntil() { return courtesyUntil; }
+
+	/**
+	 * Concede {@code months} meses de acesso a partir do que vier por último: agora, o fim do teste em andamento ou o
+	 * fim da cortesia anterior. Não vale para assinatura paga e ativa: o provedor continuaria cobrando.
+	 */
+	public Instant grantCourtesy(int months, Instant now) {
+		Instant base = now;
+		if (status == SubscriptionStatus.TRIAL && trialEndsAt.isAfter(base)) {
+			base = trialEndsAt;
+		}
+		if (courtesyUntil != null && courtesyUntil.isAfter(base)) {
+			base = courtesyUntil;
+		}
+		this.courtesyUntil = base.atZone(java.time.ZoneOffset.UTC).plusMonths(months).toInstant();
+		touch();
+		return courtesyUntil;
+	}
 
 	/** O checkout abriu uma cobrança nova: guarda os ids do provedor e o plano escolhido (o estado não muda). */
 	public void attachGateway(PlanKey plan, String customerId, String subscriptionId) {
@@ -89,8 +119,14 @@ public class Subscription {
 		this.updatedAt = Instant.now();
 	}
 
-	/** Teste acabou, pagamento atrasado ou cancelada: o painel fica só para leitura e o link público sai do ar. */
+	/**
+	 * Teste acabou, pagamento atrasado ou cancelada: o painel fica só para leitura e o link público sai do ar. Uma
+	 * cortesia em vigor libera o acesso, qualquer que seja o estado.
+	 */
 	public boolean readOnly(Instant now) {
+		if (courtesyUntil != null && courtesyUntil.isAfter(now)) {
+			return false;
+		}
 		return switch (status) {
 			case ACTIVE -> false;
 			case TRIAL -> !trialEndsAt.isAfter(now);

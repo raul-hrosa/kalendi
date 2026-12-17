@@ -7,6 +7,7 @@ import type {
   CreateInviteRequest,
   CreateTenantRequest,
   CreateTenantResponse,
+  GrantCourtesyRequest,
   InviteLink,
   LoginRequest,
   PlatformOverview,
@@ -18,6 +19,7 @@ import type {
   TenantListQuery,
   TenantMembers,
   TenantPlanView,
+  TenantSubscriptionView,
   UpdatePlanRequest,
   UpdateTenantRequest,
 } from '@rhrosa/contracts';
@@ -117,6 +119,8 @@ export const platformApi = {
 
   updatePlan: (id: string, body: UpdatePlanRequest) =>
     call<TenantPlanView>(tenantPath(id, '/plan'), json('PATCH', body)),
+  grantCourtesy: (id: string, body: GrantCourtesyRequest) =>
+    call<TenantSubscriptionView>(tenantPath(id, '/courtesy'), json('POST', body)),
 
   supportSession: (id: string, reason: string) =>
     call<SupportSessionResponse>(tenantPath(id, '/support-session'), json('POST', { reason })),

@@ -17,6 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.rhrosa.automation.audit.AuditEntry;
 import com.rhrosa.automation.audit.AuditService;
 import com.rhrosa.automation.auth.MembershipRepository;
+import com.rhrosa.automation.billing.Subscription;
+import com.rhrosa.automation.billing.SubscriptionRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.tenant.TenantContext;
@@ -50,10 +52,12 @@ class PlatformTenantsService {
 	private final PlatformQueries queries;
 	private final AuditService audit;
 	private final TransactionTemplate transactions;
+	private final SubscriptionRepository subscriptions;
 
 	PlatformTenantsService(TenantRepository tenants, TenantPlanRepository plans, MembershipRepository memberships,
 			ServiceRepository services, ContactRepository contacts, InvitesService invites, PlatformQueries queries,
-			AuditService audit, TransactionTemplate transactions) {
+			AuditService audit, TransactionTemplate transactions, SubscriptionRepository subscriptions) {
+		this.subscriptions = subscriptions;
 		this.tenants = tenants;
 		this.plans = plans;
 		this.memberships = memberships;
@@ -125,8 +129,21 @@ class PlatformTenantsService {
 		out.put("createdAt", Iso.format(tenant.getCreatedAt()));
 		out.put("updatedAt", Iso.format(tenant.getUpdatedAt()));
 		out.put("plan", plans.findById(id).map(PlatformTenantsService::plan).orElse(null));
+		Instant now = Instant.now();
+		out.put("subscription", subscriptions.findById(id).map(s -> subscription(s, now)).orElse(null));
 		out.put("publicBookingPath", "/agenda/" + tenant.getSlug());
 		out.put("counts", counts);
+		return out;
+	}
+
+	/** Situação da assinatura para o console: estado, teste, cortesia e se o painel está só para leitura. */
+	static Map<String, Object> subscription(Subscription s, Instant now) {
+		Map<String, Object> out = new LinkedHashMap<>();
+		out.put("status", s.getStatus());
+		out.put("trialEndsAt", Iso.format(s.getTrialEndsAt()));
+		out.put("courtesyUntil", s.getCourtesyUntil() == null ? null : Iso.format(s.getCourtesyUntil()));
+		out.put("currentPeriodEnd", s.getCurrentPeriodEnd() == null ? null : Iso.format(s.getCurrentPeriodEnd()));
+		out.put("readOnly", s.readOnly(now));
 		return out;
 	}
 

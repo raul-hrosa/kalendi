@@ -4,6 +4,7 @@ import {
   businessHoursSchema,
   createContactRequestSchema,
   formatBrPhoneInput,
+  grantCourtesyRequestSchema,
   normalizeBrPhone,
   personNameSchema,
   sanitizeNameInput,
@@ -199,5 +200,26 @@ describe('contratos que recebem nome de pessoa', () => {
     };
     expect(publicBookingRequestSchema.safeParse(base).success).toBe(true);
     expect(publicBookingRequestSchema.safeParse({ ...base, name: 'Maria 2' }).success).toBe(false);
+  });
+});
+
+describe('grantCourtesyRequestSchema', () => {
+  const ok = { months: 3, reason: 'Cliente piloto' };
+
+  it('aceita de 1 a 12 meses com motivo', () => {
+    expect(grantCourtesyRequestSchema.safeParse(ok).success).toBe(true);
+    expect(grantCourtesyRequestSchema.safeParse({ ...ok, months: 12 }).success).toBe(true);
+  });
+
+  it('recusa meses fora do limite, fracionados ou em texto', () => {
+    for (const months of [0, 13, 1.5, '2']) {
+      expect(grantCourtesyRequestSchema.safeParse({ ...ok, months }).success).toBe(false);
+    }
+  });
+
+  it('exige motivo e não aceita campo extra', () => {
+    expect(grantCourtesyRequestSchema.safeParse({ months: 1 }).success).toBe(false);
+    expect(grantCourtesyRequestSchema.safeParse({ ...ok, reason: 'ok' }).success).toBe(false);
+    expect(grantCourtesyRequestSchema.safeParse({ ...ok, extra: true }).success).toBe(false);
   });
 });
