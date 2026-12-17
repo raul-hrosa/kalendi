@@ -13,23 +13,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: rhrosa
-          POSTGRES_PASSWORD: rhrosa_ci
-          POSTGRES_DB: rhrosa_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U rhrosa -d rhrosa_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgresql://rhrosa:rhrosa_ci@localhost:5432/rhrosa_test
-      TEST_DATABASE_URL: postgresql://rhrosa:rhrosa_ci@localhost:5432/rhrosa_test
-      # Segredos só de teste, sem uso fora do CI.
-      JWT_SECRET: ci-only-jwt-secret-0123456789abcdef
-      SIMULATOR_JWT_SECRET: ci-only-simulator-secret-0123456789ab
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

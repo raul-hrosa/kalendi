@@ -17,7 +17,7 @@ spring:
       ddl-auto: validate
 
 server:
-  port: ${JAVA_API_PORT:3002}
+  port: ${API_PORT:3001}
   shutdown: graceful
   error:
     include-message: never
@@ -84,3 +84,7 @@ seed:
   platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
   platform-admin-name: ${PLATFORM_ADMIN_NAME:}
   platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}
+  whatsapp:
+    link: ${SEED_WHATSAPP_LINK:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    business-account-id: ${WHATSAPP_BUSINESS_ACCOUNT_ID:}

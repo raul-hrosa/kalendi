@@ -8,15 +8,14 @@ painel da empresa e console de operação. A especificação completa está em
 
 | Pasta                | O que é                                                      |
 | -------------------- | ------------------------------------------------------------ |
-| `apps/api`           | API NestJS (`/api/v1`, documentação em `/api/docs`)          |
-| `apps/api-java`      | Reescrita da API em Java/Spring Boot (em andamento, estudo)  |
+| `apps/api-java`      | API Java/Spring Boot (`/api/v1`, documentação em `/api/docs`) |
 | `apps/web`           | Frontend Next.js: simulador, painel e console                |
 | `packages/contracts` | Schemas Zod e tipos compartilhados entre API e frontend      |
-| `packages/database`  | Schema Prisma, migrações, seed e client com escopo de tenant |
 | `packages/config`    | Configurações TypeScript compartilhadas                      |
 
 ## Requisitos
 
+- Java 25 (a API usa o Maven Wrapper, `./mvnw`)
 - Node 24 (`.nvmrc`)
 - pnpm, ativado pelo Corepack: `corepack enable pnpm`
 - Docker com Compose, para o Postgres
@@ -26,12 +25,14 @@ painel da empresa e console de operação. A especificação completa está em
 ```bash
 pnpm install
 cp .env.example .env          # preencha JWT_SECRET, SIMULATOR_JWT_SECRET e as senhas do seed
-pnpm db:up                    # Postgres em localhost:54329 (bancos rhrosa e rhrosa_test)
-pnpm build:packages           # gera o client Prisma e compila os pacotes
-pnpm --filter @rhrosa/database migrate:deploy
-pnpm db:seed                  # Clínica Saúde, Studio Bella e o operador da plataforma
-pnpm dev                      # API em :3001 e web em :3000
+pnpm db:up                    # Postgres em localhost:54329
+docker exec rhrosa-postgres psql -U rhrosa -d postgres -c "CREATE DATABASE rhrosa_java"   # uma vez
+pnpm build:packages           # compila os contratos usados pelo frontend
+SEED_ENABLED=true pnpm api    # sobe a API em :3001; as migrations Flyway e o seed rodam na subida
+pnpm dev                      # em outro terminal: web em :3000
 ```
+
+Depois da primeira vez, `pnpm api` basta (o seed só roda com `SEED_ENABLED=true` e é idempotente).
 
 Para gerar segredos: `openssl rand -base64 48`.
 
@@ -44,7 +45,7 @@ Usuários do seed (senhas definidas no `.env`):
 | `helena@demo.local`   | Painel da Helena Souza (psicóloga) |
 | `operador@demo.local` | Console de operação da plataforma |
 
-Todos os dados do seed são fictícios.
+Todos os dados do seed são fictícios. O seed não roda em produção.
 
 ## Telas
 
@@ -67,7 +68,7 @@ cadastro de pacientes, agenda semanal com atendimentos recorrentes, controle de 
 assinatura (R$ 19,90 no plano Básico; o Completo, com WhatsApp, vem em outra entrega).
 
 - **Entrar na demonstração:** `helena@demo.local` (senha em `SEED_ADMIN_PASSWORD`), empresa
-  `helena-souza`. O `pnpm demo:reset` recria pacientes, atendimentos recorrentes e cinco semanas de histórico
+  `helena-souza`. O botão "Restaurar demonstração" (painel e console) recria pacientes, atendimentos recorrentes e cinco semanas de histórico
   (uma falta e dois pagamentos pendentes), sempre relativos ao dia atual.
 - **Criar conta de verdade:** `/cadastro` abre a conta, a sessão e 14 dias de teste grátis.
   Depois do teste, a conta vira somente leitura até a assinatura (`/painel/assinatura`).
@@ -173,20 +174,22 @@ psicólogo.
 
 | Comando                      | O que faz                                                              |
 | ---------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                   | Compila os pacotes e sobe API e web em modo de observação              |
-| `pnpm test`                  | Testes de todos os pacotes (usa o banco `rhrosa_test`)                 |
+| `pnpm dev`                   | Sobe o frontend em modo de observação (a API sobe com `pnpm api`)      |
+| `pnpm api`                   | Sobe a API Java (lê o `.env` da raiz)                                  |
+| `pnpm api:test`              | Testes da API (Testcontainers sobe um Postgres próprio; precisa de Docker) |
+| `pnpm test`                  | Testes dos pacotes TypeScript (contratos)                              |
 | `pnpm typecheck`             | Checagem de tipos                                                      |
 | `pnpm lint`                  | ESLint                                                                 |
 | `pnpm format`                | Prettier                                                               |
-| `pnpm db:migrate`            | Cria e aplica uma migração a partir do schema Prisma                   |
 | `pnpm db:down`               | Para o Postgres (os dados ficam no volume)                             |
-| `pnpm demo:reset`            | Recria conversas e agendamentos fictícios das empresas de demonstração |
-| `pnpm platform:create-admin` | Cria um operador da plataforma (senha em `PLATFORM_ADMIN_PASSWORD`)    |
+
+Operador da plataforma: suba a API com `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_NAME` e
+`PLATFORM_ADMIN_PASSWORD` (mínimo 12 caracteres) no ambiente; a conta é criada ou promovida na subida.
 
 ## Multi-tenant
 
 Todo dado de empresa tem `tenant_id`. Na API, os módulos de empresa usam o client
-`TENANT_PRISMA`, que aplica o tenant do contexto em toda consulta e falha se não houver
+`@TenantId` do Hibernate, que aplica o tenant do contexto em toda consulta e falha se não houver
 tenant. O banco reforça isso com chaves estrangeiras compostas `(id, tenant_id)`.
 Detalhes na seção 3.0 da spec.
 
@@ -204,10 +207,10 @@ app (até 5).
 2. **Ligue o número à empresa** (padrão `clinica-saude`):
 
    ```bash
-   pnpm --filter @rhrosa/api whatsapp:link -- clinica-saude
+   SEED_WHATSAPP_LINK=clinica-saude pnpm api
    ```
 
-   Cria ou atualiza o `ChannelAccount` WHATSAPP_CLOUD com o `phone_number_id` do `.env`.
+   Na subida, cria ou atualiza o `ChannelAccount` WHATSAPP_CLOUD com o `WHATSAPP_PHONE_NUMBER_ID` do `.env`.
    Com `CHANNEL_SECRETS_KEY`, o token vai criptografado (AES-256-GCM) para o `config`.
    Sem a chave, o envio usa `WHATSAPP_ACCESS_TOKEN` do ambiente; esse atalho não vale em
    produção, onde cada empresa conecta o próprio número pelo Embedded Signup.
@@ -217,7 +220,7 @@ app (até 5).
    instalado:
 
    ```bash
-   pnpm dev
+   pnpm api
    cloudflared tunnel --url http://localhost:3001
    ```
 
@@ -237,7 +240,7 @@ Como funciona:
   recebe 403; confira o segredo se nada chegar.
 - A resposta 200 sai antes do processamento; erros vão para o log da API.
 - Status `delivered` atualizam a mensagem e somam no `UsageCounter` do mês (fórmula em
-  `apps/api/src/usage/usage-meter.ts`).
+  `apps/api-java/.../usage/UsageMeter.java`).
 - O atendente não consegue responder depois de 24h sem mensagem do contato (`WINDOW_CLOSED`).
-- Os testes nunca acessam a rede: usam `fetch` simulado e credenciais de teste definidas em
-  `apps/api/vitest.config.ts`.
+- Os testes nunca acessam a rede: usam um servidor simulado da Graph API e credenciais de teste
+  definidas em `PostgresIT`.

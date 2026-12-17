@@ -22,13 +22,13 @@ cd apps/api-java
 ./mvnw spring-boot:run                                     # lê o .env da raiz
 ```
 
-A API Java usa a porta **3002** (`JAVA_API_PORT`; o NestJS usa 3001) e o banco **rhrosa_java**
+A API usa a porta **3001** (`API_PORT`, a mesma que o frontend espera) e o banco **rhrosa_java**
 (`JAVA_DATABASE_URL`, formato `postgresql://usuario:senha@host:porta/banco`). As migrations Flyway
 (`src/main/resources/db/migration`, cópia das migrations do Prisma) rodam na subida.
 `JWT_SECRET` e `SIMULATOR_JWT_SECRET` (mínimo 32 caracteres) são obrigatórias; sem elas a aplicação não sobe e
 lista todos os problemas de configuração.
 
-Documentação OpenAPI: <http://localhost:3002/api/docs> (desligada em produção, a menos que `DOCS_ENABLED=true`).
+Documentação OpenAPI: <http://localhost:3001/api/docs> (desligada em produção, a menos que `DOCS_ENABLED=true`).
 `NODE_ENV=production` ativa o perfil Spring `production` (logs em JSON, HSTS, documentação desligada).
 
 ## Testes
