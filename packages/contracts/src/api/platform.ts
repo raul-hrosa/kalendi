@@ -438,6 +438,14 @@ export const catalogItemRequestSchema = z
 export type CatalogItemRequest = z.infer<typeof catalogItemRequestSchema>;
 
 /** Rótulos das ações da auditoria, para exibição. */
+/** Fato do histórico da assinatura de uma empresa (mais recente primeiro). */
+export const subscriptionEventViewSchema = z.object({
+  type: z.string(),
+  data: z.record(z.string(), z.unknown()),
+  createdAt: isoDateTimeSchema,
+});
+export type SubscriptionEventView = z.infer<typeof subscriptionEventViewSchema>;
+
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Entrou no sistema',
   'auth.signup': 'Criou a conta',
@@ -451,6 +459,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tenant.archived': 'Arquivou empresa',
   'tenant.plan_updated': 'Alterou plano',
   'subscription.courtesy_granted': 'Concedeu cortesia',
+  'subscription.changed': 'Trocou plano ou complementos da assinatura',
   'catalog.plan_created': 'Criou plano',
   'catalog.plan_updated': 'Alterou plano do catálogo',
   'catalog.addon_created': 'Criou complemento',

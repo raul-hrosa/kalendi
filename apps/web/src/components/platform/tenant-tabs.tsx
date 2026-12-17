@@ -247,6 +247,35 @@ export function MembersTab({ tenantId }: { tenantId: string }) {
 
 // ───────────── Plano ─────────────
 
+const EVENT_LABEL: Record<string, string> = {
+  trial_started: 'Começou o teste grátis',
+  plan_selected: 'Escolheu o plano',
+  plan_changed: 'Trocou de plano',
+  addon_added: 'Incluiu complemento',
+  addon_removed: 'Removeu complemento',
+  payment_confirmed: 'Pagamento confirmado',
+  payment_overdue: 'Pagamento em atraso',
+  cancelled: 'Assinatura cancelada',
+  courtesy_granted: 'Cortesia concedida',
+};
+
+function SubscriptionHistory({ tenantId }: { tenantId: string }) {
+  const { data } = useLoader(() => platformApi.subscriptionHistory(tenantId), [tenantId]);
+  if (!data || data.length === 0) {
+    return <p className="text-sm text-slate-600">Nenhum fato registrado ainda.</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-1 text-sm">
+      {data.map((e) => (
+        <li key={`${e.type}-${e.createdAt}`} className="flex justify-between gap-3">
+          <span>{EVENT_LABEL[e.type] ?? e.type}</span>
+          <span className="text-slate-500">{fmtDate(e.createdAt)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PlanTab({ tenant, onChanged }: { tenant: TenantDetail; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [granting, setGranting] = useState(false);
@@ -296,6 +325,9 @@ export function PlanTab({ tenant, onChanged }: { tenant: TenantDetail; onChanged
             cortesia passa a contar um prazo.
           </p>
         )}
+      </Card>
+      <Card title="Histórico da assinatura" description="Do mais recente para o mais antigo.">
+        <SubscriptionHistory tenantId={tenant.id} />
       </Card>
       <Card
         title="Plano contratado"

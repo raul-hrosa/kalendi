@@ -11,6 +11,7 @@ import type {
   CreateTenantRequest,
   CreateTenantResponse,
   GrantCourtesyRequest,
+  SubscriptionEventView,
   InviteLink,
   LoginRequest,
   PlatformOverview,
@@ -124,6 +125,8 @@ export const platformApi = {
 
   updatePlan: (id: string, body: UpdatePlanRequest) =>
     call<TenantPlanView>(tenantPath(id, '/plan'), json('PATCH', body)),
+  subscriptionHistory: (id: string) =>
+    call<SubscriptionEventView[]>(tenantPath(id, '/subscription-history')),
   grantCourtesy: (id: string, body: GrantCourtesyRequest) =>
     call<TenantSubscriptionView>(tenantPath(id, '/courtesy'), json('POST', body)),
 

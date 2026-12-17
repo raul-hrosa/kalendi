@@ -12,8 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rhrosa.automation.audit.AuditEntry;
 import com.rhrosa.automation.audit.AuditService;
 import com.rhrosa.automation.billing.Subscription;
+import com.rhrosa.automation.billing.SubscriptionHistory;
+import com.rhrosa.automation.billing.SubscriptionItems;
 import com.rhrosa.automation.billing.SubscriptionRepository;
 import com.rhrosa.automation.billing.SubscriptionStatus;
+import com.rhrosa.automation.catalog.PlanRepository;
 import com.rhrosa.automation.common.error.AppException;
 import com.rhrosa.automation.common.error.ErrorCode;
 import com.rhrosa.automation.common.time.Iso;
@@ -27,8 +30,15 @@ class PlatformCourtesyService {
 	private final TenantRepository tenants;
 	private final SubscriptionRepository subscriptions;
 	private final AuditService audit;
+	private final SubscriptionItems items;
+	private final PlanRepository plans;
+	private final SubscriptionHistory history;
 
-	PlatformCourtesyService(TenantRepository tenants, SubscriptionRepository subscriptions, AuditService audit) {
+	PlatformCourtesyService(TenantRepository tenants, SubscriptionRepository subscriptions, AuditService audit,
+			SubscriptionItems items, PlanRepository plans, SubscriptionHistory history) {
+		this.items = items;
+		this.plans = plans;
+		this.history = history;
 		this.tenants = tenants;
 		this.subscriptions = subscriptions;
 		this.audit = audit;
@@ -49,12 +59,14 @@ class PlatformCourtesyService {
 		}
 		Instant previous = sub.getCourtesyUntil();
 		Instant now = Instant.now();
+		plans.findById(sub.getPlanKey()).ifPresent(plan -> items.ensureBasePlan(tenantId, plan, now));
 		Instant until = sub.grantCourtesy(in.months(), now);
 		Map<String, Object> meta = new LinkedHashMap<>();
 		meta.put("months", in.months());
 		meta.put("reason", in.reason());
 		meta.put("until", Iso.format(until));
 		meta.put("previousUntil", previous == null ? null : Iso.format(previous));
+		history.record(tenantId, "courtesy_granted", Map.of("months", in.months(), "until", Iso.format(until)));
 		audit.record(AuditEntry.of("subscription.courtesy_granted", actor.userId(), tenantId, actor.ip()).withMetadata(meta));
 		return PlatformTenantsService.subscription(sub, now);
 	}

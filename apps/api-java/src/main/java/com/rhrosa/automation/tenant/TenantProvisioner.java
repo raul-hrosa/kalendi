@@ -69,5 +69,12 @@ public class TenantProvisioner {
 	public void startTrial(UUID tenantId, Instant trialEndsAt) {
 		jdbc.sql("INSERT INTO subscriptions (tenant_id, trial_ends_at, updated_at) VALUES (?, ?, now())")
 				.params(tenantId, Timestamp.from(trialEndsAt)).update();
+		// O item do plano, com o preço de hoje do catálogo, e o primeiro fato do histórico.
+		jdbc.sql("INSERT INTO subscription_items (id, tenant_id, kind, item_key, price_cents, starts_at) "
+				+ "SELECT gen_random_uuid(), ?, 'PLAN', key, monthly_price_cents, now() FROM plans WHERE key = 'BASIC'")
+				.param(tenantId).update();
+		jdbc.sql("INSERT INTO subscription_events (id, tenant_id, type, data) "
+				+ "VALUES (gen_random_uuid(), ?, 'trial_started', jsonb_build_object('trialEndsAt', ?::text))")
+				.params(tenantId, trialEndsAt.toString()).update();
 	}
 }

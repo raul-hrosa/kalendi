@@ -28,7 +28,7 @@ export class ApiRequestError extends Error {
 export type Query = Record<string, string | number | boolean | undefined | null>;
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Query;
   body?: unknown;
   /** Token Bearer (simulador). O painel usa o cookie httpOnly. */

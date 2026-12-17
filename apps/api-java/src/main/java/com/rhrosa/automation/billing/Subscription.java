@@ -100,6 +100,12 @@ public class Subscription {
 		touch();
 	}
 
+	/** Guarda o plano escolhido (o de daqui para a frente) numa troca de assinatura ativa. */
+	public void selectPlan(String plan) {
+		this.planKey = plan;
+		touch();
+	}
+
 	/** Pagamento confirmado: ativa e estende o período pago. */
 	public void activate(Instant periodEnd) {
 		this.status = SubscriptionStatus.ACTIVE;

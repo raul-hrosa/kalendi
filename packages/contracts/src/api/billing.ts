@@ -30,6 +30,25 @@ export const availablePlanSchema = z.object({
 });
 export type AvailablePlan = z.infer<typeof availablePlanSchema>;
 
+/** Item contratado (o plano ou um complemento), com o preço da hora da compra. */
+export const subscriptionItemSchema = z.object({
+  kind: z.enum(['PLAN', 'ADDON']),
+  key: z.string(),
+  name: z.string(),
+  priceCents: z.number().int().min(0),
+  startsAt: isoDateTimeSchema,
+  /** Preenchido quando o item sai no fim do período pago. */
+  endsAt: isoDateTimeSchema.nullable(),
+});
+export type SubscriptionItem = z.infer<typeof subscriptionItemSchema>;
+
+/** Recurso liberado hoje; `quota` só existe nos recursos medidos (mensagens de WhatsApp). */
+export const grantedFeatureSchema = z.object({
+  key: z.string(),
+  quota: z.number().int().min(0).nullable(),
+});
+export type GrantedFeature = z.infer<typeof grantedFeatureSchema>;
+
 /** Estado da assinatura para o painel; `readOnly` liga a faixa de pagamento pendente. */
 export const billingSchema = z.object({
   status: subscriptionStatusSchema,
@@ -42,11 +61,23 @@ export const billingSchema = z.object({
   courtesyUntil: isoDateTimeSchema.nullable(),
   /** Gravações bloqueadas até o pagamento. */
   readOnly: z.boolean(),
+  /** Itens contratados: os que valem hoje e os que entram ou saem no fim do período. */
+  items: z.array(subscriptionItemSchema),
+  /** O que será cobrado a partir da próxima cobrança. */
+  monthlyTotalCents: z.number().int().min(0),
+  features: z.array(grantedFeatureSchema),
 });
 export type Billing = z.infer<typeof billingSchema>;
 
-export const checkoutRequestSchema = z.object({ planKey: planKeySchema });
-export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
+export const checkoutRequestSchema = z.object({
+  planKey: planKeySchema,
+  addonKeys: z.array(z.string().min(1)).max(20).default([]),
+});
+export type CheckoutRequest = z.input<typeof checkoutRequestSchema>;
+
+/** Troca de plano e de complementos numa assinatura ativa. */
+export const changeSubscriptionRequestSchema = checkoutRequestSchema;
+export type ChangeSubscriptionRequest = CheckoutRequest;
 
 export const checkoutResponseSchema = z.object({ checkoutUrl: z.url() });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;

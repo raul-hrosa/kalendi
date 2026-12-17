@@ -12,7 +12,11 @@ export const overviewSchema = z.object({
     sessionsThisWeek: count,
     sessionsPrevWeek: count,
     /** Realizadas ÷ (realizadas + faltas) nos últimos 30 dias; 100 sem histórico. */
-    attendance30d: z.object({ percent: z.number().int().min(0).max(100), noShows: count, total: count }),
+    attendance30d: z.object({
+      percent: z.number().int().min(0).max(100),
+      noShows: count,
+      total: count,
+    }),
     /** Sessões realizadas ainda não pagas. */
     receivable: z.object({ cents: count, count }),
   }),

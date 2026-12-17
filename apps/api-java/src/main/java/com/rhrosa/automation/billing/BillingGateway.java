@@ -16,4 +16,7 @@ public interface BillingGateway {
 	Created createSubscription(NewSubscription input);
 
 	void cancel(String subscriptionId);
+
+	/** Novo valor mensal: vale só para as próximas cobranças, as já geradas não mudam. */
+	void updateValue(String subscriptionId, int priceCents);
 }

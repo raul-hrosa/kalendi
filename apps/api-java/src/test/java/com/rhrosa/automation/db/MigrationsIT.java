@@ -22,11 +22,11 @@ class MigrationsIT extends PostgresIT {
 	@Autowired
 	ContactRepository contacts;
 
-	/** As 15 migrations do Prisma, mais a V16 (rate limit compartilhado) e a V17 (valor da sessão) a V18 (cortesia) e a V19 (catálogo de planos), que só existem no Java. */
+	/** As 15 migrations do Prisma, mais a V16 (rate limit compartilhado) e a V17 (valor da sessão) a V18 (cortesia) a V19 (catálogo de planos) e a V20 (itens e histórico da assinatura), que só existem no Java. */
 	@Test
 	void appliesAllMigrations() {
 		Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-		assertThat(applied).isEqualTo(19);
+		assertThat(applied).isEqualTo(20);
 	}
 
 	@Test
@@ -36,7 +36,7 @@ class MigrationsIT extends PostgresIT {
 						+ "and table_name <> 'flyway_schema_history'",
 				String.class);
 		assertThat(tables).contains("tenants", "contacts", "appointments", "messages", "audit_logs", "faq_entries", "rate_limits");
-		assertThat(tables).hasSize(31);
+		assertThat(tables).hasSize(33);
 	}
 
 	@Test

@@ -125,6 +125,18 @@ class SignupIT extends PostgresIT {
 				.header("Authorization", "Bearer " + token)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.user.email").value(email));
 
+		// O teste grátis já nasce com o item do plano (no preço de hoje) e o primeiro fato do histórico.
+		UUID tenantId = jdbc.queryForObject("SELECT m.tenant_id FROM tenant_memberships m JOIN users u ON u.id = m.user_id "
+				+ "WHERE u.email = ?", UUID.class, email);
+		Map<String, Object> item = jdbc.queryForMap("SELECT kind, item_key, price_cents, ends_at FROM subscription_items "
+				+ "WHERE tenant_id = ?", tenantId);
+		assertThat(item.get("kind")).isEqualTo("PLAN");
+		assertThat(item.get("item_key")).isEqualTo("BASIC");
+		assertThat(item.get("price_cents")).isEqualTo(jdbc.queryForObject("SELECT monthly_price_cents FROM plans WHERE key = 'BASIC'", Integer.class));
+		assertThat(item.get("ends_at")).isNull();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM subscription_events WHERE tenant_id = ? AND type = 'trial_started'",
+				Integer.class, tenantId)).isEqualTo(1);
+
 		Map<String, Object> user = jdbc.queryForMap("SELECT id, password_hash, email_verified_at FROM users WHERE email = ?", email);
 		assertThat(user.get("email_verified_at")).isNull();
 		assertThat(encoder.matches(PASSWORD, (String) user.get("password_hash"))).isTrue();

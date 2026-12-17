@@ -56,8 +56,13 @@ export const panelApi = {
   billing: {
     get: () => request<Billing>('/billing'),
     plans: () => request<AvailablePlan[]>('/billing/plans'),
-    checkout: (planKey: PlanKey) =>
-      request<CheckoutResponse>('/billing/checkout', { method: 'POST', body: { planKey } }),
+    checkout: (planKey: PlanKey, addonKeys: string[] = []) =>
+      request<CheckoutResponse>('/billing/checkout', {
+        method: 'POST',
+        body: { planKey, addonKeys },
+      }),
+    change: (planKey: PlanKey, addonKeys: string[]) =>
+      request<Billing>('/billing/subscription', { method: 'PUT', body: { planKey, addonKeys } }),
   },
 
   contacts: {

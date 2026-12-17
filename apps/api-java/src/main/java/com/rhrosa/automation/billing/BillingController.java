@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,7 @@ import com.rhrosa.automation.common.error.FieldErrors;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.MissingNode;
 
@@ -51,7 +53,8 @@ class BillingController {
 	@PostMapping("/checkout")
 	@ResponseStatus(HttpStatus.CREATED)
 	Map<String, String> checkout(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth) {
-		return Map.of("checkoutUrl", billing.checkout(auth.tenantId(), auth.name(), auth.email(), planKey(body)));
+		return Map.of("checkoutUrl",
+				billing.checkout(auth.tenantId(), auth.name(), auth.email(), planKey(body), addonKeys(body)));
 	}
 
 	@Operation(summary = "Eventos de cobrança do Asaas",
@@ -67,6 +70,39 @@ class BillingController {
 		billing.applyEvent(new BillingService.Event(text(body, "event"), subscriptionId(body),
 				text(body.path("payment"), "dueDate")));
 		return Map.of("ok", true);
+	}
+
+	@Operation(summary = "Troca o plano e os complementos de uma assinatura ativa",
+			description = "Upgrade e complemento novo valem na hora; downgrade e remoção, no fim do período pago. "
+					+ "O valor das próximas cobranças muda no provedor. Assinatura que não está ativa: 409.")
+	@PutMapping("/subscription")
+	BillingView change(@RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth, HttpServletRequest request) {
+		return billing.change(auth.tenantId(), auth.userId(), request.getRemoteAddr(), planKey(body), addonKeys(body));
+	}
+
+	/** Lista de chaves de complementos: ausente vale lista vazia; cada item precisa ser um texto. */
+	private static List<String> addonKeys(JsonNode body) {
+		JsonNode node = body.path("addonKeys");
+		if (node.isMissingNode() || node.isNull()) {
+			return List.of();
+		}
+		FieldErrors errors = new FieldErrors();
+		List<String> keys = new java.util.ArrayList<>();
+		if (!node.isArray()) {
+			errors.add("addonKeys", "Envie uma lista de complementos");
+		}
+		else {
+			for (int i = 0; i < node.size(); i++) {
+				if (node.get(i).isString()) {
+					keys.add(node.get(i).asString());
+				}
+				else {
+					errors.add("addonKeys[" + i + "]", "Complemento inválido");
+				}
+			}
+		}
+		errors.throwIfAny();
+		return keys;
 	}
 
 	/** A chave só é conferida contra o catálogo no serviço; aqui basta ser um texto. */

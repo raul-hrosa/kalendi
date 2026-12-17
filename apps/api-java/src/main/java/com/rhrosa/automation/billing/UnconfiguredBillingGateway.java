@@ -12,4 +12,9 @@ public class UnconfiguredBillingGateway implements BillingGateway {
 	public void cancel(String subscriptionId) {
 		throw BillingUnavailable.exception();
 	}
+
+	@Override
+	public void updateValue(String subscriptionId, int priceCents) {
+		throw BillingUnavailable.exception();
+	}
 }

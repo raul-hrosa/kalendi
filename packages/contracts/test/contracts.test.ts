@@ -5,6 +5,8 @@ import {
   createContactRequestSchema,
   formatBrPhoneInput,
   catalogItemRequestSchema,
+  billingSchema,
+  changeSubscriptionRequestSchema,
   checkoutRequestSchema,
   grantCourtesyRequestSchema,
   normalizeBrPhone,
@@ -262,5 +264,52 @@ describe('checkoutRequestSchema', () => {
   it('aceita a chave de qualquer plano do catálogo, não só dois', () => {
     expect(checkoutRequestSchema.safeParse({ planKey: 'PRO' }).success).toBe(true);
     expect(checkoutRequestSchema.safeParse({ planKey: '' }).success).toBe(false);
+  });
+
+  it('os complementos são opcionais e, sem eles, viram uma lista vazia', () => {
+    expect(checkoutRequestSchema.parse({ planKey: 'PRO' }).addonKeys).toEqual([]);
+    expect(checkoutRequestSchema.parse({ planKey: 'PRO', addonKeys: ['VIDEO'] }).addonKeys).toEqual(
+      ['VIDEO'],
+    );
+    expect(checkoutRequestSchema.safeParse({ planKey: 'PRO', addonKeys: [''] }).success).toBe(
+      false,
+    );
+  });
+
+  it('a troca de plano usa o mesmo formato do checkout', () => {
+    expect(
+      changeSubscriptionRequestSchema.safeParse({ planKey: 'PRO', addonKeys: ['VIDEO'] }).success,
+    ).toBe(true);
+  });
+});
+
+describe('billingSchema', () => {
+  it('traz os itens contratados, o total e os recursos liberados', () => {
+    const view = {
+      status: 'ACTIVE',
+      planKey: 'BASIC',
+      trialEndsAt: '2030-01-01T00:00:00.000Z',
+      daysLeft: 0,
+      currentPeriodEnd: '2030-02-01T00:00:00.000Z',
+      courtesyUntil: null,
+      readOnly: false,
+      items: [
+        {
+          kind: 'PLAN',
+          key: 'BASIC',
+          name: 'Básico',
+          priceCents: 1990,
+          startsAt: '2030-01-01T00:00:00.000Z',
+          endsAt: null,
+        },
+      ],
+      monthlyTotalCents: 1990,
+      features: [
+        { key: 'WHATSAPP_MESSAGES', quota: 300 },
+        { key: 'VIDEO_ROOM', quota: null },
+      ],
+    };
+    expect(billingSchema.safeParse(view).success).toBe(true);
+    expect(billingSchema.safeParse({ ...view, items: undefined }).success).toBe(false);
   });
 });

@@ -99,6 +99,9 @@ public final class AsaasStub {
 		if (method.equals("GET") && path.matches("/subscriptions/[^/]+/payments")) {
 			return new Reply(200, "{\"data\":[{\"invoiceUrl\":\"https://asaas.test/i/" + n + "\"}]}");
 		}
+		if (method.equals("PUT") && path.startsWith("/subscriptions/")) {
+			return new Reply(200, "{\"id\":\"" + path.substring("/subscriptions/".length()) + "\"}");
+		}
 		if (method.equals("DELETE") && path.startsWith("/subscriptions/")) {
 			return new Reply(200, "{\"deleted\":true}");
 		}

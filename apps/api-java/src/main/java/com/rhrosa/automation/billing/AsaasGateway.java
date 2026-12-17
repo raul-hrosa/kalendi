@@ -65,6 +65,15 @@ public class AsaasGateway implements BillingGateway {
 		call("DELETE", "/subscriptions/" + subscriptionId, null);
 	}
 
+	@Override
+	public void updateValue(String subscriptionId, int priceCents) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("value", priceCents / 100.0);
+		// false (o padrão do Asaas, dito às claras): só as próximas cobranças mudam, a fatura aberta fica como está.
+		body.put("updatePendingPayments", false);
+		call("PUT", "/subscriptions/" + subscriptionId, body);
+	}
+
 	private static String id(JsonNode node) {
 		JsonNode id = node.path("id");
 		if (!id.isString() || id.asString().isBlank()) {
