@@ -1,6 +1,11 @@
-# O Caddy pede e renova o certificado HTTPS sozinho, desde que o DNS de api.visaopsi.com.br
+# O Caddy pede e renova o certificado HTTPS sozinho, desde que o DNS de api. e app.visaopsi.com.br
 # já aponte para este servidor e as portas 80 e 443 estejam abertas.
 api.visaopsi.com.br {
 	encode gzip
 	reverse_proxy api:3001
+}
+
+app.visaopsi.com.br {
+	encode gzip
+	reverse_proxy web:3000
 }

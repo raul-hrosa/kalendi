@@ -1,7 +1,8 @@
-# Deploy da API na DigitalOcean
+# Deploy na DigitalOcean (API e frontend)
 
-A API roda num Droplet com Docker Compose: **Postgres + API + Caddy** (o Caddy cuida do HTTPS). O frontend fica à
-parte (Vercel) em `app.visaopsi.com.br`, e a API em `api.visaopsi.com.br`.
+Tudo roda num Droplet com Docker Compose: **Postgres + API + frontend + Caddy** (o Caddy cuida do HTTPS).
+O frontend fica em `app.visaopsi.com.br` e a API em `api.visaopsi.com.br`, os dois apontando (registro **A**)
+para o IP do Droplet. A Vercel fica só com a landing page, em `visaopsi.com.br`.
 
 Arquivos: `apps/api-java/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`.
 
@@ -84,16 +85,18 @@ mesmo Droplet some junto com ele.
 
 Restaurar: `gunzip -c arquivo.sql.gz | docker compose exec -T postgres psql -U rhrosa rhrosa_java`.
 
-## 8. Frontend (Vercel)
+## 8. Frontend (no mesmo Droplet)
 
-No projeto do frontend:
+O serviço `web` do compose roda o Next.js (`apps/web/Dockerfile`) e o Caddy o serve em `app.visaopsi.com.br`.
+O endereço da API (`NEXT_PUBLIC_API_URL`) é gravado **na imagem, na hora do build**: se mudar, reconstrua.
 
-- **Root Directory:** `apps/web`
-- **Variável:** `NEXT_PUBLIC_API_URL=https://api.visaopsi.com.br/api/v1` (é gravada **no build**: mudou, faça novo deploy)
-- **Domain:** `app.visaopsi.com.br`, e crie o CNAME que a Vercel indicar no Registro.br.
+```bash
+docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.visaopsi.com.br/api/v1 -t visaopsi-web:prod .
+docker save visaopsi-web:prod | gzip -1 | ssh root@IP_DO_SERVIDOR 'gunzip | docker load'
+ssh root@IP_DO_SERVIDOR 'cd /opt/visaopsi/deploy && docker compose up -d --no-build'
+```
 
-Se o monorepo precisar de ajuste (pnpm e pacote `@rhrosa/contracts`), o comando de build é
-`pnpm --filter @rhrosa/contracts build && pnpm --filter @rhrosa/web build`.
+DNS: dois registros **A**, `api` e `app`, com o IP do Droplet. Não mexa nos registros da raiz e do `www`.
 
 ## 9. Atualizar a versão
 

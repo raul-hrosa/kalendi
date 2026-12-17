@@ -1,4 +1,4 @@
-# Produção: Postgres + API + Caddy (HTTPS automático). Só o Caddy publica portas (80 e 443);
+# Produção: Postgres + API + frontend + Caddy (HTTPS automático). Só o Caddy publica portas (80 e 443);
 # o Postgres e a API ficam na rede interna do Docker.
 services:
   postgres:
@@ -31,11 +31,25 @@ services:
       JAVA_DATABASE_URL: postgresql://rhrosa:${POSTGRES_PASSWORD}@postgres:5432/rhrosa_java
       TRUST_PROXY_HOPS: '1'
 
+  web:
+    # O frontend (Next.js). O endereço da API é gravado na imagem na hora do build.
+    image: visaopsi-web:prod
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://api.visaopsi.com.br/api/v1
+    restart: unless-stopped
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+    mem_limit: 256m
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
       - api
+      - web
     ports:
       - '80:80'
       - '443:443'

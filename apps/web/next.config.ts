@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 const production = process.env.NODE_ENV === 'production';
@@ -25,6 +26,10 @@ const securityHeaders = [
 const config: NextConfig = {
   // @rhrosa/contracts é compilado para dist; o Next só precisa resolvê-lo pelo workspace.
   poweredByHeader: false,
+  // Saída "standalone": a imagem de produção leva só o necessário para rodar (`node server.js`).
+  // A raiz do monorepo entra no rastreio para incluir o pacote @rhrosa/contracts.
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

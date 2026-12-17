@@ -1,0 +1,11 @@
+# Contexto de build das imagens (a da API usa o contexto apps/api-java, com regras próprias).
+.git
+.superpowers
+.impeccable
+visaopsi_brand_kit
+docs
+**/node_modules
+**/.next
+apps/api-java
+.env
+.env.*
