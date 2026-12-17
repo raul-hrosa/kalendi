@@ -113,9 +113,9 @@ class ContactsController {
 		return erasure.erase(contact, auth);
 	}
 
-	@Operation(summary = "Atualiza nome, e-mail e regra de pagamento", description = "null apaga o campo.")
+	@Operation(summary = "Atualiza nome, e-mail, regra de pagamento e valor da sessão do paciente", description = "null apaga o campo.")
 	@PatchMapping("/{id}")
-	ContactView update(@PathVariable String id, @RequestBody JsonNode body) {
-		return contacts.update(IdPath.parse(id), body);
+	ContactView update(@PathVariable String id, @RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth) {
+		return contacts.update(IdPath.parse(id), body, auth);
 	}
 }

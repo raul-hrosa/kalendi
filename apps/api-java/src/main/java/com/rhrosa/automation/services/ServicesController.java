@@ -1,5 +1,7 @@
 package com.rhrosa.automation.services;
 
+import com.rhrosa.automation.auth.AuthInfo;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.util.List;
 import java.util.Map;
 
@@ -44,7 +46,7 @@ class ServicesController {
 
 	@Operation(summary = "Atualiza serviço (inclui ativar e desativar)")
 	@PatchMapping("/{id}")
-	ServiceView update(@PathVariable String id, @RequestBody JsonNode body) {
-		return services.update(IdPath.parse(id), body);
+	ServiceView update(@PathVariable String id, @RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth) {
+		return services.update(IdPath.parse(id), body, auth);
 	}
 }

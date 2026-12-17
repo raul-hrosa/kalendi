@@ -1,11 +1,13 @@
 package com.rhrosa.automation.contacts;
 
+import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
 import com.rhrosa.automation.appointments.Appointment;
 import com.rhrosa.automation.appointments.AppointmentModality;
+import com.rhrosa.automation.appointments.SessionPrices;
 import com.rhrosa.automation.common.time.Iso;
 import com.rhrosa.automation.series.AppointmentSeries;
 import com.rhrosa.automation.tenant.PaymentRule;
@@ -14,15 +16,16 @@ import com.rhrosa.automation.tenant.PaymentRule;
 public record PatientExport(String exportedAt, ContactData contact, List<SessionData> appointments,
 		List<SeriesData> series) {
 
-	public record ContactData(String name, String phone, String email, PaymentRule paymentRule, String createdAt) {
+	public record ContactData(String name, String phone, String email, PaymentRule paymentRule,
+			BigDecimal sessionPrice, String createdAt) {
 	}
 
 	public record SessionData(UUID id, String scheduledAt, String endsAt, String status, AppointmentModality modality,
-			boolean paid, String notes, String cancelReason, String meetUrl) {
+			boolean paid, BigDecimal price, String notes, String cancelReason, String meetUrl) {
 
 		static SessionData of(Appointment a) {
 			return new SessionData(a.getId(), Iso.format(a.getScheduledAt()), Iso.format(a.getEndsAt()),
-					a.getStatus().name(), a.getModality(), a.isPaid(), a.getNotes(), a.getCancelReason(),
+					a.getStatus().name(), a.getModality(), a.isPaid(), SessionPrices.of(a).amount(), a.getNotes(), a.getCancelReason(),
 					a.getMeetUrl());
 		}
 	}
@@ -41,7 +44,7 @@ public record PatientExport(String exportedAt, ContactData contact, List<Session
 			List<AppointmentSeries> series) {
 		return new PatientExport(Iso.format(exportedAt),
 				new ContactData(c.getName(), c.getPhone(), c.getEmail(), c.getPaymentRule(),
-						Iso.format(c.getCreatedAt())),
+						c.getSessionPrice(), Iso.format(c.getCreatedAt())),
 				appointments.stream().map(SessionData::of).toList(), series.stream().map(SeriesData::of).toList());
 	}
 }

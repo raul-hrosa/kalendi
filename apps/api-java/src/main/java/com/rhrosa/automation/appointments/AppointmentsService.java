@@ -1,5 +1,7 @@
 package com.rhrosa.automation.appointments;
 
+import com.rhrosa.automation.common.validation.PriceInput;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -161,7 +163,7 @@ public class AppointmentsService {
 	}
 
 	@Transactional
-	public AppointmentView update(UUID id, JsonNode body) {
+	public AppointmentView update(UUID id, JsonNode body, AuthInfo auth) {
 		Appointment current = find(id);
 		Update change = Update.parse(body);
 		if (current.getStatus() == AppointmentStatus.CANCELLED && change.status() != null) {
@@ -171,10 +173,34 @@ public class AppointmentsService {
 		if (Boolean.TRUE.equals(change.paid()) && next != AppointmentStatus.COMPLETED) {
 			throw conflict("Só uma sessão realizada pode ser marcada como paga");
 		}
-		PaymentChange.of(current.getStatus(), current.isPaid(), next, change.paid(),
-				paymentRuleOf(current, change.paid(), next), Instant.now()).ifPresent(current::applyPayment);
+		boolean wasPaid = current.isPaid();
+		var payment = PaymentChange.of(current.getStatus(), wasPaid, next, change.paid(),
+				paymentRuleOf(current, change.paid(), next), Instant.now());
 		if (change.status() != null) {
 			current.setStatus(change.status());
+		}
+		if (change.priceGiven() && !PriceInput.same(current.getPrice(), change.price())) {
+			Map<String, Object> meta = new LinkedHashMap<>();
+			meta.put("appointmentId", id.toString());
+			meta.put("previousPrice", current.getPrice());
+			meta.put("price", change.price());
+			audit.record(AuditEntry.of("appointment.price_changed", auth.userId(), auth.tenantId(), null)
+					.withMetadata(meta));
+			current.setPrice(change.price());
+		}
+		// Sessão realizada: o valor de hoje fica gravado nela, e mudar o preço depois não altera o histórico.
+		if (next == AppointmentStatus.COMPLETED && current.getPrice() == null) {
+			current.setPrice(SessionPrices.of(current).amount());
+		}
+		payment.ifPresent(current::applyPayment);
+		if (wasPaid != current.isPaid()) {
+			Map<String, Object> meta = new LinkedHashMap<>();
+			meta.put("appointmentId", id.toString());
+			meta.put("paid", current.isPaid());
+			meta.put("paidVia", current.getPaidVia() == null ? null : current.getPaidVia().name());
+			meta.put("price", SessionPrices.of(current).amount());
+			audit.record(AuditEntry.of("appointment.payment_changed", auth.userId(), auth.tenantId(), null)
+					.withMetadata(meta));
 		}
 		if (change.notesGiven()) {
 			current.setNotes(change.notes());
@@ -360,7 +386,7 @@ public class AppointmentsService {
 
 	/** Corpo do PATCH: campo ausente é diferente de {@code null} explícito (que apaga). */
 	private record Update(AppointmentStatus status, boolean notesGiven, String notes, Boolean paid,
-			AppointmentModality modality, boolean meetUrlGiven, String meetUrl) {
+			AppointmentModality modality, boolean meetUrlGiven, String meetUrl, boolean priceGiven, BigDecimal price) {
 
 		static Update parse(JsonNode body) {
 			FieldErrors errors = new FieldErrors();
@@ -413,11 +439,17 @@ public class AppointmentsService {
 					errors.add("meetUrl", MeetUrl.MESSAGE);
 				}
 			}
+			boolean priceGiven = in.has("price");
+			BigDecimal price = null;
+			if (priceGiven) {
+				known++;
+				price = PriceInput.parse(in.get("price"), "price", errors);
+			}
 			if (known == 0) {
 				errors.add("", "Informe ao menos um campo");
 			}
 			errors.throwIfAny();
-			return new Update(status, notesGiven, notes, paid, modality, meetUrlGiven, meetUrl);
+			return new Update(status, notesGiven, notes, paid, modality, meetUrlGiven, meetUrl, priceGiven, price);
 		}
 
 		@SafeVarargs

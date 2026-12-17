@@ -104,8 +104,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 	 * Valor e quantidade de um estado, com filtros opcionais de pagamento e período. Os filtros vêm com um indicador
 	 * (em vez de parâmetro nulo) para o Postgres sempre saber o tipo.
 	 */
-	@Query("select count(a) as total, coalesce(sum(coalesce(s.price, 0)), 0) as amount from Appointment a "
-			+ "join a.service s where a.status = :status and (:byPaid = false or a.paid = :paid) "
+	@Query("select count(a) as total, coalesce(sum(coalesce(a.price, c.sessionPrice, s.price, 0)), 0) as amount "
+			+ "from Appointment a join a.service s join a.contact c where a.status = :status and (:byPaid = false or a.paid = :paid) "
 			+ "and a.scheduledAt >= :from and a.scheduledAt < :to")
 	Money sumOf(@Param("status") AppointmentStatus status, @Param("byPaid") boolean byPaid,
 			@Param("paid") boolean paid, @Param("from") Instant from, @Param("to") Instant to);
@@ -128,8 +128,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 			+ "sum(case when a.status = :completed then 1L else 0L end), "
 			+ "min(case when a.status = :confirmed and a.scheduledAt > :now then a.scheduledAt end), "
 			+ "sum(case when a.status = :completed and a.paid = false then 1L else 0L end), "
-			+ "sum(case when a.status = :completed and a.paid = false then coalesce(s.price, 0) else 0 end)) "
-			+ "from Appointment a join a.service s where a.contact.id in :ids group by a.contact.id")
+			+ "sum(case when a.status = :completed and a.paid = false then coalesce(a.price, c.sessionPrice, s.price, 0) "
+			+ "else 0 end)) from Appointment a join a.service s join a.contact c where a.contact.id in :ids "
+			+ "group by a.contact.id")
 	List<ContactStats> statsFor(@Param("ids") Collection<UUID> ids, @Param("now") Instant now,
 			@Param("completed") AppointmentStatus completed, @Param("confirmed") AppointmentStatus confirmed);
 

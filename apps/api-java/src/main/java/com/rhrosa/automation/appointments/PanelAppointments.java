@@ -50,9 +50,9 @@ public class PanelAppointments {
 	 * Mantém o evento do Meet coerente com a edição. O link colado à mão sempre vence (apaga o evento e fica o link do
 	 * psicólogo); presencial apaga evento e link.
 	 */
-	public AppointmentView update(UUID id, JsonNode body) {
+	public AppointmentView update(UUID id, JsonNode body, AuthInfo auth) {
 		AppointmentView before = appointments.detail(id);
-		AppointmentView after = appointments.update(id, body);
+		AppointmentView after = appointments.update(id, body, auth);
 		AppointmentModality nextModality = modalityOf(body);
 		if (before.meetAuto()) {
 			if (nextModality == AppointmentModality.IN_PERSON) {

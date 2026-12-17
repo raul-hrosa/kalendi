@@ -1,5 +1,11 @@
 package com.rhrosa.automation.services;
 
+import com.rhrosa.automation.common.validation.PriceInput;
+import com.rhrosa.automation.auth.AuthInfo;
+import com.rhrosa.automation.audit.AuditService;
+import com.rhrosa.automation.audit.AuditEntry;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -18,8 +24,10 @@ import tools.jackson.databind.JsonNode;
 public class ServicesService {
 
 	private final ServiceRepository services;
+	private final AuditService audit;
 
-	ServicesService(ServiceRepository services) {
+	ServicesService(ServiceRepository services, AuditService audit) {
+		this.audit = audit;
 		this.services = services;
 	}
 
@@ -38,12 +46,14 @@ public class ServicesService {
 
 	/** Atualização parcial: só os campos presentes no corpo mudam ({@code null} explícito limpa o campo). */
 	@Transactional
-	public ServiceView update(UUID id, JsonNode body) {
+	public ServiceView update(UUID id, JsonNode body, AuthInfo auth) {
 		FieldErrors errors = new FieldErrors();
 		ServiceOffering row = services.findById(id).orElseThrow(() -> IdPath.notFound("Serviço"));
 		if (!body.isObject() || body.isEmpty()) {
 			throw errors.add("", "Informe ao menos um campo").throwNow();
 		}
+		BigDecimal previousPrice = row.getPrice();
+		int previousDuration = row.getDurationMinutes();
 		if (body.has("name")) {
 			String name = body.get("name").isString() ? body.get("name").asString().trim() : "";
 			if (name.isEmpty()) {
@@ -100,7 +110,23 @@ public class ServicesService {
 			}
 		}
 		errors.throwIfAny();
+		if (!PriceInput.same(previousPrice, row.getPrice())) {
+			audit.record(change("service.price_changed", auth, id, "previousPrice", previousPrice, "price", row.getPrice()));
+		}
+		if (previousDuration != row.getDurationMinutes()) {
+			audit.record(change("service.duration_changed", auth, id, "previousDurationMinutes", previousDuration,
+					"durationMinutes", row.getDurationMinutes()));
+		}
 		return ServiceView.of(services.saveAndFlush(row));
+	}
+
+	private static AuditEntry change(String action, AuthInfo auth, UUID serviceId, String before, Object previous,
+			String after, Object next) {
+		Map<String, Object> meta = new LinkedHashMap<>();
+		meta.put("serviceId", serviceId.toString());
+		meta.put(before, previous);
+		meta.put(after, next);
+		return AuditEntry.of(action, auth.userId(), auth.tenantId(), null).withMetadata(meta);
 	}
 
 	private int nextSortOrder() {

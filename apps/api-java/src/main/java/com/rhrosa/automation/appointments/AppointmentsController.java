@@ -85,10 +85,10 @@ class AppointmentsController {
 		return panel.create(body);
 	}
 
-	@Operation(summary = "Marca como realizado, não compareceu ou volta a confirmado; edita observações")
+	@Operation(summary = "Marca como realizado, não compareceu ou volta a confirmado; edita observações, pagamento e valor")
 	@PatchMapping("/{id}")
-	AppointmentView update(@PathVariable String id, @RequestBody JsonNode body) {
-		return panel.update(IdPath.parse(id), body);
+	AppointmentView update(@PathVariable String id, @RequestBody JsonNode body, @AuthenticationPrincipal AuthInfo auth) {
+		return panel.update(IdPath.parse(id), body, auth);
 	}
 
 	@Operation(summary = "Remarca só esta sessão (as outras do atendimento recorrente não mudam)",

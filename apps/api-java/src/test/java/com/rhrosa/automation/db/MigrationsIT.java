@@ -22,11 +22,11 @@ class MigrationsIT extends PostgresIT {
 	@Autowired
 	ContactRepository contacts;
 
-	/** As 15 migrations do Prisma, mais a V16 (rate limit compartilhado), que só existe no Java. */
+	/** As 15 migrations do Prisma, mais a V16 (rate limit compartilhado) e a V17 (valor da sessão), que só existem no Java. */
 	@Test
 	void appliesAllMigrations() {
 		Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-		assertThat(applied).isEqualTo(16);
+		assertThat(applied).isEqualTo(17);
 	}
 
 	@Test

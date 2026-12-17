@@ -1,5 +1,6 @@
 package com.rhrosa.automation.contacts;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -43,6 +44,8 @@ public class Contact extends AuditedEntity {
 	@Column(name = "payment_rule", columnDefinition = "\"PaymentRule\"")
 	private PaymentRule paymentRule;
 
+	@Column(name = "session_price")
+	private BigDecimal sessionPrice;
 	@Column(name = "erased_at")
 	private Instant erasedAt;
 
@@ -60,6 +63,7 @@ public class Contact extends AuditedEntity {
 	public String getPhone() { return phone; }
 	public String getEmail() { return email; }
 	public PaymentRule getPaymentRule() { return paymentRule; }
+	public BigDecimal getSessionPrice() { return sessionPrice; }
 	public Instant getErasedAt() { return erasedAt; }
 
 	/** Anonimiza (LGPD): o cadastro continua, só sem identidade; o telefone vira um valor único e inútil. */
@@ -68,10 +72,12 @@ public class Contact extends AuditedEntity {
 		this.phone = "removido:" + id;
 		this.email = null;
 		this.paymentRule = null;
+		this.sessionPrice = null;
 		this.erasedAt = at;
 	}
 
 	public void setName(String name) { this.name = name; }
 	public void setEmail(String email) { this.email = email; }
 	public void setPaymentRule(PaymentRule paymentRule) { this.paymentRule = paymentRule; }
+	public void setSessionPrice(BigDecimal sessionPrice) { this.sessionPrice = sessionPrice; }
 }

@@ -1,5 +1,9 @@
 package com.rhrosa.automation.contacts;
 
+import com.rhrosa.automation.common.validation.PriceInput;
+import java.util.LinkedHashMap;
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +99,7 @@ public class ContactsService {
 		Contact contact = new Contact(body.name(), body.phone());
 		contact.setEmail(body.email());
 		contact.setPaymentRule(body.paymentRule());
+		contact.setSessionPrice(body.sessionPrice() == null ? null : body.sessionPrice().setScale(2, RoundingMode.HALF_UP));
 		try {
 			return ContactView.of(contacts.saveAndFlush(contact));
 		}
@@ -112,7 +117,7 @@ public class ContactsService {
 	}
 
 	@Transactional
-	public ContactView update(UUID id, JsonNode body) {
+	public ContactView update(UUID id, JsonNode body, AuthInfo auth) {
 		FieldErrors errors = new FieldErrors();
 		JsonFields in = new JsonFields(body, errors);
 		if (!body.isObject()) {
@@ -121,12 +126,14 @@ public class ContactsService {
 		boolean name = in.has("name");
 		boolean email = in.has("email");
 		boolean rule = in.has("paymentRule");
-		if (!name && !email && !rule) {
+		boolean price = in.has("sessionPrice");
+		if (!name && !email && !rule && !price) {
 			throw errors.add("", "Informe ao menos um campo").throwNow();
 		}
 		String newName = name ? nameOrNull(body.get("name"), errors) : null;
 		String newEmail = email ? emailOrNull(body.get("email"), errors) : null;
 		PaymentRule newRule = rule ? ruleOrNull(body.get("paymentRule"), errors) : null;
+		BigDecimal newPrice = price ? PriceInput.parse(body.get("sessionPrice"), "sessionPrice", errors) : null;
 		errors.throwIfAny();
 		Contact c = active(id);
 		if (name) {
@@ -137,6 +144,15 @@ public class ContactsService {
 		}
 		if (rule) {
 			c.setPaymentRule(newRule);
+		}
+		if (price && !PriceInput.same(c.getSessionPrice(), newPrice)) {
+			// o histórico guarda só o valor e o id: nunca o nome nem o telefone do paciente
+			Map<String, Object> meta = new LinkedHashMap<>();
+			meta.put("contactId", id.toString());
+			meta.put("previousPrice", c.getSessionPrice());
+			meta.put("price", newPrice);
+			audit.record(AuditEntry.of("contact.price_changed", auth.userId(), auth.tenantId(), null).withMetadata(meta));
+			c.setSessionPrice(newPrice);
 		}
 		contacts.flush();
 		return ContactView.of(c);

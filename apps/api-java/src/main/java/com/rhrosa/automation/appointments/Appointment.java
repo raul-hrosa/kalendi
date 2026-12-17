@@ -1,5 +1,6 @@
 package com.rhrosa.automation.appointments;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -93,6 +94,9 @@ public class Appointment extends AuditedEntity {
 	@Column(name = "paid_via", columnDefinition = "\"PaymentOrigin\"")
 	private PaymentOrigin paidVia;
 
+	/** Valor desta sessão, se for diferente do combinado; gravado quando a sessão é realizada. */
+	private BigDecimal price;
+
 	@Column(name = "cancel_reason")
 	private String cancelReason;
 
@@ -130,6 +134,8 @@ public class Appointment extends AuditedEntity {
 	public Instant getPaidAt() { return paidAt; }
 	public PaymentOrigin getPaidVia() { return paidVia; }
 	public String getCancelReason() { return cancelReason; }
+	public BigDecimal getPrice() { return price; }
+	public void setPrice(BigDecimal price) { this.price = price; }
 
 	public void setStatus(AppointmentStatus status) { this.status = status; }
 	public void setConversationId(UUID conversationId) { this.conversationId = conversationId; }
