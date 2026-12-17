@@ -81,6 +81,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
 	long countBySourceAndCreatedAtBetween(AppointmentSource source, Instant from, Instant to);
 
+	/** Quando e por onde as sessões do período foram criadas (para agrupar por dia local). */
+	interface Created {
+		Instant getAt();
+
+		AppointmentSource getSource();
+	}
+
+	@Query("select a.createdAt as at, a.source as source from Appointment a where a.createdAt >= :from "
+			+ "and a.createdAt < :to")
+	List<Created> createdBetween(@Param("from") Instant from, @Param("to") Instant to);
+
 	/**
 	 * Valor e quantidade de um estado, com filtros opcionais de pagamento e período. Os filtros vêm com um indicador
 	 * (em vez de parâmetro nulo) para o Postgres sempre saber o tipo.

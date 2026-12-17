@@ -58,6 +58,24 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
 	long countByStatus(ConversationStatus status);
 
+	@Query("select count(c) from Conversation c where c.createdAt >= :from and c.createdAt < :to")
+	long countCreated(@Param("from") Instant from, @Param("to") Instant to);
+
+	/** Encerradas no período; com {@code onlyAutomated}, só as que nunca passaram por um atendente. */
+	@Query("select count(c) from Conversation c where c.status = :closed and c.closedAt >= :from and c.closedAt < :to "
+			+ "and (:onlyAutomated = false or c.handedOffAt is null)")
+	long countClosed(@Param("closed") ConversationStatus closed, @Param("from") Instant from,
+			@Param("to") Instant to, @Param("onlyAutomated") boolean onlyAutomated);
+
+	/** Momento de criação das conversas do período (para agrupar por dia local, no fuso da empresa). */
+	@Query("select c.createdAt from Conversation c where c.createdAt >= :from and c.createdAt < :to")
+	List<Instant> createdBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	/** As conversas mais recentes, com contato, canal e responsável já carregados. */
+	@Query("select c from Conversation c join fetch c.contact join fetch c.channelAccount "
+			+ "left join fetch c.assignedUser order by c.lastMessageAt desc, c.id desc")
+	List<Conversation> findRecent(Pageable page);
+
 	long countByStatusAndMode(ConversationStatus status, ConversationMode mode);
 
 	@Modifying

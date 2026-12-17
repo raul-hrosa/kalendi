@@ -64,4 +64,9 @@ public class AutomationEvent {
 	}
 
 	public UUID getId() { return id; }
+	public UUID getExecutionId() { return executionId; }
+	public String getFromStep() { return fromStep; }
+	public String getToStep() { return toStep; }
+	public EventReason getReason() { return reason; }
+	public Instant getCreatedAt() { return createdAt; }
 }

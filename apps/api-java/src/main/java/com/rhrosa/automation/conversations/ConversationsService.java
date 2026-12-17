@@ -83,18 +83,26 @@ public class ConversationsService {
 					PageRequest.ofSize(limit + 1));
 			boolean hasMore = rows.size() > limit;
 			List<Conversation> page = hasMore ? rows.subList(0, limit) : rows;
-			List<UUID> ids = page.stream().map(Conversation::getId).toList();
-			// duas consultas para a página inteira, não duas por conversa
-			Map<UUID, Message> last = ids.isEmpty() ? Map.of()
-					: messages.lastOf(ids).stream().collect(Collectors.toMap(m -> m.getConversation().getId(),
-							Function.identity(), (a, b) -> a));
-			Map<UUID, AutomationExecution> latest = latestExecutions(ids);
 			Map<String, Object> out = new HashMap<>();
-			out.put("items", page.stream()
-					.map(c -> ConversationListItem.of(c, last.get(c.getId()), latest.get(c.getId()))).toList());
+			out.put("items", items(page));
 			out.put("nextCursor", hasMore ? page.get(page.size() - 1).getId() : null);
 			return out;
 		});
+	}
+
+	/** As conversas mais recentes (últimas mensagens primeiro), no formato da lista. */
+	public List<ConversationListItem> recent(int limit) {
+		return readOnly(() -> items(conversations.findRecent(PageRequest.ofSize(limit))));
+	}
+
+	/** Monta os itens da lista: duas consultas para a página inteira, não duas por conversa. */
+	private List<ConversationListItem> items(List<Conversation> page) {
+		List<UUID> ids = page.stream().map(Conversation::getId).toList();
+		Map<UUID, Message> last = ids.isEmpty() ? Map.of()
+				: messages.lastOf(ids).stream().collect(Collectors.toMap(m -> m.getConversation().getId(),
+						Function.identity(), (a, b) -> a));
+		Map<UUID, AutomationExecution> latest = latestExecutions(ids);
+		return page.stream().map(c -> ConversationListItem.of(c, last.get(c.getId()), latest.get(c.getId()))).toList();
 	}
 
 	private Map<UUID, AutomationExecution> latestExecutions(Collection<UUID> ids) {

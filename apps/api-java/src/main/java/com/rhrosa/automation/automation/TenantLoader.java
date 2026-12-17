@@ -49,7 +49,7 @@ public class TenantLoader {
 	}
 
 	/** O vocabulário da empresa, ou o do ramo quando o gravado está incompleto. */
-	private static Vocabulary vocabulary(Tenant tenant, TenantSettings s) {
+	public static Vocabulary vocabulary(Tenant tenant, TenantSettings s) {
 		Map<String, String> v = s.getVocabulary();
 		if (v != null && v.size() == 4 && v.get("customer") != null && v.get("service") != null
 				&& v.get("services") != null && v.get("appointment") != null) {

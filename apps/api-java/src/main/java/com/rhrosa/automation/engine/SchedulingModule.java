@@ -12,14 +12,14 @@ import java.util.regex.Pattern;
 import com.rhrosa.automation.common.time.Iso;
 
 /** Módulo Agendamento (spec 5.6). */
-final class SchedulingModule {
+public final class SchedulingModule {
 
-	static final String SERVICE_SELECTION = "scheduling.SERVICE_SELECTION";
-	static final String DATE_SELECTION = "scheduling.DATE_SELECTION";
-	static final String TIME_SELECTION = "scheduling.TIME_SELECTION";
-	static final String CUSTOMER_NAME = "scheduling.CUSTOMER_NAME";
-	static final String CONFIRMATION = "scheduling.CONFIRMATION";
-	static final String COMPLETED = "scheduling.COMPLETED";
+	public static final String SERVICE_SELECTION = "scheduling.SERVICE_SELECTION";
+	public static final String DATE_SELECTION = "scheduling.DATE_SELECTION";
+	public static final String TIME_SELECTION = "scheduling.TIME_SELECTION";
+	public static final String CUSTOMER_NAME = "scheduling.CUSTOMER_NAME";
+	public static final String CONFIRMATION = "scheduling.CONFIRMATION";
+	public static final String COMPLETED = "scheduling.COMPLETED";
 
 	private static final String OPT_MORE_TIMES = "scheduling.more_times";
 	private static final String OPT_CONFIRM = "scheduling.confirm";
