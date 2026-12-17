@@ -2,35 +2,36 @@ import { cn } from '@/components/ui/cn';
 
 /** Cores da marca, do kit (visaopsi_brand_kit): `ink` para fundo claro, `onDark` para fundo escuro. */
 const INK = {
-  symbol: '#145C43',
-  leaf: '#66C58F',
+  left: '#145C43',
+  right: '#2E7D5B',
   cut: '#F6FBF8',
   visa: '#145C43',
   opsi: '#2E7D5B',
 };
 const ON_DARK = {
-  symbol: '#145C43',
-  leaf: '#66C58F',
-  cut: '#F6FBF8',
+  left: '#F6FBF8',
+  right: '#9BE0B8',
+  cut: '#145C43',
   visa: '#F6FBF8',
   opsi: '#9BE0B8',
 };
 
-/** O símbolo (folha com o Ψ), nas coordenadas do kit. */
+/** Escudo simétrico (a "folha" da marca), de 0 a 100 em largura e altura, e a sua metade esquerda. */
+const SHIELD =
+  'M14 24C14 15 20 10 29 10H71C80 10 86 15 86 24V44C86 69 70 86 50 95C30 86 14 69 14 44Z';
+const LEFT_HALF = 'M50 10H29C20 10 14 15 14 24V44C14 69 30 86 50 95Z';
+
+/**
+ * O símbolo: um escudo simétrico, metade em cada verde, com o Ψ vazado no centro.
+ * Redesenhado a partir do kit, cujo símbolo original tinha duas formas sobrepostas e desalinhadas.
+ */
 function Symbol({ c }: { c: typeof INK }) {
   return (
     <g>
+      <path d={SHIELD} fill={c.right} />
+      <path d={LEFT_HALF} fill={c.left} />
       <path
-        d="M18 18 C28 7 47 7 57 18 L77 52 L58 84 C53 93 40 93 35 84 L8 37 C2 27 8 18 18 18Z"
-        fill={c.symbol}
-      />
-      <path
-        d="M51 18 C61 7 80 7 90 18 L66 61 L52 84 C47 93 34 93 29 84 L18 65 L39 65 L52 45 L42 30Z"
-        fill={c.leaf}
-        opacity={0.95}
-      />
-      <path
-        d="M39 39 V65 M29 39 V47 C29 57 34 62 45 62 C56 62 61 57 61 47 V39 M45 62 V77"
+        d="M35 29V46C35 56 41 62 50 62C59 62 65 56 65 46V29M50 24V77"
         fill="none"
         stroke={c.cut}
         strokeWidth={7}
@@ -42,9 +43,8 @@ function Symbol({ c }: { c: typeof INK }) {
 }
 
 /**
- * Logo da Visão Psi. O `viewBox` recorta a margem do desenho original do kit (o conteúdo ocupa só ~380 dos
- * 520 de largura), para o logo não parecer pequeno ao lado do texto da tela. O texto do nome é desenhado em SVG com a fonte da página (Inter), então a marca
- * fica igual à do kit sem depender de uma imagem. `onDark` é a versão para fundos escuros.
+ * Logo da Visão Psi. O texto do nome é desenhado em SVG com a fonte da página (Inter), então a marca fica igual à do
+ * kit sem depender de uma imagem. `onDark` é a versão para fundos escuros.
  */
 export function VisaOpsiLogo({
   variant = 'horizontal',
@@ -59,7 +59,7 @@ export function VisaOpsiLogo({
   if (variant === 'symbol') {
     return (
       <svg
-        viewBox="0 3 92 94"
+        viewBox="0 0 100 100"
         role="img"
         aria-label="Visão Psi"
         className={cn('h-9 w-auto', className)}
@@ -70,17 +70,15 @@ export function VisaOpsiLogo({
   }
   return (
     <svg
-      viewBox="6 10 380 100"
+      viewBox="0 0 372 100"
       role="img"
       aria-label="Visão Psi"
       className={cn('h-9 w-auto', className)}
     >
-      <g transform="translate(8 8) scale(1.05)">
-        <Symbol c={c} />
-      </g>
+      <Symbol c={c} />
       <text
-        x="118"
-        y="79"
+        x="112"
+        y="70"
         fontSize="62"
         fontWeight="750"
         letterSpacing="-2"
