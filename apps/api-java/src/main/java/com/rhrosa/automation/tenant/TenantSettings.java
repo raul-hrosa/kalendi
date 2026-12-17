@@ -24,8 +24,6 @@ import jakarta.persistence.Table;
 @Table(name = "tenant_settings")
 public class TenantSettings {
 
-	public enum PaymentRule { PAY_AT_SESSION, PAY_LATER }
-
 	@Id
 	@Column(name = "tenant_id")
 	private UUID tenantId;

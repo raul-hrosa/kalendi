@@ -22,6 +22,7 @@ import com.rhrosa.automation.engine.BotMessages;
 import com.rhrosa.automation.engine.BusinessHours;
 import com.rhrosa.automation.tenant.BusinessHoursJson;
 import com.rhrosa.automation.tenant.BusinessTemplates;
+import com.rhrosa.automation.tenant.PaymentRule;
 import com.rhrosa.automation.tenant.Tenant;
 import com.rhrosa.automation.tenant.TenantRepository;
 import com.rhrosa.automation.tenant.TenantSettings;
@@ -89,7 +90,7 @@ public class SettingsService {
 		if (in.has("defaultPaymentRule")) {
 			String rule = in.get("defaultPaymentRule").isString() ? in.get("defaultPaymentRule").asString() : "";
 			try {
-				s.setDefaultPaymentRule(TenantSettings.PaymentRule.valueOf(rule));
+				s.setDefaultPaymentRule(PaymentRule.valueOf(rule));
 			} catch (IllegalArgumentException e) {
 				errors.add("defaultPaymentRule", "Valor inválido");
 			}

@@ -8,6 +8,7 @@ import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
 
 import com.rhrosa.automation.common.persistence.AuditedEntity;
+import com.rhrosa.automation.tenant.PaymentRule;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,8 +22,6 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "contacts")
 public class Contact extends AuditedEntity {
-
-	public enum PaymentRule { PAY_AT_SESSION, PAY_LATER }
 
 	@Id
 	@GeneratedValue
@@ -62,4 +61,8 @@ public class Contact extends AuditedEntity {
 	public String getEmail() { return email; }
 	public PaymentRule getPaymentRule() { return paymentRule; }
 	public Instant getErasedAt() { return erasedAt; }
+
+	public void setName(String name) { this.name = name; }
+	public void setEmail(String email) { this.email = email; }
+	public void setPaymentRule(PaymentRule paymentRule) { this.paymentRule = paymentRule; }
 }
