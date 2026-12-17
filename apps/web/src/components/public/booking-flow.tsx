@@ -1,6 +1,12 @@
 'use client';
 
-import { normalizeBrPhone, type Availability, type AvailableDates, type PublicProfile } from '@rhrosa/contracts';
+import {
+  normalizeBrPhone,
+  type Availability,
+  type AvailableDates,
+  type PublicProfile,
+} from '@rhrosa/contracts';
+import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AccessLinkForm } from '@/components/public/access-link-form';
 import { PublicShell } from '@/components/public/public-shell';
@@ -53,7 +59,8 @@ export function BookingFlow({ slug }: { slug: string }) {
         setPhase('ready');
       })
       .catch((e: unknown) => {
-        if (alive) setPhase(e instanceof ApiRequestError && e.status === 404 ? 'unavailable' : 'error');
+        if (alive)
+          setPhase(e instanceof ApiRequestError && e.status === 404 ? 'unavailable' : 'error');
       });
     return () => {
       alive = false;
@@ -192,7 +199,9 @@ export function BookingFlow({ slug }: { slug: string }) {
     cn(
       'rounded-(--radius-pill) px-5 py-2.5 text-sm font-medium transition-colors',
       focusRing,
-      on ? 'bg-brand-600 text-white' : 'bg-stone-50 text-stone-800 ring-1 ring-stone-300 ring-inset hover:bg-stone-100',
+      on
+        ? 'bg-brand-600 text-white'
+        : 'bg-stone-50 text-stone-800 ring-1 ring-stone-300 ring-inset hover:bg-stone-100',
     );
 
   return (
@@ -252,8 +261,12 @@ export function BookingFlow({ slug }: { slug: string }) {
                           : 'bg-stone-50 text-stone-900 ring-1 ring-stone-300 ring-inset hover:bg-stone-100',
                       )}
                     >
-                      <span className="text-[13px] capitalize">{label.split(',')[0]?.replace('.', '')}</span>
-                      <span className="text-2xl leading-tight font-semibold tabular-nums">{d.slice(8)}</span>
+                      <span className="text-[13px] capitalize">
+                        {label.split(',')[0]?.replace('.', '')}
+                      </span>
+                      <span className="text-2xl leading-tight font-semibold tabular-nums">
+                        {d.slice(8)}
+                      </span>
                     </button>
                   );
                 })}
@@ -302,14 +315,39 @@ export function BookingFlow({ slug }: { slug: string }) {
               {formError && <Alert tone="danger">{formError}</Alert>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Nome" error={shown('name')}>
-                  {(p) => <NameInput {...p} value={name} onValueChange={setName} onBlur={() => touch('name')} />}
+                  {(p) => (
+                    <NameInput
+                      {...p}
+                      value={name}
+                      onValueChange={setName}
+                      onBlur={() => touch('name')}
+                    />
+                  )}
                 </Field>
                 <Field label="Telefone (WhatsApp)" hint="Com DDD." error={shown('phone')}>
-                  {(p) => <PhoneInput {...p} value={phone} onValueChange={setPhone} onBlur={() => touch('phone')} />}
+                  {(p) => (
+                    <PhoneInput
+                      {...p}
+                      value={phone}
+                      onValueChange={setPhone}
+                      onBlur={() => touch('phone')}
+                    />
+                  )}
                 </Field>
               </div>
-              <Field label="E-mail" hint="Enviaremos a resposta ao pedido para este e-mail." error={shown('email')}>
-                {(p) => <EmailInput {...p} value={email} onValueChange={setEmail} onBlur={() => touch('email')} />}
+              <Field
+                label="E-mail"
+                hint="Enviaremos a resposta ao pedido para este e-mail."
+                error={shown('email')}
+              >
+                {(p) => (
+                  <EmailInput
+                    {...p}
+                    value={email}
+                    onValueChange={setEmail}
+                    onBlur={() => touch('email')}
+                  />
+                )}
               </Field>
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-stone-800">Como prefere</legend>
@@ -349,7 +387,10 @@ export function BookingFlow({ slug }: { slug: string }) {
           )}
         </div>
 
-        <aside aria-label="Resumo do pedido" className={cn(card, 'flex flex-col gap-4 lg:sticky lg:top-6')}>
+        <aside
+          aria-label="Resumo do pedido"
+          className={cn(card, 'flex flex-col gap-4 lg:sticky lg:top-6')}
+        >
           <h2 className="text-lg font-semibold text-stone-900">Resumo do pedido</h2>
           <p
             className={cn(
@@ -364,7 +405,9 @@ export function BookingFlow({ slug }: { slug: string }) {
           <dl className="flex flex-col gap-1.5 text-sm text-stone-600">
             <div className="flex justify-between gap-3">
               <dt>Formato</dt>
-              <dd className="font-medium text-stone-900">{modality === 'ONLINE' ? 'Online, por vídeo' : 'Presencial'}</dd>
+              <dd className="font-medium text-stone-900">
+                {modality === 'ONLINE' ? 'Online, por vídeo' : 'Presencial'}
+              </dd>
             </div>
             {service && (
               <div className="flex justify-between gap-3">
@@ -373,11 +416,24 @@ export function BookingFlow({ slug }: { slug: string }) {
               </div>
             )}
           </dl>
-          <Button type="submit" form="pedido" loading={submitting} disabled={!startsAt} className="w-full">
+          <Button
+            type="submit"
+            form="pedido"
+            loading={submitting}
+            disabled={!startsAt}
+            className="w-full"
+          >
             {submitting ? 'Enviando…' : startsAt ? 'Pedir este horário' : 'Escolha um horário'}
           </Button>
           <p className="text-[13px] text-stone-500">
             O horário (fuso {timezone}) fica reservado até a resposta.
+          </p>
+          <p className="text-[13px] text-stone-500">
+            Seus dados são usados só para este atendimento. Veja a{' '}
+            <Link href="/privacidade" className="underline underline-offset-2">
+              Política de Privacidade
+            </Link>
+            .
           </p>
         </aside>
       </div>

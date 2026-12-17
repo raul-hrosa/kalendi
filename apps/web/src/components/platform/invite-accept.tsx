@@ -157,6 +157,17 @@ export function InviteAccept({ token }: { token: string }) {
               <p className="text-xs text-slate-500">
                 Link válido até {new Date(data.expiresAt).toLocaleString('pt-BR')}.
               </p>
+              <p className="text-xs text-slate-500">
+                Ao continuar, você concorda com os{' '}
+                <Link href="/termos" className="underline">
+                  Termos de Uso
+                </Link>{' '}
+                e a{' '}
+                <Link href="/privacidade" className="underline">
+                  Política de Privacidade
+                </Link>
+                .
+              </p>
             </form>
           )}
         </div>

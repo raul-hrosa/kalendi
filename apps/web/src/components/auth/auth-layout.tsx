@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LegalLinks } from '@/components/legal/legal-page';
 import { PsyBrand } from '@/components/panel/brand';
 import { IconCalendar, IconCheck, IconUsers } from '@/components/ui/icons';
 
@@ -41,6 +42,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="w-full max-w-sm rounded-xl bg-white p-7 shadow-[0_1px_3px_rgb(31_45_40/0.05)] sm:p-8">
           {children}
         </div>
+        <LegalLinks className="mt-6 justify-center" />
       </div>
     </div>
   );
